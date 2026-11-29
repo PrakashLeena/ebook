@@ -14,6 +14,7 @@ import { BULK_MAX } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";
 import { buttonClass, Field, inputClass, TableWrap } from "./ui";
+import { uploadThumbnail } from "./thumbnail";
 import { findDuplicates, formatMb, sha256File, type UploadRef, uploadPdf } from "./upload";
 
 type Row = {
@@ -163,11 +164,24 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
         })),
       },
     );
-    setBusy(false);
-    if (!res.ok) return setMessage(describeError(res));
+    if (!res.ok) {
+      setBusy(false);
+      return setMessage(describeError(res));
+    }
     res.data.created.forEach((c) => patch(ready[c.index].key, { state: "created", message: c.id }));
     res.data.failed.forEach((f) => patch(ready[f.index].key, { state: "error", message: f.error, upload: undefined }));
-    setMessage(`Created ${res.data.created.length} resource(s)${res.data.failed.length ? `, ${res.data.failed.length} failed` : ""}.`);
+
+    // Page-1 previews, rendered in this browser one at a time (docs/09 §B4). Failures only warn.
+    let thumbFailures = 0;
+    for (const [i, c] of res.data.created.entries()) {
+      setMessage(`Making page-1 previews… ${i + 1}/${res.data.created.length}`);
+      if (await uploadThumbnail(c.id, ready[c.index].file)) thumbFailures++;
+    }
+    setBusy(false);
+    setMessage(
+      `Created ${res.data.created.length} resource(s)${res.data.failed.length ? `, ${res.data.failed.length} failed` : ""}.` +
+        (thumbFailures ? ` ${thumbFailures} preview image(s) failed — run npm run thumbs:backfill.` : ""),
+    );
   }
 
   return (

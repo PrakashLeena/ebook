@@ -17,11 +17,17 @@ export function DownloadButton({
   label,
   size,
   strings,
+  text,
+  large = false,
 }: {
   id: string;
   label: string;
   size: string;
   strings: { download: string; downloadStarted: string };
+  /** Visible text instead of the size, e.g. "Download PDF — Free · 1.2 MB · 6 pages". */
+  text?: string;
+  /** Full-width primary button (resource pages). */
+  large?: boolean;
 }) {
   const [state, setState] = useState<State>("idle");
   const timers = useRef<number[]>([]);
@@ -43,10 +49,20 @@ export function DownloadButton({
       rel="nofollow"
       onClick={onClick}
       aria-label={`${strings.download}: ${label} (${size})`}
-      className="btn-primary flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold tabular-nums"
+      className={
+        large
+          ? "btn-primary flex min-h-13 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-[15px] font-bold"
+          : "btn-primary flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-xs font-bold tabular-nums"
+      }
     >
-      {state === "loading" ? <Spinner size={16} /> : state === "done" ? <Check aria-hidden size={16} strokeWidth={3} /> : <Download aria-hidden size={16} />}
-      <span>{size}</span>
+      {state === "loading" ? (
+        <Spinner size={large ? 20 : 16} />
+      ) : state === "done" ? (
+        <Check aria-hidden size={large ? 20 : 16} strokeWidth={3} />
+      ) : (
+        <Download aria-hidden size={large ? 20 : 16} />
+      )}
+      <span>{text ?? size}</span>
       <span className="sr-only" aria-live="polite">
         {state === "done" ? strings.downloadStarted : ""}
       </span>

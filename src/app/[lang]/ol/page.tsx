@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { levelKeywords, medium } from "@/lib/seo/catalogText";
+
 
 import { PackageBuilder } from "@/components/package/PackageBuilder";
 import { packageProps } from "@/components/package/packageData";
@@ -22,7 +25,15 @@ const GROUP_HEADING: Record<(typeof SUBJECT_GROUPS)[number], UiKey> = {
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/ol">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: LEVEL.ol[lang] };
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleOl", { medium: medium(lang) }),
+    description: tf(lang, "seoDescOl", { medium: medium(lang) }),
+    path: `/${lang}/ol`,
+    langPaths: allLangPaths("/ol"),
+    keywords: levelKeywords(lang, "ol"),
+    level: "ol",
+  });
 }
 
 /** "/[lang]/ol" — subjects grouped Core / Basket (Subject.group) + Package Builder (O/L Core). */

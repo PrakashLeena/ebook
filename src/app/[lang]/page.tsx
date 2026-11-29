@@ -1,5 +1,8 @@
 import { BookOpenText, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { levelKeywords, medium } from "@/lib/seo/catalogText";
+
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -11,7 +14,7 @@ import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_ICON } from "@/components/ui/icons";
 import { LEVEL } from "@/lib/i18n/dictionary";
 import { type Lang, LEVELS } from "@/lib/i18n/locales";
-import { t, type UiKey } from "@/lib/i18n/ui";
+import { t, tf, type UiKey } from "@/lib/i18n/ui";
 
 import { langParam } from "./params";
 
@@ -21,7 +24,14 @@ const HINT: Record<(typeof LEVELS)[number], UiKey> = { al: "levelHintAl", ol: "l
 
 export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: t(lang, "chooseLevel") };
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleLang", { medium: medium(lang) }),
+    description: tf(lang, "seoDescLang", { medium: medium(lang) }),
+    path: `/${lang}`,
+    langPaths: allLangPaths(""),
+    keywords: levelKeywords(lang),
+  });
 }
 
 /** "/[lang]" — level selector (A/L · O/L · Grades 6–10) + slim store row. Zero-scroll. */

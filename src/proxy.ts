@@ -3,13 +3,14 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { adminLoginPath } from "@/lib/auth/redirect";
 import { decide } from "@/lib/security/proxy-rules";
+import { isGoneSlug } from "@/lib/seo/gone";
 
 /**
  * Cheap, cookie-only gate for /admin and /api/admin ONLY (docs/06-security.md §2) + branded 404
- * for unknown first segments. Public pages (incl. checkout/download) never need a login.
+ * for unknown first segments + 410 Gone for archived resource pages (docs/09 §B2). Public pages (incl. checkout/download) never need a login.
  * Defence in depth only: every admin page/route still calls requireAdmin() on the server.
  */
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const decision = decide(pathname);
 
@@ -39,10 +40,25 @@ export function proxy(request: NextRequest) {
       return res;
     }
 
+    case "resource-page": {
+      if (!(await isGoneSlug(decision.slug))) return NextResponse.next();
+      return new NextResponse(GONE_HTML, {
+        status: 410,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Robots-Tag": "noindex",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+
     default:
       return NextResponse.next();
   }
 }
+
+/** Minimal trilingual 410 page for archived papers (no app shell: it is answered here). */
+const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Removed · e-book</title><style>body{font-family:system-ui,sans-serif;background:#faf7f0;color:#1b2a4a;margin:0;display:grid;place-items:center;min-height:100dvh;padding:16px;text-align:center}a{color:#1b2a4a;font-weight:700}</style></head><body><main><h1>This paper was removed</h1><p lang="ta">இந்த வினாத்தாள் நீக்கப்பட்டது</p><p lang="si">මෙම ප්‍රශ්න පත්‍රය ඉවත් කර ඇත</p><p><a href="/">e-book</a></p></main></body></html>`;
 
 export const config = {
   // Everything except Next's static asset pipeline; finer decisions happen in decide().

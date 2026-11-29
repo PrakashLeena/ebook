@@ -19,6 +19,9 @@ const RESERVED_FIRST_SEGMENTS = new Set([
   "favicon.ico",
   "icons",
   "og",
+  "fonts",
+  "images",
+  "indexnow-key.txt",
 ]);
 
 /** Metadata-route prefixes (icon.png, icon0.svg, apple-icon.png, opengraph-image, twitter-image…). */
@@ -40,7 +43,9 @@ export type ProxyDecision =
   | { kind: "not-found" }
   | { kind: "admin-login" }
   | { kind: "admin-page" }
-  | { kind: "admin-api" };
+  | { kind: "admin-api" }
+  /** /{lang}/(paper|books)/{slug}: archived resources answer 410 Gone (docs/09 §B2). */
+  | { kind: "resource-page"; slug: string };
 
 export function decide(pathname: string): ProxyDecision {
   const segments = pathname.split("/").filter(Boolean);
@@ -54,5 +59,11 @@ export function decide(pathname: string): ProxyDecision {
   if (isReservedPath(pathname)) return { kind: "next" };
   if (!first) return { kind: "next" }; // "/"
   if (!isLang(first)) return { kind: "not-found" };
+  const third = segments[2];
+  if (segments.length === 3 && (second === "paper" || second === "books") && third && RESOURCE_SLUG_RE.test(third)) {
+    return { kind: "resource-page", slug: third };
+  }
   return { kind: "next" };
 }
+
+const RESOURCE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

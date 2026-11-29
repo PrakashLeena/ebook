@@ -1,7 +1,10 @@
 import { notFound } from "next/navigation";
 import { lang as rootLang } from "next/root-params";
 
+import { JsonLd } from "@/components/seo/JsonLd";
 import { baseMetadata, baseViewport } from "@/config/metadata";
+import { siteConfig } from "@/config/site";
+import { organization, website } from "@/lib/seo/jsonld";
 import { HTML_LANG, isLang, LANGS } from "@/lib/i18n/locales";
 
 import { fontClassForLang } from "../fonts";
@@ -24,7 +27,10 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
 
   return (
     <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
+      </body>
     </html>
   );
 }

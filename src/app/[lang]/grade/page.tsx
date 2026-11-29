@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { levelKeywords, medium } from "@/lib/seo/catalogText";
+
 
 import { GradeTile } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
@@ -6,7 +9,7 @@ import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
 import { GRADES } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { t, tf } from "@/lib/i18n/ui";
 
 import { langParam } from "../params";
 
@@ -14,7 +17,15 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/grade">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: `${LEVEL_SHORT.grade[lang]} · ${t(lang, "chooseGrade")}` };
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleGrades", { medium: medium(lang) }),
+    description: tf(lang, "seoDescGrades", { medium: medium(lang) }),
+    path: `/${lang}/grade`,
+    langPaths: allLangPaths("/grade"),
+    keywords: levelKeywords(lang, "grade"),
+    level: "grade",
+  });
 }
 
 /** "/[lang]/grade" — 2-column tiles (10 centred) on phones; one row of 5 on ≥ sm. Zero-scroll. */

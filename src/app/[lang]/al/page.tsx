@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { levelKeywords, medium } from "@/lib/seo/catalogText";
+
 
 import { StreamCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
@@ -8,7 +11,7 @@ import { STREAM_ICON } from "@/components/ui/icons";
 import { getCatalog, streamSubjects } from "@/lib/db/queries";
 import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
 import { STREAMS } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { t, tf } from "@/lib/i18n/ui";
 
 import { langParam } from "../params";
 
@@ -16,7 +19,15 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/al">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: `${LEVEL_SHORT.al[lang]} · ${t(lang, "chooseStream")}` };
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleAl", { medium: medium(lang) }),
+    description: tf(lang, "seoDescAl", { medium: medium(lang), streams: STREAMS.map((s) => STREAM[s][lang]).join(", ") }),
+    path: `/${lang}/al`,
+    langPaths: allLangPaths("/al"),
+    keywords: levelKeywords(lang, "al"),
+    level: "al",
+  });
 }
 
 /** "/[lang]/al" — 5 stream cards with a one-line subject preview. Zero-scroll. */

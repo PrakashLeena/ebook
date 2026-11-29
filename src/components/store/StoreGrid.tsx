@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/Badge";
+import type { Lang } from "@/lib/i18n/locales";
+import { resourceUrl } from "@/lib/urls";
 
 export type StoreCard = {
   id: string;
@@ -103,7 +105,7 @@ export function StoreGridView({
           {shown.map((i, n) => (
             <li key={i.id}>
               <Link
-                href={`/${lang}/books/${i.slug}`}
+                href={resourceUrl({ slug: i.slug, medium: lang as Lang, isPaid: true })}
                 style={{ "--i": Math.min(n, 8) } as CSSProperties}
                 className="card card-lift card-press enter flex h-full flex-col overflow-hidden rounded-xl"
               >

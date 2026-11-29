@@ -62,6 +62,9 @@ export const serverEnvSchema = z.object({
 
   // Vercel cron (Phase 7)
   CRON_SECRET: opt(z.string().min(16)),
+
+  // IndexNow (Bing, Yandex, Seznam) — optional; pings are skipped when unset (docs/09 §B8)
+  INDEXNOW_KEY: opt(z.string().regex(/^[A-Za-z0-9-]{8,128}$/, "8–128 letters, digits or dashes")),
 });
 
 export type PublicEnv = z.infer<typeof publicEnvSchema>;

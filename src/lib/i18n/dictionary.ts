@@ -22,6 +22,13 @@ export const LEVEL_SHORT: Record<Level, L3> = {
   grade: { en: "Grades 6–10", si: "6 – 10 ශ්‍රේණි", ta: "தரம் 6–10" },
 };
 
+/** "Tamil Medium" in each UI language (the page language is always the medium). REVIEW */
+export const MEDIUM_LABEL: Record<Lang, L3> = {
+  ta: { en: "Tamil Medium", si: "දෙමළ මාධ්‍යය", ta: "தமிழ் மொழிமூலம்" },
+  en: { en: "English Medium", si: "ඉංග්‍රීසි මාධ්‍යය", ta: "ஆங்கில மொழிமூலம்" },
+  si: { en: "Sinhala Medium", si: "සිංහල මාධ්‍යය", ta: "சிங்கள மொழிமூலம்" },
+};
+
 export const GRADE_LABEL =(g: number): L3 => ({ en: `Grade ${g}`, si: `${g} ශ්‍රේණිය`, ta: `தரம் ${g}` });
 
 export const STREAM: Record<Stream, L3> = {

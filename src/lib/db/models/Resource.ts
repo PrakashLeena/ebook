@@ -34,6 +34,11 @@ const ResourceSchema = new Schema(
     customTitle: { type: PartialL3Schema }, // optional override (books); used instead if set
     description: { type: PartialL3Schema },
     slug: slugField, // generated, unique
+    /**
+     * Earlier slugs of a published resource (docs/09 §B2): the page 308-redirects them to `slug`.
+     * No default — an empty array would collide in the unique multikey index.
+     */
+    previousSlugs: { type: [{ ...slugField, required: false }], default: undefined },
     // ── file
     bucket: { type: String, enum: BUCKETS, required: true },
     r2Key: {
@@ -59,6 +64,10 @@ const ResourceSchema = new Schema(
     },
     pages: { type: Number, validate: intMin(1) },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
+    // Page-1 preview (docs/09 §B4): public bucket thumbs/{resourceId}-{sha8}.webp, ~600px wide.
+    thumbKey: { type: String, trim: true, maxlength: 512 },
+    thumbWidth: { type: Number, validate: intMin(1) },
+    thumbHeight: { type: Number, validate: intMin(1) },
     // ── commerce
     isPaid: { type: Boolean, default: false, required: true },
     priceCents: { type: Number, validate: intMin(MIN_PRICE_CENTS) }, // required if isPaid
@@ -111,6 +120,7 @@ ResourceSchema.pre("validate", function () {
 ResourceSchema.index({ subjectId: 1, medium: 1, categoryId: 1, status: 1, year: -1 }); // subject tab lists
 ResourceSchema.index({ level: 1, grade: 1, subjectId: 1, medium: 1, term: 1, sourceId: 1 }); // grade pages
 ResourceSchema.index({ slug: 1 }, { unique: true });
+ResourceSchema.index({ previousSlugs: 1 }, { unique: true, sparse: true }); // old URL → 308
 ResourceSchema.index({ sha256: 1, medium: 1 }); // duplicate upload warning
 ResourceSchema.index({ isPaid: 1, status: 1, level: 1 }); // store
 ResourceSchema.index(

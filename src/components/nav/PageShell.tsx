@@ -2,6 +2,9 @@ import { type ReactNode, ViewTransition } from "react";
 
 import type { Lang } from "@/lib/i18n/locales";
 import { Footer } from "@/components/ui/Footer";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
+import { breadcrumbList } from "@/lib/seo/jsonld";
 
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { Header } from "./Header";
@@ -10,16 +13,20 @@ type PageShellProps = {
   lang: Lang;
   crumbs: Crumb[];
   langPaths: Record<Lang, string>;
+  /** Resource pages: crumbs end at the parent list, which is also where Back goes. */
+  crumbsEndAtParent?: boolean;
   children: ReactNode;
 };
 
 /** Scrollable content page: header, breadcrumbs, content (max 768px), full footer. */
-export function PageShell({ lang, crumbs, langPaths, children }: PageShellProps) {
-  const backHref = crumbs.length >= 2 ? crumbs[crumbs.length - 2].href : `/${lang}`;
+export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, children }: PageShellProps) {
+  const parent = crumbsEndAtParent ? crumbs.at(-1) : crumbs.at(-2);
+  const backHref = parent?.href ?? `/${lang}`;
   return (
     <div className="flex min-h-dvh flex-col">
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
-      <Breadcrumbs lang={lang} items={crumbs} />
+      <Breadcrumbs lang={lang} items={crumbs} lastIsPage={!crumbsEndAtParent} />
+      <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} />
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3 pb-6">
         {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
         <ViewTransition>{children}</ViewTransition>

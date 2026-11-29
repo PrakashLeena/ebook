@@ -13,7 +13,10 @@
     "make-admin": "tsx --conditions=react-server scripts/make-admin.ts",
     "payhere:notify": "tsx --conditions=react-server scripts/payhere-notify.ts",
     "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts",
-    "images:optimize": "tsx scripts/optimize-images.ts"
+    "images:optimize": "tsx scripts/optimize-images.ts",
+    "seo:keywords": "tsx scripts/build-seo-keywords.ts",
+    "slugs:migrate": "tsx --conditions=react-server scripts/migrate-slugs.ts",
+    "thumbs:backfill": "tsx --conditions=react-server scripts/thumbs-backfill.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
@@ -28,6 +31,7 @@
     "nanoid": "^6.0.2",
     "next": "16.4.6",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-hook-form": "^7.92.0",
@@ -35,6 +39,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/archiver": "^8.0.0",
     "@types/node": "^22.20.7",

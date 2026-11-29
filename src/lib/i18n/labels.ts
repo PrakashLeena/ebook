@@ -82,25 +82,35 @@ export const toAsciiSlug = (s: string) =>
 
 export const MAX_SLUG_LENGTH = 180;
 
+/** Medium word used in slugs: "…-tamil-medium" (docs/09 §B2). */
+export const MEDIUM_SLUG_WORD: Record<Lang, string> = { ta: "tamil", en: "english", si: "sinhala" };
+
 /**
- * `[year]-[level|grade-N]-[subject]-[category]-[term-N]-[source]-[part]-[medium]`
- * Empty segments are skipped; DoE source and the default "full" part are omitted
- * (matching the title). Uniqueness ("-2") is applied by `uniqueSlug`.
+ * `{year}-{level|grade-N}-{subject}-{category}-{term-N}-{source}-{part}-{medium}-medium`
+ * e.g. `2023-al-physics-past-paper-marking-scheme-tamil-medium`,
+ *      `2024-grade-7-maths-term-2-western-province-sinhala-medium` (docs/09 §B2).
+ * Empty segments are skipped; DoE source, the default "full" part and — at grade level — the
+ * term-papers category (implied by the term) are omitted, matching the title.
+ * Uniqueness ("-2") is applied by `uniqueSlug`.
  */
 export function buildSlug(input: LabelInput): string {
   const levelToken = input.level === "grade" && input.grade != null ? `grade-${input.grade}` : input.level;
+  const impliedCategory = input.level === "grade" && input.category.slug === "term-papers";
   const parts = [
     input.year != null ? String(input.year) : "",
     levelToken,
     input.subject.slug,
-    categorySlugToken(input.category.slug),
+    impliedCategory ? "" : categorySlugToken(input.category.slug),
     input.term ? `term-${input.term}` : "",
     showSource(input.source) ? input.source!.slug : "",
     input.part !== "full" ? input.part : "",
-    input.medium,
+    `${MEDIUM_SLUG_WORD[input.medium]}-medium`,
   ];
   return toAsciiSlug(parts.filter(Boolean).join("-")).slice(0, MAX_SLUG_LENGTH).replace(/-+$/, "");
 }
+
+/** The generated slug without a "-2"/"-3" uniqueness suffix (to compare against a stored slug). */
+export const slugBase = (slug: string) => slug.replace(/-medium-\d+$/, "-medium");
 
 /** ASCII-only download name (Sinhala/Tamil filenames break some Android download managers). */
 export const buildFileName = (slug: string, ext: "pdf" | "zip" = "pdf") => `e-book_${slug}.${ext}`;

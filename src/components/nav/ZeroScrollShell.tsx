@@ -2,6 +2,9 @@ import { type ReactNode, ViewTransition } from "react";
 
 import type { Lang } from "@/lib/i18n/locales";
 import { MiniFooter } from "@/components/ui/Footer";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
+import { breadcrumbList } from "@/lib/seo/jsonld";
 
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
 import { Header } from "./Header";
@@ -24,6 +27,7 @@ export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, hero, below
     <div className="zs-shell">
       <Header lang={lang} backHref={backHref} langPaths={langPaths} brand={!hero} />
       {crumbs ? <Breadcrumbs lang={lang} items={crumbs} /> : null}
+      {crumbs ? <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} /> : null}
       {hero}
       <main id="main" className="zs-main">
         {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}

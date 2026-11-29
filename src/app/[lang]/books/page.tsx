@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { medium, storeKeywords } from "@/lib/seo/catalogText";
+
 import { Suspense } from "react";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
@@ -8,7 +11,7 @@ import { publicEnv } from "@/lib/env";
 import { formatBytes, formatPrice } from "@/lib/format";
 import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
 import { LEVELS } from "@/lib/i18n/locales";
-import { pageCount, t } from "@/lib/i18n/ui";
+import { pageCount, t, tf } from "@/lib/i18n/ui";
 import { publicObjectUrl } from "@/lib/r2/keys";
 
 import { langParam } from "../params";
@@ -17,7 +20,14 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/books">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: t(lang, "storeLink") };
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleBooks", { medium: medium(lang) }),
+    description: tf(lang, "seoDescBooks", { medium: medium(lang) }),
+    path: `/${lang}/books`,
+    langPaths: allLangPaths("/books"),
+    keywords: storeKeywords(lang),
+  });
 }
 
 /** "/[lang]/books" — paid books & notes in this medium (docs/03-ui-design.md §4.5). */

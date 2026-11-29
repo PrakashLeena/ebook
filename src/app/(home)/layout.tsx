@@ -1,4 +1,7 @@
+import { JsonLd } from "@/components/seo/JsonLd";
 import { baseMetadata, baseViewport } from "@/config/metadata";
+import { siteConfig } from "@/config/site";
+import { organization, website } from "@/lib/seo/jsonld";
 
 import { allFontsClass } from "../fonts";
 import "../globals.css";
@@ -10,7 +13,10 @@ export const viewport = baseViewport;
 export default function HomeRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en-LK" className={`${allFontsClass} antialiased`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
+      </body>
     </html>
   );
 }

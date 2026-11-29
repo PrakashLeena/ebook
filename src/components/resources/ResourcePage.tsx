@@ -1,0 +1,283 @@
+import "server-only";
+
+import { ArrowLeft, Check, ShoppingCart } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+
+import { PageShell } from "@/components/nav/PageShell";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
+import { publicEnv } from "@/lib/env.public";
+import { formatPrice } from "@/lib/format";
+import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART } from "@/lib/i18n/dictionary";
+import { LANGS, type Lang } from "@/lib/i18n/locales";
+import { packageStatusStrings, rowStrings } from "@/lib/i18n/strings";
+import { LANG_NATIVE_NAME, t, tf } from "@/lib/i18n/ui";
+import { publicObjectUrl } from "@/lib/r2/keys";
+import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
+import { book, learningResource, learningResourceType } from "@/lib/seo/jsonld";
+import {
+  aboutSentences,
+  displayTitle,
+  fileFacts,
+  HREFLANG,
+  OG_LOCALE,
+  resourceDescription,
+  resourceHreflang,
+  resourceTitle,
+} from "@/lib/seo/resource";
+import { absoluteUrl, resourceUrl } from "@/lib/urls";
+
+import { DownloadButton } from "./DownloadButton";
+import type { ResourcePageData } from "./resourcePageData";
+import { YearZipButton } from "./YearZipButton";
+
+/** Page-1 thumbnail on the public CDN, else the level image (docs/09 §B4 fallback). */
+function previewImage(d: ResourcePageData) {
+  const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  if (d.r.thumbKey && base && d.r.thumbWidth && d.r.thumbHeight) {
+    return { src: publicObjectUrl(base, d.r.thumbKey), width: d.r.thumbWidth, height: d.r.thumbHeight, isThumb: true };
+  }
+  return { src: `/images/levels/${d.r.level}-400.webp`, width: 400, height: 225, isThumb: false };
+}
+
+const otherPath = (item: { slug: string; isPaid: boolean }, medium: Lang) => resourceUrl({ ...item, medium });
+
+/** generateMetadata for both /paper/[slug] and /books/[slug] (docs/09 §B5). */
+export function resourceMetadata(d: ResourcePageData): Metadata {
+  const { r, names, rel, lang } = d;
+  const { title, withSiteName } = resourceTitle(r, names, lang, siteConfig.name);
+  const description = resourceDescription(r, names, rel, lang);
+  const image = previewImage(d);
+  const imageUrl = image.src.startsWith("http") ? image.src : absoluteUrl(siteConfig.url, image.src);
+  return {
+    title: withSiteName ? title : { absolute: title },
+    description,
+    alternates: {
+      canonical: d.path,
+      languages: resourceHreflang(
+        d.path,
+        r.medium,
+        rel.otherMediums.map((o) => ({ medium: o.medium, path: otherPath(o.item, o.medium) })),
+      ),
+    },
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      url: d.path,
+      siteName: siteConfig.name,
+      locale: OG_LOCALE[lang],
+      images: [{ url: imageUrl, width: image.width, height: image.height }],
+    },
+    twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
+    robots: { index: true, follow: true },
+  };
+}
+
+/**
+ * The paper is the first thing on screen (docs/09 §B3): H1, fact chips and the Download / Buy
+ * button fit above the fold on 360×640; preview, related papers and facts follow.
+ */
+export function ResourcePage({ data: d }: { data: ResourcePageData }) {
+  const { r, names, rel, lang } = d;
+  const title = displayTitle(r, lang);
+  const image = previewImage(d);
+  const strings = rowStrings(lang);
+  const subjectName = names.subject.names[lang];
+  const categoryName = names.category.names[lang];
+
+  const chips = [
+    r.year != null ? String(r.year) : undefined,
+    r.level === "grade" && r.grade != null ? GRADE_LABEL(r.grade)[lang] : LEVEL_SHORT[r.level][lang],
+    subjectName,
+    r.part === "full" ? names.category.singular[lang] : PART[r.part][lang],
+    MEDIUM_LABEL[r.medium][lang],
+    names.source ? (names.source.shortNames ?? names.source.names)[lang] : undefined,
+  ].filter(Boolean) as string[];
+
+  const jsonLd = [
+    r.isPaid && r.priceCents
+      ? book(siteConfig.url, {
+          name: title,
+          path: d.path,
+          lang,
+          pages: r.pages,
+          image: image.isThumb ? image.src : undefined,
+          priceCents: r.priceCents,
+          description: r.description?.[lang],
+        })
+      : learningResource(siteConfig.url, {
+          name: title,
+          path: d.path,
+          lang,
+          level: r.level,
+          resourceType: learningResourceType(names.category.slug, r.part),
+          subject: names.subject.names.en,
+          datePublished: r.publishedAt,
+          pages: r.pages,
+          image: image.isThumb ? image.src : undefined,
+        }),
+  ]; // BreadcrumbList comes from <PageShell> (same crumbs as shown)
+
+  // Language switch: the same paper in that medium if it exists, else that language's subject list.
+  const langPaths = Object.fromEntries(
+    LANGS.map((l) => {
+      if (l === lang) return [l, d.path];
+      const other = rel.otherMediums.find((o) => o.medium === l);
+      return [l, other ? otherPath(other.item, l) : `/${l}`];
+    }),
+  ) as Record<Lang, string>;
+
+  const freeSiblings = rel.siblings.filter((s) => !s.isPaid);
+  const showZip = !r.isPaid && r.year != null && freeSiblings.length > 0;
+
+  return (
+    <PageShell lang={lang} langPaths={langPaths} crumbs={d.crumbs} crumbsEndAtParent>
+      <JsonLd data={jsonLd} />
+      <article className="flex flex-col gap-3">
+        <h1 className="text-[21px] leading-snug font-extrabold text-balance sm:text-2xl">{title}</h1>
+        <ul className="flex flex-wrap gap-1.5" aria-label={t(lang, "aboutPaper")}>
+          {chips.map((c) => (
+            <li key={c} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink-2">
+              {c}
+            </li>
+          ))}
+        </ul>
+
+        {r.isPaid && r.priceCents ? (
+          <div className="flex flex-col gap-1.5">
+            <a
+              href={`/${lang}/checkout/${r.id}`}
+              rel="nofollow"
+              className="btn-primary flex min-h-13 w-full items-center justify-center gap-2 rounded-xl bg-paid px-4 py-3 text-[15px] font-bold hover:bg-paid"
+            >
+              <ShoppingCart aria-hidden size={20} />
+              {tf(lang, "buyFor", { price: formatPrice(r.priceCents, lang) })}
+            </a>
+            <p className="text-center text-xs text-ink-2">{tf(lang, "watermarkedNote", { n: r.maxDownloads })}</p>
+          </div>
+        ) : (
+          <DownloadButton
+            large
+            id={r.id}
+            label={title}
+            size={fileFacts(r, lang)}
+            strings={strings}
+            text={`${t(lang, "downloadPdf")} — ${t(lang, "free")} · ${fileFacts(r, lang)}`}
+          />
+        )}
+
+        {showZip ? (
+          <YearZipButton
+            subjectId={r.subjectId}
+            categoryId={r.categoryId}
+            medium={r.medium}
+            year={r.year!}
+            siteKey={turnstileSiteKey()}
+            strings={{ ...packageStatusStrings(lang), label: tf(lang, "downloadAllParts", { year: r.year! }) }}
+          />
+        ) : null}
+
+        <hr className="my-1 border-line" />
+
+        <a
+          href={image.src}
+          target={image.isThumb ? "_blank" : undefined}
+          rel="noopener"
+          className="card relative mx-auto block w-full max-w-sm overflow-hidden rounded-xl"
+          aria-label={tf(lang, "previewAlt", { title })}
+        >
+          <Image
+            src={image.src}
+            alt={tf(lang, "previewAlt", { title })}
+            width={image.width}
+            height={image.height}
+            unoptimized // thumbnails are pre-generated WebP (docs/09 §A4) — never Image Optimization
+            sizes="(max-width: 640px) 92vw, 384px"
+            className="h-auto w-full"
+          />
+          {r.isPaid ? (
+            <span className="absolute top-3 right-3 rounded-full bg-paid px-2.5 py-0.5 text-xs font-bold text-white shadow">
+              {t(lang, "preview")}
+            </span>
+          ) : null}
+        </a>
+
+        {rel.siblings.length > 0 ? (
+          <RelatedLinks
+            heading={t(lang, "otherParts")}
+            links={rel.siblings.map((s) => ({ href: otherPath(s, lang), label: PART[s.part][lang], paid: s.isPaid }))}
+          />
+        ) : null}
+
+        {rel.otherMediums.length > 0 ? (
+          <RelatedLinks
+            heading={t(lang, "otherMediums")}
+            links={rel.otherMediums.map((o) => ({
+              href: otherPath(o.item, o.medium),
+              label: LANG_NATIVE_NAME[o.medium],
+              hrefLang: HREFLANG[o.medium],
+              lang: o.medium,
+            }))}
+          />
+        ) : null}
+
+        {rel.nearbyYears.length > 0 ? (
+          <RelatedLinks
+            heading={tf(lang, "moreOf", { subject: subjectName, category: categoryName })}
+            links={rel.nearbyYears.map((y) => ({ href: otherPath(y, lang), label: String(y.year), paid: y.isPaid }))}
+          />
+        ) : null}
+
+        <section className="card rounded-xl p-3.5">
+          <h2 className="mb-1.5 text-sm font-bold">{t(lang, "aboutPaper")}</h2>
+          <ul className="flex flex-col gap-1 text-sm leading-relaxed">
+            {aboutSentences(r, names, rel, lang).map((s) => (
+              <li key={s} className="flex gap-2">
+                <Check aria-hidden size={15} className="mt-1 shrink-0 text-free" />
+                {s}
+              </li>
+            ))}
+          </ul>
+          {r.description?.[lang] ? <p className="mt-2 text-sm leading-relaxed">{r.description[lang]}</p> : null}
+        </section>
+
+        <Link href={d.listHref} className="flex items-center gap-1.5 self-start py-2 text-sm font-semibold text-ink hover:underline">
+          <ArrowLeft aria-hidden size={16} />
+          {tf(lang, "backToList", { subject: subjectName, category: categoryName })}
+        </Link>
+      </article>
+    </PageShell>
+  );
+}
+
+function RelatedLinks({
+  heading,
+  links,
+}: {
+  heading: string;
+  links: { href: string; label: string; paid?: boolean; hrefLang?: string; lang?: string }[];
+}) {
+  return (
+    <section>
+      <h2 className="mb-1.5 text-sm font-bold">{heading}</h2>
+      <ul className="flex flex-wrap gap-2">
+        {links.map((l) => (
+          <li key={l.href}>
+            <Link
+              href={l.href}
+              hrefLang={l.hrefLang}
+              lang={l.lang}
+              className="card row-lift flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold"
+            >
+              {l.label}
+              {l.paid ? <span aria-hidden className="size-1.5 rounded-full bg-paid" /> : null}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

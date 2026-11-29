@@ -17,6 +17,7 @@ import { type ResourceMetaInput, resourceMetaSchema } from "@/lib/validation/adm
 import { adminApi, describeError } from "./adminApi";
 import { LabelPreview } from "./LabelPreview";
 import { buttonClass, Field, inputClass, secondaryButtonClass } from "./ui";
+import { uploadThumbnail } from "./thumbnail";
 import { findDuplicates, formatMb, sha256File, type UploadRef, uploadPdf } from "./upload";
 
 const MEDIUM_LABEL = { ta: "Tamil", en: "English", si: "Sinhala" } as const;
@@ -182,8 +183,17 @@ export function ResourceForm({
             ...(status ? { status } : {}),
           })
         : await adminApi<{ id: string }>("POST", "/api/admin/resources", { ...payload, upload, status });
+      if (!res.ok) {
+        setBusy(false);
+        return setError(describeError(res));
+      }
+      // Page-1 preview, rendered here in the browser (docs/09 §B4). A failure is only a warning.
+      if (file && upload) {
+        setFileStatus("Making the page-1 preview…");
+        const thumbError = await uploadThumbnail(res.data.id, file);
+        setFileStatus(thumbError ? `Saved. Preview image failed: ${thumbError}` : "Saved with preview");
+      }
       setBusy(false);
-      if (!res.ok) return setError(describeError(res));
       if (editing) {
         setUpload(null);
         setFile(null);

@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { levelKeywords, medium } from "@/lib/seo/catalogText";
+
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
@@ -17,7 +20,16 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/grade/[gra
   const p = await params;
   const lang = langParam(p.lang);
   const grade = gradeParam(p.grade);
-  return { title: `${GRADE_LABEL(grade)[lang]} · ${t(lang, "chooseSubject")}` };
+  const subjects = gradeSubjects(await getCatalog(), grade, lang).map((s) => s.names[lang]);
+  return pageMetadata({
+    lang,
+    title: tf(lang, "seoTitleGrade", { grade, medium: medium(lang) }),
+    description: tf(lang, "seoDescGrade", { grade, medium: medium(lang), subjects: subjects.slice(0, 8).join(", ") }),
+    path: `/${lang}/grade/${grade}`,
+    langPaths: allLangPaths(`/grade/${grade}`),
+    keywords: levelKeywords(lang, "grade"),
+    level: "grade",
+  });
 }
 
 /** "/[lang]/grade/[grade]" — subjects taught in this grade (in this medium). */

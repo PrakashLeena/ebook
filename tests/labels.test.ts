@@ -12,6 +12,7 @@ import {
   type SubjectDef,
 } from "@/lib/i18n/dictionary";
 import {
+  MEDIUM_SLUG_WORD,
   buildFileName,
   categorySlugToken,
   generateLabels,
@@ -51,8 +52,8 @@ describe("label generator — spec examples (§3)", () => {
     expect(labels.title.en).toBe("2023 G.C.E. A/L Physics Past Paper – Marking Scheme");
     expect(labels.title.si).toBe("2023 අ.පො.ස. (උසස් පෙළ) භෞතික විද්‍යාව පසුගිය ප්‍රශ්න පත්‍රය – ලකුණු දීමේ පටිපාටිය");
     expect(labels.title.ta).toBe("2023 க.பொ.த (உயர் தரம்) பௌதிகவியல் கடந்தகால வினாத்தாள் – புள்ளி வழங்கும் திட்டம்");
-    expect(labels.slug).toBe("2023-al-physics-past-paper-marking-scheme-ta");
-    expect(labels.fileName).toBe("e-book_2023-al-physics-past-paper-marking-scheme-ta.pdf");
+    expect(labels.slug).toBe("2023-al-physics-past-paper-marking-scheme-tamil-medium");
+    expect(labels.fileName).toBe("e-book_2023-al-physics-past-paper-marking-scheme-tamil-medium.pdf");
   });
 
   it("Grade 7 maths term 2, Western Province, 2024", () => {
@@ -70,7 +71,7 @@ describe("label generator — spec examples (§3)", () => {
     expect(labels.title.en).toBe("Grade 7 Mathematics – Term 2 – Western Province (2024)");
     expect(labels.title.si).toBe("7 ශ්‍රේණිය ගණිතය – දෙවන වාරය – බස්නාහිර පළාත (2024)");
     expect(labels.title.ta).toBe("தரம் 7 கணிதம் – இரண்டாம் தவணை – மேல் மாகாணம் (2024)");
-    expect(labels.slug).toBe("2024-grade-7-maths-term-paper-term-2-western-province-si");
+    expect(labels.slug).toBe("2024-grade-7-maths-term-2-western-province-sinhala-medium");
   });
 
   it("shows a non-DoE source in brackets and omits the full part", () => {
@@ -84,7 +85,7 @@ describe("label generator — spec examples (§3)", () => {
       medium: "en",
     });
     expect(title.en).toBe("2022 G.C.E. A/L Chemistry School Paper (Royal College)");
-    expect(slug).toBe("2022-al-chemistry-school-paper-royal-college-en");
+    expect(slug).toBe("2022-al-chemistry-school-paper-royal-college-english-medium");
   });
 
   it("handles missing year and source", () => {
@@ -96,7 +97,7 @@ describe("label generator — spec examples (§3)", () => {
       medium: "en",
     });
     expect(title.en).toBe("G.C.E. O/L Mathematics Short Notes");
-    expect(slug).toBe("ol-maths-short-notes-en");
+    expect(slug).toBe("ol-maths-short-notes-english-medium");
   });
 
   it("supports O/L Grade 11 term papers", () => {
@@ -111,7 +112,7 @@ describe("label generator — spec examples (§3)", () => {
       medium: "ta",
     });
     expect(title.en).toBe("2024 G.C.E. O/L Science Term Test Paper – Term 3 – Part I");
-    expect(slug).toBe("2024-ol-science-term-paper-term-3-part-1-ta");
+    expect(slug).toBe("2024-ol-science-term-paper-term-3-part-1-tamil-medium");
   });
 });
 
@@ -189,7 +190,7 @@ describe("every seed combination", () => {
         if (s.includes("undefined") || s.includes("null")) problems.push(`leaked value: ${s}`);
       }
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) problems.push(`bad slug: ${slug}`);
-      if (!slug.endsWith(`-${input.medium}`)) problems.push(`slug missing medium: ${slug}`);
+      if (!slug.endsWith(`-${MEDIUM_SLUG_WORD[input.medium]}-medium`)) problems.push(`slug missing medium: ${slug}`);
       if (!/^e-book_[a-z0-9-]+\.pdf$/.test(fileName)) problems.push(`bad fileName: ${fileName}`);
       if (problems.length > 20) break;
     }

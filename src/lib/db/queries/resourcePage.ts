@@ -1,0 +1,187 @@
+import "server-only";
+
+import { Types } from "mongoose";
+import { unstable_cache } from "next/cache";
+import { cache } from "react";
+
+import { connectDb } from "@/lib/db/connect";
+import { Resource } from "@/lib/db/models";
+import { type L3, type Lang, LANGS, type Level, type Part, type Term } from "@/lib/i18n/locales";
+
+import { compareResources, getSubjectResources, type ResourceItem } from "./resources";
+import { RESOURCE_PAGE_REVALIDATE, resourcesTag, resourceSlugTag, resourceTag } from "./tags";
+
+/** slug → which resource (and whether the slug is an old one). Includes drafts / archived. */
+export type SlugHit = {
+  id: string;
+  slug: string; // the current slug
+  isPrevious: boolean;
+  status: "draft" | "published" | "archived";
+  medium: Lang;
+  isPaid: boolean;
+  subjectId: string;
+};
+
+async function loadSlugHit(slug: string): Promise<SlugHit | null> {
+  await connectDb();
+  const d = await Resource.findOne(
+    { $or: [{ slug }, { previousSlugs: slug }] },
+    { slug: 1, status: 1, medium: 1, isPaid: 1, subjectId: 1 },
+  ).lean();
+  if (!d) return null;
+  return {
+    id: String(d._id),
+    slug: d.slug,
+    isPrevious: d.slug !== slug,
+    status: d.status,
+    medium: d.medium,
+    isPaid: d.isPaid,
+    subjectId: String(d.subjectId),
+  };
+}
+
+/** Cached per slug; admin changes revalidate resourceSlugTag(old) + resourceSlugTag(new). */
+export const findResourceBySlug = cache((slug: string): Promise<SlugHit | null> =>
+  unstable_cache(() => loadSlugHit(slug), ["resource-slug-v1", slug], {
+    tags: [resourceSlugTag(slug)],
+    revalidate: RESOURCE_PAGE_REVALIDATE,
+  })(),
+);
+
+/** Everything a resource page shows — never r2Key / sha256 / bucket. */
+export type ResourceDetail = {
+  id: string;
+  slug: string;
+  level: Level;
+  subjectId: string;
+  medium: Lang;
+  categoryId: string;
+  sourceId?: string;
+  year?: number;
+  grade?: number;
+  term?: Term;
+  part: Part;
+  syllabus?: "old" | "new";
+  title: L3;
+  customTitle?: Partial<L3>;
+  description?: Partial<L3>;
+  isPaid: boolean;
+  priceCents?: number;
+  sizeBytes: number;
+  pages?: number;
+  mime: "application/pdf" | "application/zip";
+  watermark: boolean;
+  maxDownloads: number;
+  thumbKey?: string;
+  thumbWidth?: number;
+  thumbHeight?: number;
+  coverKey?: string;
+  publishedAt?: string;
+  updatedAt?: string;
+};
+
+type Loose = { ta?: string | null; en?: string | null; si?: string | null } | null | undefined;
+const partial = (v: Loose): Partial<L3> | undefined =>
+  v && (v.ta || v.en || v.si) ? { ta: v.ta ?? undefined, en: v.en ?? undefined, si: v.si ?? undefined } : undefined;
+
+async function loadDetail(id: string): Promise<ResourceDetail | null> {
+  await connectDb();
+  const d = await Resource.findOne(
+    { _id: new Types.ObjectId(id), status: "published" },
+    {
+      slug: 1, level: 1, subjectId: 1, medium: 1, categoryId: 1, sourceId: 1, year: 1, grade: 1, term: 1, part: 1,
+      syllabus: 1, title: 1, customTitle: 1, description: 1, isPaid: 1, priceCents: 1, sizeBytes: 1, pages: 1, mime: 1,
+      watermark: 1, maxDownloadsPerPurchase: 1, thumbKey: 1, thumbWidth: 1, thumbHeight: 1, coverKey: 1,
+      publishedAt: 1, updatedAt: 1,
+    },
+  ).lean();
+  if (!d) return null;
+  return {
+    id: String(d._id),
+    slug: d.slug,
+    level: d.level,
+    subjectId: String(d.subjectId),
+    medium: d.medium,
+    categoryId: String(d.categoryId),
+    sourceId: d.sourceId ? String(d.sourceId) : undefined,
+    year: d.year ?? undefined,
+    grade: d.grade ?? undefined,
+    term: (d.term ?? undefined) as Term | undefined,
+    part: d.part,
+    syllabus: d.syllabus ?? undefined,
+    title: { ta: d.title.ta ?? "", en: d.title.en ?? "", si: d.title.si ?? "" },
+    customTitle: partial(d.customTitle),
+    description: partial(d.description),
+    isPaid: d.isPaid,
+    priceCents: d.priceCents ?? undefined,
+    sizeBytes: d.sizeBytes,
+    pages: d.pages ?? undefined,
+    mime: d.mime,
+    watermark: d.watermark,
+    maxDownloads: d.maxDownloadsPerPurchase,
+    thumbKey: d.thumbKey ?? undefined,
+    thumbWidth: d.thumbWidth ?? undefined,
+    thumbHeight: d.thumbHeight ?? undefined,
+    coverKey: d.coverKey ?? undefined,
+    publishedAt: d.publishedAt ? d.publishedAt.toISOString() : undefined,
+    updatedAt: (d as { updatedAt?: Date }).updatedAt?.toISOString(),
+  };
+}
+
+/** Published resource for its page, cached with resource:<id> + resources:<subjectId>. */
+export const getResourceDetail = cache((id: string, subjectId: string): Promise<ResourceDetail | null> =>
+  unstable_cache(() => loadDetail(id), ["resource-detail-v1", id], {
+    tags: [resourceTag(id), resourcesTag(subjectId)],
+    revalidate: RESOURCE_PAGE_REVALIDATE,
+  })(),
+);
+
+/** The same paper's identity, ignoring the part (siblings share it). */
+const samePaper = (a: Pick<ResourceDetail, "categoryId" | "year" | "grade" | "term" | "sourceId">, b: ResourceItem) =>
+  a.categoryId === b.categoryId &&
+  (a.year ?? null) === (b.year ?? null) &&
+  (a.grade ?? null) === (b.grade ?? null) &&
+  (a.term ?? null) === (b.term ?? null) &&
+  (a.sourceId ?? null) === (b.sourceId ?? null);
+
+export type RelatedResources = {
+  /** Other parts of this paper (Part I · Part II · Marking Scheme), same medium. */
+  siblings: ResourceItem[];
+  /** The exact same resource in the other mediums that have it (= hreflang alternates). */
+  otherMediums: { medium: Lang; item: ResourceItem }[];
+  /** Same subject / category / medium (and grade), ±4 years: one resource per year. */
+  nearbyYears: ResourceItem[];
+};
+
+/** Pure: compute related resources from per-medium subject lists (unit-tested). */
+export function relatedFrom(r: ResourceDetail, byMedium: Partial<Record<Lang, ResourceItem[]>>): RelatedResources {
+  const own = byMedium[r.medium] ?? [];
+  const siblings = own.filter((i) => i.id !== r.id && samePaper(r, i)).sort(compareResources);
+
+  const otherMediums: RelatedResources["otherMediums"] = [];
+  for (const medium of LANGS) {
+    if (medium === r.medium) continue;
+    const match = (byMedium[medium] ?? []).find((i) => samePaper(r, i) && i.part === r.part);
+    if (match) otherMediums.push({ medium, item: match });
+  }
+
+  const nearbyYears: ResourceItem[] = [];
+  if (r.year != null) {
+    const byYear = new Map<number, ResourceItem>();
+    for (const i of own) {
+      if (i.year == null || i.year === r.year || Math.abs(i.year - r.year) > 4) continue;
+      if (i.categoryId !== r.categoryId || (i.grade ?? null) !== (r.grade ?? null)) continue;
+      const current = byYear.get(i.year);
+      // Prefer the same part, then the same source, then the first in list order.
+      const score = (x: ResourceItem) => (x.part === r.part ? 2 : 0) + ((x.sourceId ?? null) === (r.sourceId ?? null) ? 1 : 0);
+      if (!current || score(i) > score(current)) byYear.set(i.year, i);
+    }
+    nearbyYears.push(...[...byYear.values()].sort((a, b) => (b.year ?? 0) - (a.year ?? 0)));
+  }
+  return { siblings, otherMediums, nearbyYears };
+}
+
+export async function getRelatedResources(r: ResourceDetail): Promise<RelatedResources> {
+  const lists = await Promise.all(LANGS.map(async (m) => [m, await getSubjectResources(r.subjectId, m)] as const));
+  return relatedFrom(r, Object.fromEntries(lists));
+}

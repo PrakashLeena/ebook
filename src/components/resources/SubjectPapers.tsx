@@ -2,6 +2,9 @@ import "server-only";
 
 import { Suspense } from "react";
 
+import { JsonLd } from "@/components/seo/JsonLd";
+import type { SubjectPageSeo } from "@/lib/seo/subjectPage";
+
 import { BookCard } from "@/components/store/BookCard";
 import {
   type Catalog,
@@ -99,6 +102,8 @@ type SubjectPapersProps = {
   resources: ResourceItem[];
   /** Subject URL without a category, e.g. /ta/al/bio-maths/physics */
   basePath: string;
+  /** Intro paragraph, "Also searched as" line and CollectionPage JSON-LD. */
+  seo?: Pick<SubjectPageSeo, "intro" | "alsoSearchedAs" | "jsonLd">;
 };
 
 /** Body of an A/L or O/L subject page: h1, category tabs, then the active tab's content. */
@@ -111,6 +116,7 @@ export function SubjectPapers({
   defaultCat,
   resources,
   basePath,
+  seo,
 }: SubjectPapersProps) {
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog) };
   const inTab = resources.filter((r) => r.categoryId === active.id);
@@ -152,6 +158,7 @@ export function SubjectPapers({
   return (
     <article>
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{subject.names[lang]}</h1>
+      {seo?.intro ? <p className="mb-3 text-sm leading-relaxed text-ink-2">{seo.intro}</p> : null}
       <CategoryTabs
         label={subject.names[lang]}
         activeSlug={active.slug}
@@ -162,6 +169,8 @@ export function SubjectPapers({
         }))}
       />
       {body}
+      {seo ? <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} /> : null}
+      {seo ? <JsonLd data={seo.jsonLd} /> : null}
     </article>
   );
 }
@@ -177,4 +186,14 @@ function freeYearStats(items: ResourceItem[]): YearStat[] {
     byYear.set(r.year, s);
   }
   return [...byYear.values()];
+}
+
+/** One small, visible line of romanised searches (docs/08-seo.md §1) — never hidden text. */
+export function AlsoSearchedAs({ lang, terms }: { lang: Lang; terms: string[] }) {
+  if (terms.length === 0) return null;
+  return (
+    <p className="mt-6 line-clamp-2 text-xs text-ink-2">
+      {t(lang, "alsoSearchedAs")}: {terms.join(" · ")}
+    </p>
+  );
 }

@@ -6,22 +6,23 @@ import { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { AuditLog, Category, Resource, Source, Subject } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { generateLabels, type LabelDictionary, type LabelInput, uniqueSlug } from "@/lib/i18n/labels";
+import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, slugBase, uniqueSlug } from "@/lib/i18n/labels";
 import type { L3, Lang, Level, Part, Term } from "@/lib/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
 import { finaliseUpload, UploadError } from "@/lib/r2/finalise";
-import { freeKey, paidKey } from "@/lib/r2/keys";
+import { freeKey, paidKey, thumbKey } from "@/lib/r2/keys";
 import { copyObject, deleteObject, IMMUTABLE_CACHE } from "@/lib/r2/objects";
 import { audit } from "@/lib/security/audit";
 import {
   type BulkCreateInput,
   type CreateResourceInput,
   refineResourceMeta,
+  type ThumbnailInput,
   type UpdateResourceInput,
 } from "@/lib/validation/admin.schema";
 
 import { getLabelDictionary } from "./labelDictionary";
-import { revalidateResources } from "./revalidate";
+import { revalidateResourcePages, revalidateResources } from "./revalidate";
 
 /** An error whose message is safe to show the admin (status → HTTP status). */
 export class AdminError extends Error {
@@ -132,6 +133,15 @@ const uploadMessage = (err: UploadError) =>
     "hash-mismatch": "The uploaded file does not match its checksum — upload it again",
   })[err.reason];
 
+/** A slug is taken if any other resource uses it now or used it before (old URLs redirect). */
+const slugTaken = async (slug: string, exceptId?: Types.ObjectId) =>
+  Boolean(
+    await Resource.exists({
+      $or: [{ slug }, { previousSlugs: slug }],
+      ...(exceptId ? { _id: trusted({ $ne: exceptId }) } : {}),
+    }),
+  );
+
 // ── Queries ─────────────────────────────────────────────────────────────────────────────────
 
 /** Existing resources with the same file in the same medium (duplicate-upload warning). */
@@ -153,7 +163,7 @@ async function createOne(
   assertMeta(meta);
   const refs = await loadRefs(meta);
   const labels = generateLabels(labelInput(meta, refs), dict);
-  const slug = await uniqueSlug(labels.slug, async (s) => Boolean(await Resource.exists({ slug: s })));
+  const slug = await uniqueSlug(labels.slug, (s) => slugTaken(s));
   const id = new Types.ObjectId();
   const target = locationFor(meta, refs.subject.slug, String(id), upload.sha256);
 
@@ -189,7 +199,7 @@ async function createOne(
       slug,
       bucket: target.bucket,
       r2Key: target.key,
-      fileName: `e-book_${slug}.pdf`,
+      fileName: buildFileName(slug),
       sizeBytes: file.size,
       mime: "application/pdf",
       sha256: upload.sha256.toLowerCase(),
@@ -212,15 +222,22 @@ async function createOne(
   if (status === "published") {
     await audit({ actorId: actor.id, action: "resource.publish", targetType: "resource", targetId: String(id), ipHash: actor.ipHash, ua: actor.ua });
   }
-  return { id: String(id), slug, title: labels.title, subjectId: String(refs.subject._id) };
+  return {
+    id: String(id),
+    slug,
+    title: labels.title,
+    subjectId: String(refs.subject._id),
+    page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status } },
+  };
 }
 
 export async function createResource(input: CreateResourceInput, actor: Actor) {
   await connectDb();
   const dict = await getLabelDictionary();
   const { upload, status, ...meta } = input;
-  const created = await createOne(meta, upload, status, actor, dict);
+  const { page, ...created } = await createOne(meta, upload, status, actor, dict);
   revalidateResources(created.subjectId);
+  await revalidateResourcePages([page]);
   return created;
 }
 
@@ -229,6 +246,7 @@ export async function bulkCreateResources(input: BulkCreateInput, actor: Actor) 
   await connectDb();
   const dict = await getLabelDictionary();
   const created: { index: number; id: string; title: string }[] = [];
+  const pages: Parameters<typeof revalidateResourcePages>[0] = [];
   const failed: { index: number; error: string }[] = [];
   const { status, ...shared } = input.shared;
 
@@ -242,12 +260,16 @@ export async function bulkCreateResources(input: BulkCreateInput, actor: Actor) 
         dict,
       );
       created.push({ index, id: r.id, title: r.title.en });
+      pages.push(r.page);
     } catch (err) {
       failed.push({ index, error: err instanceof AdminError ? err.message : "Could not create this file" });
       if (!(err instanceof AdminError)) console.error("bulk create row failed", err instanceof Error ? err.message : err);
     }
   }
-  if (created.length > 0) revalidateResources(input.shared.subjectId);
+  if (created.length > 0) {
+    revalidateResources(input.shared.subjectId);
+    await revalidateResourcePages(pages);
+  }
   return { created, failed };
 }
 
@@ -302,7 +324,9 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     bucket: doc.bucket,
     r2Key: doc.r2Key,
     title: doc.title.en,
+    slug: doc.slug,
   };
+  const previousBefore = [...(doc.previousSlugs ?? [])];
 
   const meta: Meta = {
     medium: patch.medium ?? doc.medium,
@@ -361,7 +385,7 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     grade: meta.grade,
     term: meta.term,
     part: meta.part,
-    title: labels.title, // slug + fileName stay stable (they may already be shared)
+    title: labels.title,
     isPaid: meta.isPaid,
     priceCents: meta.isPaid ? meta.priceCents : undefined,
     watermark: meta.isPaid ? (patch.watermark ?? (before.isPaid ? doc.watermark : true)) : false,
@@ -380,6 +404,17 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
   if (patch.status) {
     doc.set("status", patch.status);
     if (patch.status === "published" && !doc.publishedAt) doc.set("publishedAt", new Date());
+  }
+
+  // ── Slug (docs/09 §B2): follows the metadata; once a resource has been public, the old slug is
+  // kept in previousSlugs and its URL 308-redirects. A draft that was never published just moves.
+  if (slugBase(doc.slug) !== labels.slug) {
+    const newSlug = await uniqueSlug(labels.slug, (s) => (previousBefore.includes(s) ? Promise.resolve(false) : slugTaken(s, doc._id)));
+    const keep = doc.publishedAt ? [...previousBefore, doc.slug] : previousBefore;
+    const previous = [...new Set(keep)].filter((s) => s !== newSlug);
+    doc.set("slug", newSlug);
+    doc.set("fileName", buildFileName(newSlug));
+    doc.set("previousSlugs", previous.length > 0 ? previous : undefined);
   }
 
   try {
@@ -412,6 +447,7 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     await audit({ ...base, action, before: { status: before.status }, after: { status: after.status } });
   }
   if (patch.upload) await audit({ ...base, action: "resource.replace-file", before: { r2Key: before.r2Key }, after: { r2Key: after.r2Key } });
+  if (before.slug !== doc.slug) await audit({ ...base, action: "resource.slug-change", before: { slug: before.slug }, after: { slug: doc.slug } });
   // Metadata edits: only when a value really changed (forms send every field).
   const metaAfter = metaSnapshot(doc);
   const changed = (Object.keys(metaAfter) as (keyof typeof metaAfter)[]).filter(
@@ -428,7 +464,15 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
   }
 
   revalidateResources(before.subjectId, after.subjectId);
-  return { id, title: doc.title, status: doc.status, isPaid: doc.isPaid, bucket: doc.bucket };
+  await revalidateResourcePages([
+    {
+      id,
+      slugs: [before.slug, doc.slug, ...previousBefore],
+      before: { slug: before.slug, medium: before.medium, isPaid: before.isPaid, status: before.status },
+      after: { slug: doc.slug, medium: doc.medium, isPaid: doc.isPaid, status: doc.status },
+    },
+  ]);
+  return { id, slug: doc.slug, title: doc.title, status: doc.status, isPaid: doc.isPaid, bucket: doc.bucket };
 }
 
 // ── Bulk actions ────────────────────────────────────────────────────────────────────────────
@@ -439,7 +483,11 @@ export async function bulkResourceAction(
 ) {
   await connectDb();
   const ids = [...new Set(input.ids)].map(oid);
-  const docs = await Resource.find({ _id: trusted({ $in: ids }) }, { subjectId: 1, status: 1, isPaid: 1, priceCents: 1 }).lean();
+  const docs = await Resource.find(
+    { _id: trusted({ $in: ids }) },
+    { subjectId: 1, status: 1, isPaid: 1, priceCents: 1, slug: 1, medium: 1 },
+  ).lean();
+  const pages: Parameters<typeof revalidateResourcePages>[0] = [];
   let changed = 0;
   const audits: Record<string, unknown>[] = [];
   const at = new Date();
@@ -450,6 +498,7 @@ export async function bulkResourceAction(
       if (!d.isPaid || d.priceCents === input.priceCents) continue;
       await Resource.updateOne({ _id: d._id }, { $set: { priceCents: input.priceCents } });
       audits.push({ ...base, action: "price.change", before: { priceCents: d.priceCents }, after: { priceCents: input.priceCents } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, status: d.status } });
     } else {
       const status = input.action === "publish" ? "published" : input.action === "archive" ? "archived" : "draft";
       if (d.status === status) continue;
@@ -458,11 +507,13 @@ export async function bulkResourceAction(
         { $set: { status, ...(status === "published" ? { publishedAt: at } : {}) } },
       );
       audits.push({ ...base, action: `resource.${input.action}`, before: { status: d.status }, after: { status } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, status } });
     }
     changed++;
   }
   if (audits.length) await AuditLog.insertMany(audits);
   revalidateResources(...docs.map((d) => String(d.subjectId)));
+  await revalidateResourcePages(pages);
   return { matched: docs.length, changed };
 }
 
@@ -515,4 +566,41 @@ export async function regenerateTitles(filter: Record<string, unknown>): Promise
   }
   if (ops.length) await Resource.bulkWrite(ops);
   return { matched: docs.length, changed: ops.length, subjectIds: [...touched] };
+}
+
+// ── Page-1 thumbnail (docs/09 §B4) ──────────────────────────────────────────────────────────
+
+/**
+ * The admin browser renders page 1 with pdf.js and uploads a ~600px WebP to uploads/tmp/; here
+ * it is checked (size, WebP signature, sha256) and moved to the public bucket
+ * thumbs/{id}-{sha8}.webp. No server-side rendering.
+ */
+export async function setResourceThumbnail(id: string, input: ThumbnailInput, actor: Actor) {
+  await connectDb();
+  const doc = await Resource.findById(oid(id), { thumbKey: 1, slug: 1, medium: 1, isPaid: 1, status: 1, subjectId: 1 });
+  if (!doc) throw new AdminError(404, "Resource not found");
+
+  const key = thumbKey(id, input.upload.sha256.toLowerCase());
+  try {
+    await finaliseUpload({
+      tmpKey: input.upload.tmpKey,
+      expectedSize: input.upload.size,
+      expectedSha256: input.upload.sha256,
+      mime: "image/webp",
+      target: { bucket: "public", key },
+    });
+  } catch (err) {
+    if (err instanceof UploadError) throw new AdminError(400, uploadMessage(err));
+    throw err;
+  }
+
+  const old = doc.thumbKey;
+  doc.set({ thumbKey: key, thumbWidth: input.width, thumbHeight: input.height });
+  await doc.save();
+  if (old && old !== key) await deleteObject("public", old).catch(() => undefined);
+
+  await audit({ actorId: actor.id, action: "resource.thumbnail", targetType: "resource", targetId: id, before: { thumbKey: old }, after: { thumbKey: key }, ipHash: actor.ipHash, ua: actor.ua });
+  const state = { slug: doc.slug, medium: doc.medium, isPaid: doc.isPaid, status: doc.status };
+  await revalidateResourcePages([{ id, slugs: [doc.slug], before: state, after: state }]);
+  return { thumbKey: key };
 }

@@ -14,6 +14,7 @@ import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag } from "./tags";
 /** What a public list row needs — never r2Key / sha256 / internal fields. */
 export type ResourceItem = {
   id: string;
+  slug: string;
   categoryId: string;
   sourceId?: string;
   year?: number;
@@ -48,6 +49,7 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
   const docs = await Resource.find(
     { subjectId: new Types.ObjectId(subjectId), medium, status: "published" },
     {
+      slug: 1,
       categoryId: 1,
       sourceId: 1,
       year: 1,
@@ -67,6 +69,7 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
 
   const items: ResourceItem[] = docs.map((d) => ({
     id: String(d._id),
+    slug: d.slug,
     categoryId: String(d.categoryId),
     sourceId: d.sourceId ? String(d.sourceId) : undefined,
     year: d.year ?? undefined,
@@ -90,7 +93,7 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v1", subjectId, medium], {
+  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v2", subjectId, medium], {
     tags: [resourcesTag(subjectId)],
     revalidate: PUBLIC_REVALIDATE,
   })();

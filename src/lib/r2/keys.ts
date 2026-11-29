@@ -4,6 +4,7 @@
  *
  * public:  free/{level}/{subjectSlug}/{medium}/{year|grade-N}/{sha8}-{part}.pdf
  *          covers/{resourceId}-{sha8}.webp
+ *          thumbs/{resourceId}-{sha8}.webp  (page-1 preview, docs/09 §B4)
  * private: paid/{resourceId}/{sha8}.pdf
  *          wm/{orderId}/{resourceId}.pdf
  *          bundles/{packageHash}.zip        (lifecycle: 30 days)
@@ -45,6 +46,8 @@ export function freeKey(input: {
 export const paidKey = (resourceId: string, sha256: string) => `paid/${assertId(resourceId)}/${sha8(sha256)}.pdf`;
 
 export const coverKey = (resourceId: string, sha256: string) => `covers/${assertId(resourceId)}-${sha8(sha256)}.webp`;
+
+export const thumbKey = (resourceId: string, sha256: string) => `thumbs/${assertId(resourceId)}-${sha8(sha256)}.webp`;
 
 export const watermarkKey = (orderId: string, resourceId: string) => `wm/${keySegment(orderId)}/${assertId(resourceId)}.pdf`;
 

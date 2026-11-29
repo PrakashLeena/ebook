@@ -28,7 +28,7 @@ export const gradeBrowserStrings = (lang: Lang): GradeBrowserStrings => ({
 });
 
 /** Status + error messages shared by every ZIP request UI. */
-const packageFlowStrings = (lang: Lang): PackageStatusStrings & PackageErrorStrings => ({
+export const packageStatusStrings = (lang: Lang): PackageStatusStrings & PackageErrorStrings => ({
   preparingZip: t(lang, "preparingZip"),
   preparingHint: t(lang, "preparingHint"),
   zipReady: t(lang, "zipReady"),
@@ -44,7 +44,7 @@ const packageFlowStrings = (lang: Lang): PackageStatusStrings & PackageErrorStri
 });
 
 export const yearRangeStrings = (lang: Lang): YearRangeStrings => ({
-  ...packageFlowStrings(lang),
+  ...packageStatusStrings(lang),
   yearRange: t(lang, "yearRange"),
   fromYear: t(lang, "fromYear"),
   toYear: t(lang, "toYear"),
@@ -52,7 +52,7 @@ export const yearRangeStrings = (lang: Lang): YearRangeStrings => ({
 });
 
 export const packageStrings = (lang: Lang): PackageBuilderStrings => ({
-  ...packageFlowStrings(lang),
+  ...packageStatusStrings(lang),
   buildPackage: t(lang, "buildPackage"),
   presets: t(lang, "presets"),
   custom: t(lang, "custom"),

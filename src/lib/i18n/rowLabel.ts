@@ -3,6 +3,7 @@ import "server-only";
 import type { CatalogCategory, CatalogSource } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
 import { formatBytes, formatPrice } from "@/lib/format";
+import { resourceUrl } from "@/lib/urls";
 
 import { PART, TERM } from "./dictionary";
 import type { Lang, Term } from "./locales";
@@ -11,6 +12,8 @@ import { pageCount } from "./ui";
 /** Plain, client-safe row model (no dictionaries needed on the client). */
 export type RowView = {
   id: string;
+  /** The resource's own page (resourceUrl). */
+  href: string;
   label: string;
   /** "PDF · 1.2 MB · 6 pages" */
   meta: string;
@@ -67,6 +70,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
 
   return {
     id: r.id,
+    href: resourceUrl({ slug: r.slug, medium: lang, isPaid: r.isPaid }),
     label,
     meta: meta.join(" · "),
     metaNoSize: [kind, pages].filter(Boolean).join(" · "),

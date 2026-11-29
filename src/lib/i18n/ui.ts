@@ -277,6 +277,131 @@ export const ui = {
   downloadStarted: { en: "Download started", si: "බාගැනීම ආරම්භ විය", ta: "பதிவிறக்கம் தொடங்கியது" },
   loading: { en: "Loading…", si: "පූරණය වෙමින්…", ta: "ஏற்றப்படுகிறது…" },
 
+  // ── Phase 8B: resource pages (REVIEW) ────────────────────────────────────────
+  downloadPdf: { en: "Download PDF", si: "PDF බාගන්න", ta: "PDF பதிவிறக்கு" },
+  buyFor: { en: "Buy — {price}", si: "මිලදී ගන්න — {price}", ta: "வாங்கு — {price}" },
+  watermarkedNote: {
+    en: "Watermarked PDF · {n} downloads · link sent by email",
+    si: "ජල සලකුණු සහිත PDF · බාගැනීම් {n} · සබැඳිය ඊමේල් මගින්",
+    ta: "நீர்க்குறியிட்ட PDF · {n} பதிவிறக்கங்கள் · இணைப்பு மின்னஞ்சலில்",
+  },
+  downloadAllParts: {
+    en: "Download all parts of {year} (ZIP)",
+    si: "{year} සියලු කොටස් බාගන්න (ZIP)",
+    ta: "{year} இன் அனைத்துப் பகுதிகளையும் பதிவிறக்கு (ZIP)",
+  },
+  preview: { en: "Preview", si: "පෙරදසුන", ta: "முன்னோட்டம்" },
+  previewAlt: { en: "First page of {title}", si: "{title} — පළමු පිටුව", ta: "{title} — முதல் பக்கம்" },
+  otherParts: { en: "Other parts of this paper", si: "මෙම ප්‍රශ්න පත්‍රයේ අනෙක් කොටස්", ta: "இந்த வினாத்தாளின் ஏனைய பகுதிகள்" },
+  otherMediums: { en: "Same paper in other mediums", si: "වෙනත් මාධ්‍යවලින් මෙම ප්‍රශ්න පත්‍රය", ta: "ஏனைய மொழிமூலங்களில் இதே வினாத்தாள்" },
+  moreOf: { en: "More {subject} {category}", si: "තවත් {subject} {category}", ta: "மேலும் {subject} {category}" },
+  aboutPaper: { en: "About this paper", si: "මෙම ප්‍රශ්න පත්‍රය ගැන", ta: "இந்த வினாத்தாள் பற்றி" },
+  backToList: { en: "Back to {subject} {category}", si: "{subject} {category} වෙත ආපසු", ta: "{subject} {category} பக்கத்துக்குத் திரும்பு" },
+  aboutIntro: { en: "This is the {title} ({medium}).", si: "මෙය {title} ({medium}) වේ.", ta: "இது {title} ({medium})." },
+  aboutFile: { en: "It is a PDF of {facts}.", si: "මෙය {facts} PDF ගොනුවකි.", ta: "இது {facts} கொண்ட PDF கோப்பு." },
+  aboutParts: { en: "This paper also has: {parts}.", si: "මෙම ප්‍රශ්න පත්‍රයේ තවත්: {parts}.", ta: "இந்த வினாத்தாளில் மேலும்: {parts}." },
+  aboutSyllabusNew: { en: "Follows the new syllabus.", si: "නව විෂය නිර්දේශයට අනුව.", ta: "புதிய பாடத்திட்டத்தின்படி." },
+  aboutSyllabusOld: { en: "Follows the old syllabus.", si: "පැරණි විෂය නිර්දේශයට අනුව.", ta: "பழைய பாடத்திட்டத்தின்படி." },
+  aboutSource: { en: "Source: {source}.", si: "මූලාශ්‍රය: {source}.", ta: "மூலம்: {source}." },
+  aboutFree: {
+    en: "Free to download — no account needed.",
+    si: "නොමිලේ බාගත හැක — ගිණුමක් අවශ්‍ය නැත.",
+    ta: "இலவசமாகப் பதிவிறக்கலாம் — கணக்கு தேவையில்லை.",
+  },
+  aboutPaid: {
+    en: "You get a personal, watermarked PDF; the download link is emailed after payment.",
+    si: "ඔබට පුද්ගලික, ජල සලකුණු සහිත PDF එකක් ලැබේ; ගෙවීමෙන් පසු බාගැනීමේ සබැඳිය ඊමේල් කෙරේ.",
+    ta: "உங்களுக்கான நீர்க்குறியிட்ட PDF கிடைக்கும்; கட்டணத்தின் பின் பதிவிறக்க இணைப்பு மின்னஞ்சலில் அனுப்பப்படும்.",
+  },
+
+  // ── Phase 8B: SEO titles & descriptions (REVIEW) — {medium} = "Tamil Medium" etc. ──────
+  seoDescHome: {
+    en: "Free past papers, marking schemes, model papers and term test papers in Tamil, English and Sinhala medium.",
+    si: "දෙමළ, ඉංග්‍රීසි සහ සිංහල මාධ්‍යයෙන් නොමිලේ පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි සහ වාර විභාග ප්‍රශ්න පත්‍ර.",
+    ta: "தமிழ், ஆங்கில, சிங்கள மொழிமூலங்களில் இலவச கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், தவணைப் பரீட்சை வினாத்தாள்கள்.",
+  },
+  seoTitleLang: {
+    en: "A/L, O/L & Grade 6–10 Past Papers PDF – {medium}",
+    si: "උසස් පෙළ, සාමාන්‍ය පෙළ, 6–10 ශ්‍රේණි ප්‍රශ්න පත්‍ර PDF – {medium}",
+    ta: "உயர் தரம், சாதாரண தரம், தரம் 6–10 வினாத்தாள்கள் PDF – {medium}",
+  },
+  seoDescLang: {
+    en: "Free Sri Lankan past papers, marking schemes, model papers and term test papers in {medium}, plus paid e-books. Fast downloads, no account needed.",
+    si: "{medium} නොමිලේ පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි, ආදර්ශ සහ වාර විභාග ප්‍රශ්න පත්‍ර, සහ PDF පොත්. ගිණුමක් අවශ්‍ය නැත.",
+    ta: "{medium} இலவச கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், மாதிரி மற்றும் தவணைப் பரீட்சை வினாத்தாள்கள், PDF நூல்கள். கணக்கு தேவையில்லை.",
+  },
+  seoTitleAl: { en: "A/L Past Papers by Stream – {medium}", si: "උසස් පෙළ පසුගිය ප්‍රශ්න පත්‍ර විෂය ධාරා අනුව – {medium}", ta: "உயர் தர கடந்தகால வினாத்தாள்கள் பிரிவு வாரியாக – {medium}" },
+  seoDescAl: {
+    en: "G.C.E. A/L past papers and marking schemes for every stream: {streams}. {medium}, free PDF downloads.",
+    si: "සෑම විෂය ධාරාවකටම උසස් පෙළ පසුගිය ප්‍රශ්න පත්‍ර සහ ලකුණු දීමේ පටිපාටි: {streams}. {medium}, නොමිලේ PDF.",
+    ta: "எல்லாப் பிரிவுகளுக்கும் க.பொ.த உயர் தர கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள்: {streams}. {medium}, இலவச PDF.",
+  },
+  seoTitleStream: { en: "A/L {stream} Stream Past Papers – {medium}", si: "උසස් පෙළ {stream} ධාරාව ප්‍රශ්න පත්‍ර – {medium}", ta: "உயர் தர {stream} பிரிவு வினாத்தாள்கள் – {medium}" },
+  seoDescStream: {
+    en: "A/L {stream} past papers, marking schemes and model papers: {subjects}. {medium}, free PDF.",
+    si: "උසස් පෙළ {stream} පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි සහ ආදර්ශ ප්‍රශ්න පත්‍ර: {subjects}. {medium}, නොමිලේ PDF.",
+    ta: "உயர் தர {stream} கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், மாதிரி வினாத்தாள்கள்: {subjects}. {medium}, இலவச PDF.",
+  },
+  seoTitleSubject: { en: "{level} {subject} {category} PDF{years} – {medium}", si: "{level} {subject} {category} PDF{years} – {medium}", ta: "{level} {subject} {category} PDF{years} – {medium}" },
+  seoDescSubject: {
+    en: "Free download: {count} {level} {subject} {category}{years} in {medium}{markingSchemes}. No account needed.",
+    si: "නොමිලේ බාගන්න: {level} {subject} {category} {count}{years}, {medium}{markingSchemes}. ගිණුමක් අවශ්‍ය නැත.",
+    ta: "இலவசப் பதிவிறக்கம்: {level} {subject} {category} {count}{years}, {medium}{markingSchemes}. கணக்கு தேவையில்லை.",
+  },
+  seoWithMarkingSchemes: { en: ", with marking schemes", si: ", ලකුණු දීමේ පටිපාටි සමඟ", ta: ", புள்ளி வழங்கும் திட்டங்களுடன்" },
+  seoTitleOl: { en: "O/L Past Papers & Marking Schemes – {medium}", si: "සාමාන්‍ය පෙළ ප්‍රශ්න පත්‍ර සහ ලකුණු දීමේ පටිපාටි – {medium}", ta: "சாதாரண தர வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள் – {medium}" },
+  seoDescOl: {
+    en: "G.C.E. O/L past papers, marking schemes and term test papers for every subject in {medium}. Free PDF downloads.",
+    si: "සෑම විෂයකටම සාමාන්‍ය පෙළ පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි සහ වාර විභාග ප්‍රශ්න පත්‍ර, {medium}. නොමිලේ PDF.",
+    ta: "எல்லாப் பாடங்களுக்கும் க.பொ.த சாதாரண தர கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், தவணைப் பரீட்சை வினாத்தாள்கள், {medium}. இலவச PDF.",
+  },
+  seoTitleGrades: { en: "Grade 6–10 Term Test Papers – {medium}", si: "6–10 ශ්‍රේණි වාර විභාග ප්‍රශ්න පත්‍ර – {medium}", ta: "தரம் 6–10 தவணைப் பரீட்சை வினாத்தாள்கள் – {medium}" },
+  seoDescGrades: {
+    en: "1st, 2nd and 3rd term test papers for Grades 6 to 10 from provinces and leading schools, in {medium}. Free PDF downloads.",
+    si: "පළාත් සහ ප්‍රමුඛ පාසල්වල 6–10 ශ්‍රේණි පළමු, දෙවන, තෙවන වාර විභාග ප්‍රශ්න පත්‍ර, {medium}. නොමිලේ PDF.",
+    ta: "மாகாணங்கள் மற்றும் முன்னணிப் பாடசாலைகளின் தரம் 6–10 முதலாம், இரண்டாம், மூன்றாம் தவணைப் பரீட்சை வினாத்தாள்கள், {medium}. இலவச PDF.",
+  },
+  seoTitleGrade: { en: "Grade {grade} Term Test Papers – {medium}", si: "{grade} ශ්‍රේණිය වාර විභාග ප්‍රශ්න පත්‍ර – {medium}", ta: "தரம் {grade} தவணைப் பரீட்சை வினாத்தாள்கள் – {medium}" },
+  seoDescGrade: {
+    en: "Grade {grade} term test papers for {subjects}, in {medium}. Free PDF downloads.",
+    si: "{grade} ශ්‍රේණිය වාර විභාග ප්‍රශ්න පත්‍ර: {subjects}, {medium}. නොමිලේ PDF.",
+    ta: "தரம் {grade} தவணைப் பரீட்சை வினாத்தாள்கள்: {subjects}, {medium}. இலவச PDF.",
+  },
+  seoTitleGradeSubject: {
+    en: "Grade {grade} {subject} Term Test Papers – {medium}",
+    si: "{grade} ශ්‍රේණිය {subject} වාර විභාග ප්‍රශ්න පත්‍ර – {medium}",
+    ta: "தரம் {grade} {subject} தவணைப் பரீட்சை வினாத்தாள்கள் – {medium}",
+  },
+  seoDescGradeSubject: {
+    en: "{count} Grade {grade} {subject} term test papers in {medium}{sources}. Free PDF downloads.",
+    si: "{grade} ශ්‍රේණිය {subject} වාර විභාග ප්‍රශ්න පත්‍ර {count}, {medium}{sources}. නොමිලේ PDF.",
+    ta: "தரம் {grade} {subject} தவணைப் பரீட்சை வினாத்தாள்கள் {count}, {medium}{sources}. இலவச PDF.",
+  },
+  seoFromSources: { en: " from {sources}", si: " — {sources}", ta: " — {sources}" },
+  seoTitleBooks: { en: "Books & Notes – PDF e-books – {medium}", si: "පොත් සහ සටහන් – PDF පොත් – {medium}", ta: "நூல்கள் & குறிப்புகள் – PDF நூல்கள் – {medium}" },
+  seoDescBooks: {
+    en: "Elaboration books, short notes and special papers as personal PDF e-books in {medium}. Pay with PayHere; the download link is emailed.",
+    si: "විවරණ පොත්, කෙටි සටහන් සහ විශේෂ ප්‍රශ්න පත්‍ර පුද්ගලික PDF ලෙස, {medium}. PayHere මගින් ගෙවන්න; සබැඳිය ඊමේල් කෙරේ.",
+    ta: "விளக்க நூல்கள், சுருக்கக் குறிப்புகள், சிறப்பு வினாத்தாள்கள் தனிப்பட்ட PDF ஆக, {medium}. PayHere மூலம் செலுத்துங்கள்; இணைப்பு மின்னஞ்சலில்.",
+  },
+  seoDescResourceFree: {
+    en: "Free download: {title}. {facts}.{also}",
+    si: "නොමිලේ බාගන්න: {title}. {facts}.{also}",
+    ta: "இலவசப் பதிவிறக்கம்: {title}. {facts}.{also}",
+  },
+  seoDescResourcePaid: {
+    en: "{title}. {price} · watermarked PDF · {facts}. Download link by email.",
+    si: "{title}. {price} · ජල සලකුණු සහිත PDF · {facts}. සබැඳිය ඊමේල් මගින්.",
+    ta: "{title}. {price} · நீர்க்குறியிட்ட PDF · {facts}. இணைப்பு மின்னஞ்சலில்.",
+  },
+  seoAlsoAvailable: { en: " Also available: {parts}.", si: " තවද: {parts}.", ta: " மேலும்: {parts}." },
+  subjectIntro: {
+    en: "{count} {category} for {level} {subject} in {medium}{years}{markingSchemes}. Every free file downloads as a PDF straight to your phone — no account needed.",
+    si: "{medium} {level} {subject} {category} {count}{years}{markingSchemes}. සෑම නොමිලේ ගොනුවක්ම ගිණුමක් නොමැතිව PDF ලෙස ඔබේ දුරකථනයට බාගත හැක.",
+    ta: "{medium} {level} {subject} {category} {count}{years}{markingSchemes}. ஒவ்வொரு இலவசக் கோப்பும் கணக்கு இன்றி PDF ஆக உங்கள் கைபேசிக்குப் பதிவிறங்கும்.",
+  },
+  alsoSearchedAs: { en: "Also searched as", si: "මෙලෙසද සොයයි", ta: "இவ்வாறும் தேடப்படுகிறது" },
+
   // ── Admin login (the admin panel is English-only; si/ta kept in English) ────
   adminLoginHint: { en: "For site admins only.", si: "For site admins only.", ta: "For site admins only." },
   adminCodeSentTo: {

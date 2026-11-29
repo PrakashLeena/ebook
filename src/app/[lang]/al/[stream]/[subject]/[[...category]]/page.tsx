@@ -16,6 +16,7 @@ import {
 import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
 import { LANGS, type Lang, STREAMS } from "@/lib/i18n/locales";
 import { t } from "@/lib/i18n/ui";
+import { subjectPageSeo } from "@/lib/seo/subjectPage";
 
 import { categoryParam, langParam, slugParam, streamParam } from "../../../../params";
 
@@ -54,15 +55,24 @@ async function load(props: Props) {
   return { lang, stream, subject, catalog, resources, tabs, active, defaultCat, categorySlug };
 }
 
+const seoOf = (d: Awaited<ReturnType<typeof load>>) =>
+  subjectPageSeo({
+    lang: d.lang,
+    subject: d.subject,
+    active: d.active,
+    isDefault: d.active.id === d.defaultCat?.id,
+    resources: d.resources,
+    stream: d.stream,
+  });
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { lang, subject, active, defaultCat } = await load(props);
-  const tab = active.id === defaultCat?.id ? "" : ` · ${active.names[lang]}`;
-  return { title: `${LEVEL_SHORT.al[lang]} ${subject.names[lang]}${tab}` };
+  return seoOf(await load(props)).metadata;
 }
 
 /** "/[lang]/al/[stream]/[subject]/[[category]]" — category tabs + year-grouped papers. */
 export default async function AlSubjectPage(props: Props) {
-  const { lang, stream, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = await load(props);
+  const data = await load(props);
+  const { lang, stream, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/al/${stream}/${subject.slug}`;
 
   // The default tab lives at the base URL only (one URL per page).
@@ -93,6 +103,7 @@ export default async function AlSubjectPage(props: Props) {
         defaultCat={defaultCat}
         resources={resources}
         basePath={basePath}
+        seo={seoOf(data)}
       />
     </PageShell>
   );

@@ -66,6 +66,23 @@ export const uploadRefSchema = z
   })
   .strict();
 
+/** POST /api/admin/resources/[id]/thumbnail — page-1 WebP rendered in the admin browser (docs/09 §B4). */
+export const thumbnailSchema = z
+  .object({
+    upload: z
+      .object({
+        tmpKey: z.string().regex(/^uploads\/tmp\/[a-f0-9-]{36}\.webp$/),
+        size: z.number().int().min(100).max(400 * 1024),
+        sha256: sha256Hex,
+      })
+      .strict(),
+    width: z.number().int().min(100).max(1200),
+    height: z.number().int().min(100).max(2400),
+  })
+  .strict();
+
+export type ThumbnailInput = z.infer<typeof thumbnailSchema>;
+
 export const PUBLISH_STATES = ["draft", "published"] as const;
 
 export const createResourceSchema = z

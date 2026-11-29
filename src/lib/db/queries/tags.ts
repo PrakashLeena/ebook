@@ -8,5 +8,15 @@ export const CATALOG_TAG = "catalog";
 export const RESOURCE_STATS_TAG = "resource-stats";
 export const resourcesTag = (subjectId: string) => `resources:${subjectId}`;
 
+/** One resource page (docs/09 §B7): edits, paid toggle, archive, thumbnail. */
+export const resourceTag = (resourceId: string) => `resource:${resourceId}`;
+/** slug → resource lookup (current or previous slug). Revalidate old + new slugs on a change. */
+export const resourceSlugTag = (slug: string) => `resource-slug:${slug}`;
+/** Sitemaps (catalog + resource pages). */
+export const SITEMAP_TAG = "sitemap";
+
+/** ISR window for resource pages (seconds). */
+export const RESOURCE_PAGE_REVALIDATE = 86400;
+
 /** ISR window for public pages and cached queries (seconds). */
 export const PUBLIC_REVALIDATE = 3600;

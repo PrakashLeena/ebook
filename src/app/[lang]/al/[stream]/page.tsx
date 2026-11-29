@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
+import { streamSeo } from "@/lib/seo/catalogText";
+
 
 import { PackageBuilder } from "@/components/package/PackageBuilder";
 import { packageProps } from "@/components/package/packageData";
@@ -21,7 +24,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/al/[stream
   const p = await params;
   const lang = langParam(p.lang);
   const stream = streamParam(p.stream);
-  return { title: `${LEVEL_SHORT.al[lang]} ${STREAM[stream][lang]}` };
+  const subjects = streamSubjects(await getCatalog(), stream, lang).map((s) => s.names[lang]);
+  return pageMetadata({
+    lang,
+    ...streamSeo(lang, stream, subjects),
+    path: `/${lang}/al/${stream}`,
+    langPaths: allLangPaths(`/al/${stream}`),
+    level: "al",
+  });
 }
 
 /** "/[lang]/al/[stream]" — subjects in this stream (in this medium) + Package Builder. */

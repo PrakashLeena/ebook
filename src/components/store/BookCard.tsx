@@ -1,5 +1,6 @@
 import { BookOpenText } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import { publicEnv } from "@/lib/env.public";
@@ -26,7 +27,9 @@ export function BookCard({ row, lang, strings }: { row: RowView; lang: string; s
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 p-2.5">
-        <p className="text-sm leading-snug font-semibold">{row.label}</p>
+        <Link href={row.href} prefetch={false} className="text-sm leading-snug font-semibold hover:underline">
+          {row.label}
+        </Link>
         <p className="text-xs text-ink-2">{row.meta}</p>
         <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
           {row.isPaid ? (

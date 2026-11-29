@@ -32,3 +32,9 @@ export function categoryParam(value: string[] | undefined): string | undefined {
   if (value.length > 1) notFound();
   return slugParam(value[0]);
 }
+
+/** Resource slugs (docs/09 §B2) are longer than subject slugs: up to 200 chars. */
+export function resourceSlugParam(value: string): string {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) || value.length > 200) notFound();
+  return value;
+}

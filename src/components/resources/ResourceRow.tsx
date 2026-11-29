@@ -1,4 +1,5 @@
 import { FileText } from "lucide-react";
+import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
 import type { RowView } from "@/lib/i18n/rowLabel";
@@ -18,7 +19,10 @@ export function ResourceRow({ row, lang, strings }: { row: RowView; lang: string
     <li className="card row-lift flex min-h-[60px] items-center gap-2.5 rounded-xl px-3 py-2.5">
       <FileText aria-hidden size={18} className="shrink-0 text-ink-2" />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] leading-snug font-semibold">{row.label}</p>
+        {/* The title opens the paper's own page; the button stays a one-tap download (docs/09 §B3). */}
+        <Link href={row.href} prefetch={false} className="text-[15px] leading-snug font-semibold hover:underline">
+          {row.label}
+        </Link>
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-ink-2">
           {row.isPaid ? row.meta : row.metaNoSize}
           {row.isPaid ? null : <Badge kind="free">{strings.free}</Badge>}

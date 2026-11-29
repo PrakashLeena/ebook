@@ -16,6 +16,7 @@ import {
 import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
 import { LANGS, type Lang } from "@/lib/i18n/locales";
 import { t } from "@/lib/i18n/ui";
+import { subjectPageSeo } from "@/lib/seo/subjectPage";
 
 import { categoryParam, langParam, slugParam } from "../../../params";
 
@@ -50,15 +51,17 @@ async function load(props: Props) {
   return { lang, subject, catalog, resources, tabs, active, defaultCat, categorySlug };
 }
 
+const seoOf = (d: Awaited<ReturnType<typeof load>>) =>
+  subjectPageSeo({ lang: d.lang, subject: d.subject, active: d.active, isDefault: d.active.id === d.defaultCat?.id, resources: d.resources });
+
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { lang, subject, active, defaultCat } = await load(props);
-  const tab = active.id === defaultCat?.id ? "" : ` · ${active.names[lang]}`;
-  return { title: `${LEVEL_SHORT.ol[lang]} ${subject.names[lang]}${tab}` };
+  return seoOf(await load(props)).metadata;
 }
 
 /** "/[lang]/ol/[subject]/[[category]]" — same as the A/L subject page; term papers use term tabs. */
 export default async function OlSubjectPage(props: Props) {
-  const { lang, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = await load(props);
+  const data = await load(props);
+  const { lang, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/ol/${subject.slug}`;
   if (categorySlug && active.id === defaultCat?.id) permanentRedirect(basePath);
 
@@ -86,6 +89,7 @@ export default async function OlSubjectPage(props: Props) {
         defaultCat={defaultCat}
         resources={resources}
         basePath={basePath}
+        seo={seoOf(data)}
       />
     </PageShell>
   );

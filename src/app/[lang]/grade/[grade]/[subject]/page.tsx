@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { PageShell } from "@/components/nav/PageShell";
-import { GradeList } from "@/components/resources/SubjectPapers";
+import { AlsoSearchedAs, GradeList } from "@/components/resources/SubjectPapers";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
+import { gradeSubjectSeo } from "@/lib/seo/catalogText";
+import { collectionPage } from "@/lib/seo/jsonld";
+import { pageMetadata } from "@/lib/seo/pageMeta";
 import {
   catalogForStaticParams,
   categoryMap,
@@ -40,18 +45,38 @@ async function load(props: Props) {
   const catalog = await getCatalog();
   const subject = findCatalogSubject(catalog, "grade", slugParam(p.subject));
   if (!subject || !subject.grades.includes(grade) || !inMedium(subject, lang)) notFound();
-  return { lang, grade, catalog, subject };
+  const resources = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
+  const sources = sourceMap(catalog);
+  const used = [...new Set(resources.map((r) => r.sourceId).filter(Boolean))].map((id) => sources.get(id!)).filter((s) => s && s.type !== "doe");
+  const seo = gradeSubjectSeo({
+    lang,
+    grade,
+    subject,
+    count: resources.length,
+    sources: used.map((s) => s!.names[lang]),
+    sourceNamesEn: used.map((s) => s!.names.en),
+  });
+  const path = `/${lang}/grade/${grade}/${subject.slug}`;
+  return { lang, grade, catalog, subject, resources, seo, path };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { lang, grade, subject } = await load(props);
-  return { title: `${GRADE_LABEL(grade)[lang]} ${subject.names[lang]}` };
+  const { lang, grade, subject, resources, seo, path } = await load(props);
+  return pageMetadata({
+    lang,
+    title: seo.title,
+    description: seo.description,
+    path, // ?term= / ?source= filters canonicalise to the base URL
+    langPaths: Object.fromEntries(LANGS.filter((l) => inMedium(subject, l)).map((l) => [l, `/${l}/grade/${grade}/${subject.slug}`])),
+    keywords: seo.keywords,
+    level: "grade",
+    noindex: resources.length === 0,
+  });
 }
 
 /** "/[lang]/grade/[grade]/[subject]" — term tabs + source/category chips (client filter, URL state). */
 export default async function GradeSubjectPage(props: Props) {
-  const { lang, grade, catalog, subject } = await load(props);
-  const resources = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
+  const { lang, grade, catalog, subject, resources, seo, path } = await load(props);
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog) };
   const rows = resources.map((r) => toRowView(r, ctx, "grade"));
 
@@ -76,6 +101,14 @@ export default async function GradeSubjectPage(props: Props) {
         {gradeName} · {subject.names[lang]}
       </h1>
       <GradeList rows={rows} catalog={catalog} lang={lang} showTerms />
+      <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} />
+      <JsonLd
+        data={collectionPage(
+          siteConfig.url,
+          { name: seo.title, path, lang, level: "grade" },
+          rows.map((r) => ({ name: r.label, path: r.href, isFree: !r.isPaid })),
+        )}
+      />
     </PageShell>
   );
 }
