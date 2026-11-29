@@ -1,0 +1,45 @@
+import type { RowView } from "@/lib/i18n/rowLabel";
+
+import { ResourceRow, type RowStrings } from "./ResourceRow";
+
+/** Rows grouped by year (desc) with sticky year headers. Rows arrive pre-sorted. */
+export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: string; strings: RowStrings }) {
+  const groups: { year?: number; rows: RowView[] }[] = [];
+  for (const row of rows) {
+    const last = groups.at(-1);
+    if (last && last.year === row.year) last.rows.push(row);
+    else groups.push({ year: row.year, rows: [row] });
+  }
+
+  return (
+    <div className="flex flex-col">
+      {groups.map((g) => (
+        <section key={g.year ?? "undated"} aria-label={g.year ? String(g.year) : undefined}>
+          {g.year ? (
+            <h3 className="sticky top-14 z-10 bg-paper px-0.5 pt-3 pb-1.5 text-[13px] font-extrabold tracking-wide text-ink-2">
+              {g.year}
+            </h3>
+          ) : (
+            <div className="h-3" />
+          )}
+          <ul className="flex flex-col gap-1.5">
+            {g.rows.map((row) => (
+              <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** Flat list (grade pages, already filtered). */
+export function FlatResourceList({ rows, lang, strings }: { rows: RowView[]; lang: string; strings: RowStrings }) {
+  return (
+    <ul className="flex flex-col gap-1.5">
+      {rows.map((row) => (
+        <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
+      ))}
+    </ul>
+  );
+}

@@ -1,0 +1,58 @@
+import type { Metadata } from "next";
+
+import { ChoiceCard } from "@/components/nav/ChoiceCard";
+import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
+import { samePathAllLangs } from "@/components/nav/PageShell";
+import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
+import { STREAM_ICON } from "@/components/ui/icons";
+import { getCatalog, streamSubjects } from "@/lib/db/queries";
+import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
+import { STREAMS } from "@/lib/i18n/locales";
+import { t } from "@/lib/i18n/ui";
+
+import { langParam } from "../params";
+
+export const revalidate = 3600;
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/al">): Promise<Metadata> {
+  const lang = langParam((await params).lang);
+  return { title: `${LEVEL_SHORT.al[lang]} · ${t(lang, "chooseStream")}` };
+}
+
+/** "/[lang]/al" — 5 stream cards with a one-line subject preview. Zero-scroll. */
+export default async function StreamsPage({ params }: PageProps<"/[lang]/al">) {
+  const lang = langParam((await params).lang);
+  const catalog = await getCatalog();
+
+  return (
+    <ZeroScrollShell
+      lang={lang}
+      backHref={`/${lang}`}
+      langPaths={samePathAllLangs("/al")}
+      crumbs={[
+        { label: t(lang, "home"), href: `/${lang}` },
+        { label: LEVEL_SHORT.al[lang], href: `/${lang}/al` },
+      ]}
+    >
+      <h1 className="sr-only">{t(lang, "chooseStream")}</h1>
+      <ChoiceGrid rows={STREAMS.length} rowsSm={2}>
+        {STREAMS.map((stream) => {
+          const Icon = STREAM_ICON[stream];
+          const preview = streamSubjects(catalog, stream, lang)
+            .map((s) => (s.shortNames ?? s.names)[lang])
+            .join(" · ");
+          return (
+            <ChoiceCard
+              key={stream}
+              href={`/${lang}/al/${stream}`}
+              variant="stream"
+              icon={<Icon size={22} />}
+              title={STREAM[stream][lang]}
+              subtitle={preview || undefined}
+            />
+          );
+        })}
+      </ChoiceGrid>
+    </ZeroScrollShell>
+  );
+}

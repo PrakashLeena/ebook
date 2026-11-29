@@ -1,0 +1,178 @@
+import "server-only";
+
+import { createHash } from "node:crypto";
+
+import { APIError, betterAuth } from "better-auth";
+import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { createAuthMiddleware } from "better-auth/api";
+import { nextCookies } from "better-auth/next-js";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import { MongoClient } from "mongodb";
+
+import { DEFAULT_DB_NAME, hasDbName } from "@/lib/db/connect";
+import { sendEmail } from "@/lib/email/send";
+import { publicEnv, requireServerEnv, serverEnv } from "@/lib/env";
+import { isProduction } from "@/lib/runtime";
+import { audit } from "@/lib/security/audit";
+import { clientIp, hashIp } from "@/lib/security/ip";
+import { configuredOrigins } from "@/lib/security/origins";
+import { rateLimit } from "@/lib/security/ratelimit";
+import { verifyTurnstile } from "@/lib/security/turnstile";
+import { TURNSTILE_HEADER } from "@/lib/security/turnstile-keys";
+
+const DAY = 60 * 60 * 24;
+export const OTP_LENGTH = 6;
+export const OTP_EXPIRES_SECONDS = 10 * 60; // 10 min (docs/06-security.md §1)
+export const OTP_MAX_ATTEMPTS = 5;
+
+const emailKey = (email: unknown) =>
+  createHash("sha256")
+    .update(String(email ?? "").trim().toLowerCase())
+    .digest("hex")
+    .slice(0, 32);
+
+function otpEmailText(otp: string): string {
+  const minutes = OTP_EXPIRES_SECONDS / 60;
+  return [
+    `Your e-book login code: ${otp}`,
+    `உங்கள் e-book உள்நுழைவுக் குறியீடு: ${otp}`,
+    `ඔබගේ e-book පිවිසුම් කේතය: ${otp}`,
+    "",
+    `This code expires in ${minutes} minutes. If you did not ask for it, ignore this email.`,
+  ].join("\n");
+}
+
+function createAuth() {
+  const env = serverEnv();
+  const uri = requireServerEnv("MONGODB_URI");
+  // MongoClient connects lazily on first use, so importing this module never needs the DB.
+  const client = new MongoClient(uri, { maxPoolSize: 10 });
+  const db = client.db(hasDbName(uri) ? undefined : DEFAULT_DB_NAME);
+
+  const siteOrigin = new URL(publicEnv.NEXT_PUBLIC_SITE_URL).origin;
+  const google =
+    env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+      ? { google: { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, prompt: "select_account" as const } }
+      : {};
+
+  return betterAuth({
+    appName: "e-book",
+    baseURL: env.AUTH_URL ?? siteOrigin,
+    secret: env.AUTH_SECRET, // dev: Better Auth's default with a warning; prod: asserted at startup
+    // NEXT_PUBLIC_SITE_URL + AUTH_URL (e.g. a cloudflared tunnel) + localhost in dev — all from env.
+    trustedOrigins: configuredOrigins({ NEXT_PUBLIC_SITE_URL: publicEnv.NEXT_PUBLIC_SITE_URL, AUTH_URL: env.AUTH_URL }, !isProduction()),
+    database: mongodbAdapter(db, { client }),
+
+    // No passwords: Google + email OTP only.
+    emailAndPassword: { enabled: false },
+    socialProviders: google,
+
+    user: {
+      additionalFields: {
+        // input:false → never accepted from any client payload (docs/02-data-model.md §1.8).
+        role: { type: "string", required: false, defaultValue: "USER", input: false },
+        preferredLang: { type: "string", required: false, input: false },
+        banned: { type: "boolean", required: false, defaultValue: false, input: false },
+      },
+    },
+
+    session: {
+      expiresIn: 30 * DAY, // 30-day rolling session
+      updateAge: DAY,
+    },
+
+    advanced: {
+      useSecureCookies: isProduction(),
+      // SameSite=Lax, not Strict: Strict logs users out on return from PayHere / WhatsApp links.
+      defaultCookieAttributes: { httpOnly: true, sameSite: "lax", secure: isProduction(), path: "/" },
+      ipAddress: { ipAddressHeaders: ["x-forwarded-for"] },
+    },
+
+    hooks: {
+      before: createAuthMiddleware(async (ctx) => {
+        const headers = ctx.headers ?? new Headers();
+        const ip = clientIp(headers);
+
+        if (ctx.path === "/email-otp/send-verification-otp") {
+          // Turnstile before any OTP email is sent, then 3 sends / 15 min per email + IP.
+          const human = await verifyTurnstile({ token: headers.get(TURNSTILE_HEADER), action: "login", ip });
+          if (!human.ok) throw new APIError("FORBIDDEN", { message: "TURNSTILE_FAILED", code: "TURNSTILE_FAILED" });
+          const limited = await rateLimit("otpSend", `${emailKey(ctx.body?.email)}:${hashIp(ip)}`);
+          if (!limited.ok) {
+            throw new APIError(
+              "TOO_MANY_REQUESTS",
+              { message: "RATE_LIMITED", code: "RATE_LIMITED" },
+              { "Retry-After": String(limited.retryAfter) },
+            );
+          }
+        }
+
+        if (ctx.path === "/sign-in/email-otp") {
+          const limited = await rateLimit("otpVerify", emailKey(ctx.body?.email));
+          if (!limited.ok) {
+            throw new APIError(
+              "TOO_MANY_REQUESTS",
+              { message: "RATE_LIMITED", code: "RATE_LIMITED" },
+              { "Retry-After": String(limited.retryAfter) },
+            );
+          }
+        }
+      }),
+    },
+
+    databaseHooks: {
+      session: {
+        create: {
+          // Banned users cannot start a session.
+          before: async (session, ctx) => {
+            const user = await ctx?.context.internalAdapter.findUserById(session.userId);
+            if (user && (user as { banned?: boolean }).banned) return false;
+          },
+          // Audit admin logins (docs/06-security.md §10).
+          after: async (session, ctx) => {
+            const user = await ctx?.context.internalAdapter.findUserById(session.userId);
+            if ((user as { role?: string } | null)?.role === "ADMIN") {
+              await audit({
+                actorId: session.userId,
+                action: "admin.login",
+                targetType: "user",
+                targetId: session.userId,
+                ipHash: session.ipAddress ? hashIp(session.ipAddress) : undefined,
+                ua: session.userAgent,
+              });
+            }
+          },
+        },
+      },
+    },
+
+    plugins: [
+      emailOTP({
+        otpLength: OTP_LENGTH,
+        expiresIn: OTP_EXPIRES_SECONDS,
+        allowedAttempts: OTP_MAX_ATTEMPTS,
+        storeOTP: "hashed",
+        disableSignUp: false, // first OTP login creates the account
+        async sendVerificationOTP({ email, otp, type }) {
+          if (type !== "sign-in") return;
+          // Dev without RESEND_API_KEY: sendEmail prints this to the server console only.
+          await sendEmail({ to: email, subject: `e-book code: ${otp}`, text: otpEmailText(otp) });
+        },
+      }),
+      nextCookies(), // must be last: lets Server Actions set auth cookies
+    ],
+  });
+}
+
+export type Auth = ReturnType<typeof createAuth>;
+
+let instance: Auth | undefined;
+
+/** Lazily created so `next build` and module imports never require env vars or the database. */
+export function getAuth(): Auth {
+  instance ??= createAuth();
+  return instance;
+}
+
+/** Whether "Continue with Google" should be shown. */
+export const googleEnabled = () => Boolean(serverEnv().GOOGLE_CLIENT_ID && serverEnv().GOOGLE_CLIENT_SECRET);

@@ -1,0 +1,53 @@
+{
+  "name": "ebook",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "seed": "tsx --conditions=react-server scripts/seed.ts",
+    "make-admin": "tsx --conditions=react-server scripts/make-admin.ts",
+    "payhere:notify": "tsx --conditions=react-server scripts/payhere-notify.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1179.0",
+    "@aws-sdk/lib-storage": "^3.1179.0",
+    "@aws-sdk/s3-request-presigner": "^3.1179.0",
+    "@hookform/resolvers": "^7.0.9",
+    "@upstash/ratelimit": "^2.2.3",
+    "@upstash/redis": "^1.41.1",
+    "archiver": "^8.0.0",
+    "better-auth": "^1.7.28",
+    "lucide-react": "^1.83.0",
+    "mongodb": "^7.9.1",
+    "mongoose": "^9.13.1",
+    "nanoid": "^6.0.2",
+    "next": "16.4.6",
+    "pdf-lib": "^1.17.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-hook-form": "^7.92.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/archiver": "^8.0.0",
+    "@types/node": "^22.20.7",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

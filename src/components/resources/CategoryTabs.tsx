@@ -1,0 +1,29 @@
+import Link from "next/link";
+
+export type TabLink = { slug: string; label: string; href: string };
+
+/**
+ * Category tabs are links (each tab is its own indexable URL). Horizontally scrollable pills,
+ * all visible — no "more" menu. Active tab comes from the path.
+ */
+export function CategoryTabs({ tabs, activeSlug, label }: { tabs: TabLink[]; activeSlug: string; label: string }) {
+  return (
+    <nav aria-label={label} className="no-scrollbar -mx-3 mb-1.5 flex gap-2 overflow-x-auto border-b border-line px-3 pb-2.5">
+      {tabs.map((tab) => {
+        const active = tab.slug === activeSlug;
+        return (
+          <Link
+            key={tab.slug}
+            href={tab.href}
+            aria-current={active ? "page" : undefined}
+            className={`flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap ${
+              active ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-2"
+            }`}
+          >
+            {tab.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}

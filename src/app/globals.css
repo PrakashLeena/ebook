@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+/* Design tokens — docs/03-ui-design.md §1.1 ("Exam Paper Classic") */
+@theme {
+  --color-paper: #faf7f0; /* page background */
+  --color-card: #ffffff;
+  --color-ink: #1b2a4a; /* primary text, primary buttons */
+  --color-ink-2: #4a5875; /* secondary text */
+  --color-line: #e4ded0; /* borders, dividers */
+  --color-margin: #c8372d; /* red margin-line accent, used sparingly */
+  --color-free: #1f7a4d; /* "Free" badge */
+  --color-paid: #b7791f; /* "Paid" / price badge */
+  --color-focus: #2f6fed;
+  /* level tints (card left border + icon bg) */
+  --color-al: #1b2a4a;
+  --color-ol: #2f6b5e;
+  --color-grade: #8a4b2a;
+  --radius-card: 14px;
+  /* icon / badge backgrounds (from docs/design/mockup.html) */
+  --color-al-tint: #eef1f7;
+  --color-ol-tint: #e7f1ee;
+  --color-grade-tint: #f5ece6;
+  --color-free-tint: #e3f2ea;
+  --color-paid-tint: #fbf0dc;
+}
+
+/* Fonts come from next/font CSS variables (src/app/fonts.ts), so they need `inline`. */
+@theme inline {
+  --font-sans:
+    var(--font-noto-sans, "Noto Sans"), var(--font-noto-sinhala, "Noto Sans Sinhala"),
+    var(--font-noto-tamil, "Noto Sans Tamil"), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5; /* Tamil/Sinhala glyphs are tall — never below 1.5 */
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Signature: faint red vertical margin line on the page background (desktop only). */
+@media (min-width: 64rem) {
+  body {
+    background-image: linear-gradient(
+      to right,
+      transparent 0,
+      transparent 72px,
+      color-mix(in srgb, var(--color-margin) 35%, transparent) 72px,
+      color-mix(in srgb, var(--color-margin) 35%, transparent) 73px,
+      transparent 73px
+    );
+    background-attachment: fixed;
+  }
+}
+
+/*
+ * Zero-scroll primary screens (docs/03-ui-design.md §3): header + crumbs + grid + footer
+ * fill exactly 100dvh. `--rows` / `--rows-sm` are set inline by <ChoiceGrid>.
+ * On very short screens (≤560px tall, e.g. landscape) fall back to normal scrolling.
+ */
+.zs-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+.zs-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: repeat(var(--rows, 3), minmax(72px, 1fr));
+}
+@media (min-width: 40rem) {
+  .zs-grid {
+    grid-template-rows: repeat(var(--rows-sm, 1), minmax(72px, 1fr));
+  }
+}
+@media (max-height: 560px) {
+  .zs-shell {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+  .zs-grid {
+    flex: none;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(72px, auto);
+  }
+}
+
+/* Hide horizontal scrollbars on pill rows while keeping them scrollable. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

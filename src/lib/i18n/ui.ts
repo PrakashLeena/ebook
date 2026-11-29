@@ -1,0 +1,247 @@
+/**
+ * UI strings (docs/02-data-model.md §2.7). All user-facing text comes from here — no hard-coded
+ * English in components. Keep them short: parents read these on small phones.
+ * ⚠️ Native-speaker review needed before launch (Tamil + Sinhala).
+ */
+import type { L3, Lang } from "./locales";
+
+export const ui = {
+  chooseMedium: { en: "Choose your medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழி மூலத்தைத் தெரிவுசெய்யுங்கள்" },
+  chooseLevel: { en: "Choose exam or grade", si: "විභාගය හෝ ශ්‍රේණිය තෝරන්න", ta: "பரீட்சை அல்லது தரத்தைத் தெரிவுசெய்யுங்கள்" },
+  chooseStream: { en: "Choose your stream", si: "විෂය ධාරාව තෝරන්න", ta: "பிரிவைத் தெரிவுசெய்யுங்கள்" },
+  chooseGrade: { en: "Choose your grade", si: "ශ්‍රේණිය තෝරන්න", ta: "தரத்தைத் தெரிவுசெய்யுங்கள்" },
+  chooseSubject: { en: "Choose a subject", si: "විෂයය තෝරන්න", ta: "பாடத்தைத் தெரிவுசெய்யுங்கள்" },
+  back: { en: "Back", si: "ආපසු", ta: "பின்செல்" },
+  home: { en: "Home", si: "මුල් පිටුව", ta: "முகப்பு" },
+  download: { en: "Download", si: "බාගන්න", ta: "பதிவிறக்கு" },
+  downloadAll: { en: "Download all", si: "සියල්ල බාගන්න", ta: "அனைத்தையும் பதிவிறக்கு" },
+  fromYear: { en: "From", si: "සිට", ta: "முதல்" },
+  toYear: { en: "To", si: "දක්වා", ta: "வரை" },
+  downloadRange: { en: "Download these years", si: "මෙම වසර බාගන්න", ta: "இந்த ஆண்டுகளைப் பதிவிறக்கு" },
+  buildPackage: { en: "Make a package", si: "පැකේජයක් සාදන්න", ta: "தொகுப்பை உருவாக்கு" },
+  singleYear: { en: "One year", si: "එක් වසරක්", ta: "ஒரு ஆண்டு" },
+  yearRange: { en: "Year range", si: "වසර පරාසය", ta: "ஆண்டு வரம்பு" },
+  selectSubjects: { en: "Select subjects", si: "විෂයයන් තෝරන්න", ta: "பாடங்களைத் தெரிவுசெய்யுங்கள்" },
+  presets: { en: "Quick picks", si: "ඉක්මන් තේරීම්", ta: "விரைவுத் தெரிவுகள்" },
+  free: { en: "Free", si: "නොමිලේ", ta: "இலவசம்" },
+  paid: { en: "Paid", si: "මුදල් ගෙවා", ta: "கட்டணம்" },
+  buy: { en: "Buy", si: "මිලදී ගන්න", ta: "வாங்கு" },
+  price: { en: "Price", si: "මිල", ta: "விலை" },
+  owned: { en: "Purchased", si: "මිලදී ගත්", ta: "வாங்கியது" },
+  login: { en: "Log in", si: "පිවිසෙන්න", ta: "உள்நுழை" },
+  logout: { en: "Log out", si: "පිටවෙන්න", ta: "வெளியேறு" },
+  myPurchases: { en: "My purchases", si: "මගේ මිලදී ගැනීම්", ta: "எனது கொள்வனவுகள்" },
+  all: { en: "All", si: "සියල්ල", ta: "அனைத்தும்" },
+  term: { en: "Term", si: "වාරය", ta: "தவணை" },
+  noPapersYet: {
+    en: "No papers yet. Check back soon.",
+    si: "තවම ප්‍රශ්න පත්‍ර නැත. ඉක්මනින් එකතු වේ.",
+    ta: "இன்னும் வினாத்தாள்கள் இல்லை. விரைவில் சேர்க்கப்படும்.",
+  },
+  preparingZip: { en: "Preparing your ZIP…", si: "ZIP ගොනුව සකසමින්…", ta: "ZIP கோப்பு தயாராகிறது…" },
+  zipReady: { en: "Your ZIP is ready", si: "ZIP ගොනුව සූදානම්", ta: "ZIP கோப்பு தயார்" },
+  tooManyFiles: {
+    en: "Too many files. Choose fewer years or subjects.",
+    si: "ගොනු වැඩියි. වසර හෝ විෂය අඩු කරන්න.",
+    ta: "கோப்புகள் அதிகம். குறைவான ஆண்டுகள் அல்லது பாடங்களைத் தெரிவுசெய்யுங்கள்.",
+  },
+  verifyHuman: {
+    en: "Please confirm you are human",
+    si: "ඔබ මිනිසෙකු බව තහවුරු කරන්න",
+    ta: "நீங்கள் மனிதர் என்பதை உறுதிப்படுத்துங்கள்",
+  },
+  paymentSuccess: { en: "Payment successful", si: "ගෙවීම සාර්ථකයි", ta: "கட்டணம் வெற்றிகரமாகச் செலுத்தப்பட்டது" },
+  paymentPending: { en: "Confirming your payment…", si: "ගෙවීම තහවුරු කරමින්…", ta: "கட்டணம் உறுதிப்படுத்தப்படுகிறது…" },
+  paymentFailed: { en: "Payment failed", si: "ගෙවීම අසාර්ථකයි", ta: "கட்டணம் தோல்வியடைந்தது" },
+  contactUs: { en: "Contact us", si: "අප අමතන්න", ta: "எம்மைத் தொடர்புகொள்ள" },
+  size: { en: "Size", si: "ප්‍රමාණය", ta: "அளவு" },
+  pages: { en: "Pages", si: "පිටු", ta: "பக்கங்கள்" },
+  year: { en: "Year", si: "වර්ෂය", ta: "ஆண்டு" },
+  search: { en: "Search", si: "සොයන්න", ta: "தேடு" },
+
+  // ── Phase 3 additions (REVIEW) ─────────────────────────────────────────────
+  levelHintAl: {
+    en: "Past papers, model papers, books",
+    si: "පසුගිය, ආදර්ශ ප්‍රශ්න පත්‍ර, පොත්",
+    ta: "கடந்தகால, மாதிரி வினாத்தாள்கள், நூல்கள்",
+  },
+  levelHintOl: {
+    en: "Past papers, term test papers",
+    si: "පසුගිය ප්‍රශ්න පත්‍ර, වාර විභාග",
+    ta: "கடந்தகால வினாத்தாள்கள், தவணைப் பரீட்சைகள்",
+  },
+  levelHintGrade: { en: "Term test papers", si: "වාර විභාග ප්‍රශ්න පත්‍ර", ta: "தவணைப் பரீட்சை வினாத்தாள்கள்" },
+  storeLink: { en: "Books & Notes", si: "පොත් සහ සටහන්", ta: "நூல்கள் & குறிப்புகள்" },
+  grade: { en: "Grade", si: "ශ්‍රේණිය", ta: "தரம்" },
+  subjectsHeading: { en: "{name} — Subjects", si: "{name} විෂයයන්", ta: "{name} — பாடங்கள்" },
+  papersCount: { en: "{n} papers", si: "ප්‍රශ්න පත්‍ර {n}", ta: "{n} வினாத்தாள்கள்" },
+  subjectsCount: { en: "{n} subjects", si: "විෂයයන් {n}", ta: "{n} பாடங்கள்" },
+  filesCount: { en: "~{n} files", si: "ගොනු ~{n}", ta: "~{n} கோப்புகள்" },
+  coreSubjects: { en: "Core subjects", si: "මූලික විෂයයන්", ta: "கட்டாயப் பாடங்கள்" },
+  basketSubjects: { en: "Basket subjects", si: "කාණ්ඩ විෂයයන්", ta: "தெரிவுப் பாடங்கள்" },
+  custom: { en: "Custom", si: "තෝරන්න", ta: "சொந்தத் தெரிவு" },
+  downloadZip: { en: "Download ZIP", si: "ZIP බාගන්න", ta: "ZIP பதிவிறக்கு" },
+  terms: { en: "Terms", si: "නියමයන්", ta: "நிபந்தனைகள்" },
+  privacy: { en: "Privacy", si: "රහස්‍යතාව", ta: "தனியுரிமை" },
+  breadcrumb: { en: "Breadcrumb", si: "මාර්ගය", ta: "வழிச்சுவடு" },
+  language: { en: "Language", si: "භාෂාව", ta: "மொழி" },
+  notFoundTitle: { en: "Page not found", si: "පිටුව හමු නොවීය", ta: "பக்கம் கிடைக்கவில்லை" },
+
+  // ── Phase 4: auth, contact, policies (REVIEW) ─────────────────────────────
+  tooManyRequests: {
+    en: "Too many tries. Please wait a little and try again.",
+    si: "උත්සාහයන් වැඩියි. ටික වේලාවකින් නැවත උත්සාහ කරන්න.",
+    ta: "அதிக முயற்சிகள். சிறிது நேரம் கழித்து மீண்டும் முயற்சிக்கவும்.",
+  },
+  errorGeneric: {
+    en: "Something went wrong. Please try again.",
+    si: "යමක් වැරදුණා. නැවත උත්සාහ කරන්න.",
+    ta: "ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.",
+  },
+  loginHint: { en: "No password needed.", si: "මුරපදයක් අවශ්‍ය නැත.", ta: "கடவுச்சொல் தேவையில்லை." },
+  continueWithGoogle: { en: "Continue with Google", si: "Google සමඟ ඉදිරියට", ta: "Google மூலம் தொடரவும்" },
+  emailMeCode: { en: "Email me a code", si: "මට කේතයක් ඊමේල් කරන්න", ta: "எனக்குக் குறியீட்டை அனுப்புங்கள்" },
+  or: { en: "or", si: "හෝ", ta: "அல்லது" },
+  emailLabel: { en: "Email", si: "ඊමේල්", ta: "மின்னஞ்சல்" },
+  invalidEmail: { en: "Enter a valid email.", si: "වලංගු ඊමේල් එකක් ඇතුළත් කරන්න.", ta: "சரியான மின்னஞ்சலை உள்ளிடவும்." },
+  codeSentTo: {
+    en: "We sent a 6-digit code to {email}",
+    si: "{email} වෙත ඉලක්කම් 6ක කේතයක් යැව්වා",
+    ta: "{email} க்கு 6 இலக்கக் குறியீட்டை அனுப்பினோம்",
+  },
+  codeLabel: { en: "6-digit code", si: "ඉලක්කම් 6ක කේතය", ta: "6 இலக்கக் குறியீடு" },
+  invalidCode: {
+    en: "That code is wrong or has expired.",
+    si: "කේතය වැරදියි හෝ කල් ඉකුත් වී ඇත.",
+    ta: "குறியீடு தவறானது அல்லது காலாவதியானது.",
+  },
+  useDifferentEmail: { en: "Use a different email", si: "වෙනත් ඊමේල් එකක්", ta: "வேறு மின்னஞ்சல்" },
+  loggedInAs: { en: "Logged in as {email}", si: "{email} ලෙස පිවිසී ඇත", ta: "{email} ஆக உள்நுழைந்துள்ளீர்கள்" },
+  contactIntro: {
+    en: "Questions about papers, books or payments? Write to us.",
+    si: "ප්‍රශ්න පත්‍ර, පොත් හෝ ගෙවීම් ගැන ප්‍රශ්න? අපට ලියන්න.",
+    ta: "வினாத்தாள்கள், நூல்கள் அல்லது கட்டணம் பற்றிய கேள்விகளா? எமக்கு எழுதுங்கள்.",
+  },
+  yourName: { en: "Your name", si: "ඔබේ නම", ta: "உங்கள் பெயர்" },
+  message: { en: "Message", si: "පණිවිඩය", ta: "செய்தி" },
+  send: { en: "Send", si: "යවන්න", ta: "அனுப்பு" },
+  messageSent: {
+    en: "Thank you! We will reply soon.",
+    si: "ස්තූතියි! ඉක්මනින් පිළිතුරු දෙන්නෙමු.",
+    ta: "நன்றி! விரைவில் பதிலளிப்போம்.",
+  },
+  termsTitle: { en: "Terms of use", si: "භාවිත නියමයන්", ta: "பயன்பாட்டு நிபந்தனைகள்" },
+  privacyTitle: { en: "Privacy policy", si: "රහස්‍යතා ප්‍රතිපත්තිය", ta: "தனியுரிமைக் கொள்கை" },
+  refundTitle: { en: "Refund policy", si: "ආපසු ගෙවීමේ ප්‍රතිපත්තිය", ta: "பணத்திருப்பக் கொள்கை" },
+  legalEnglishOnly: {
+    en: "",
+    si: "මෙම පිටුව දැනට ඉංග්‍රීසියෙන් පමණි.",
+    ta: "இந்தப் பக்கம் தற்போது ஆங்கிலத்தில் மட்டுமே உள்ளது.",
+  },
+  lastUpdated: { en: "Last updated", si: "අවසන් යාවත්කාලීනය", ta: "கடைசியாகப் புதுப்பிக்கப்பட்டது" },
+
+  // ── Phase 5: downloads & packages (REVIEW) ─────────────────────────────────
+  downloadLimitReached: {
+    en: "You have used all downloads for this purchase. Please contact {email}.",
+    si: "මෙම මිලදී ගැනීමේ සියලු බාගැනීම් භාවිත කර ඇත. කරුණාකර {email} අමතන්න.",
+    ta: "இந்தக் கொள்வனவுக்கான அனைத்துப் பதிவிறக்கங்களும் பயன்படுத்தப்பட்டன. {email} ஐத் தொடர்புகொள்ளவும்.",
+  },
+  narrowRange: {
+    en: "Too many files. Choose fewer years or subjects.",
+    si: "ගොනු වැඩියි. වසර හෝ විෂය අඩු කරන්න.",
+    ta: "கோப்புகள் அதிகம். குறைவான ஆண்டுகள் அல்லது பாடங்களைத் தெரிவுசெய்யுங்கள்.",
+  },
+  preparingHint: {
+    en: "This can take up to a minute the first time.",
+    si: "පළමු වතාවට විනාඩියක් පමණ ගත විය හැක.",
+    ta: "முதல் முறை ஒரு நிமிடம் வரை ஆகலாம்.",
+  },
+  buySeparately: {
+    en: "Not in the ZIP (paid) — buy separately:",
+    si: "ZIP එකේ නැත (මුදල් ගෙවා) — වෙන වෙනම මිලදී ගන්න:",
+    ta: "ZIP இல் இல்லை (கட்டணம்) — தனியாக வாங்கவும்:",
+  },
+  noFreeInRange: {
+    en: "No free papers for this selection yet.",
+    si: "මෙම තේරීමට තවම නොමිලේ ප්‍රශ්න පත්‍ර නැත.",
+    ta: "இந்தத் தெரிவுக்கு இன்னும் இலவச வினாத்தாள்கள் இல்லை.",
+  },
+  downloadAgain: { en: "Download again", si: "නැවත බාගන්න", ta: "மீண்டும் பதிவிறக்கு" },
+  downloadsLeft: { en: "{n} downloads left", si: "බාගැනීම් {n}ක් ඉතිරියි", ta: "{n} பதிவிறக்கங்கள் மீதம்" },
+
+  // ── Phase 6: page counts (REVIEW: si/ta singular forms) ────────────────────
+  pageCountOne: { en: "{n} page", si: "පිටුව {n}", ta: "{n} பக்கம்" },
+  pageCountMany: { en: "{n} pages", si: "පිටු {n}", ta: "{n} பக்கங்கள்" },
+
+  // ── Phase 7: store, checkout, account (REVIEW) ─────────────────────────────
+  subjectLabel: { en: "Subject", si: "විෂයය", ta: "பாடம்" },
+  mediumLabel: { en: "Medium", si: "මාධ්‍යය", ta: "மொழிமூலம்" },
+  noBooksYet: { en: "No books here yet.", si: "තවම මෙහි පොත් නැත.", ta: "இங்கு இன்னும் நூல்கள் இல்லை." },
+  buyWithPayhere: { en: "Buy with PayHere", si: "PayHere මගින් මිලදී ගන්න", ta: "PayHere மூலம் வாங்கவும்" },
+  whatYouGet: { en: "What you get", si: "ඔබට ලැබෙන දේ", ta: "உங்களுக்குக் கிடைப்பவை" },
+  getWatermarked: {
+    en: "A personal PDF with your name on every page",
+    si: "සෑම පිටුවකම ඔබේ නම සහිත පුද්ගලික PDF එකක්",
+    ta: "ஒவ்வொரு பக்கத்திலும் உங்கள் பெயருடன் தனிப்பட்ட PDF",
+  },
+  getDownloads: { en: "Up to {n} downloads", si: "බාගැනීම් {n}ක් දක්වා", ta: "{n} பதிவிறக்கங்கள் வரை" },
+  getLifetime: {
+    en: "Always available in My purchases",
+    si: "මගේ මිලදී ගැනීම් තුළ සැමවිටම ලබා ගත හැක",
+    ta: "எனது கொள்வனவுகளில் எப்போதும் கிடைக்கும்",
+  },
+  refundNote: {
+    en: "Refunds only if the file is faulty or not delivered.",
+    si: "ගොනුව දෝෂ සහිත හෝ නොලැබුණොත් පමණක් මුදල් ආපසු.",
+    ta: "கோப்பு பழுதானால் அல்லது கிடைக்காவிட்டால் மட்டுமே பணம் திருப்பப்படும்.",
+  },
+  checkoutTitle: { en: "Checkout", si: "ගෙවීම", ta: "கொடுப்பனவு" },
+  payWithPayhere: { en: "Pay {price} with PayHere", si: "PayHere මගින් {price} ගෙවන්න", ta: "PayHere மூலம் {price} செலுத்துங்கள்" },
+  redirectingToPayhere: { en: "Taking you to PayHere…", si: "PayHere වෙත යොමු කරමින්…", ta: "PayHere க்கு அழைத்துச் செல்கிறோம்…" },
+  alreadyOwned: { en: "You already own this.", si: "ඔබ දැනටමත් මෙය මිලදී ගෙන ඇත.", ta: "இது ஏற்கனவே உங்களிடம் உள்ளது." },
+  paymentCancelled: { en: "Payment cancelled", si: "ගෙවීම අවලංගු කළා", ta: "கொடுப்பனவு ரத்துசெய்யப்பட்டது" },
+  paymentCancelledHint: {
+    en: "No money was taken. You can try again any time.",
+    si: "මුදල් අය කර නැත. ඕනෑම වෙලාවක නැවත උත්සාහ කළ හැක.",
+    ta: "பணம் எடுக்கப்படவில்லை. எப்போது வேண்டுமானாலும் மீண்டும் முயற்சிக்கலாம்.",
+  },
+  tryAgain: { en: "Try again", si: "නැවත උත්සාහ කරන්න", ta: "மீண்டும் முயற்சிக்கவும்" },
+  paymentPendingHint: {
+    en: "This can take a minute. You'll also find it in My purchases.",
+    si: "මෙයට විනාඩියක් ගත විය හැක. එය මගේ මිලදී ගැනීම් තුළද ඇත.",
+    ta: "இதற்கு ஒரு நிமிடம் ஆகலாம். இது எனது கொள்வனவுகளிலும் இருக்கும்.",
+  },
+  orderLabel: { en: "Order", si: "ඇණවුම", ta: "கட்டளை" },
+  noPurchasesYet: { en: "No purchases yet.", si: "තවම මිලදී ගැනීම් නැත.", ta: "இன்னும் கொள்வனவுகள் இல்லை." },
+  securedByPayhere: {
+    en: "Payments are processed securely by PayHere.",
+    si: "ගෙවීම් PayHere මගින් ආරක්ෂිතව සිදු කෙරේ.",
+    ta: "கொடுப்பனவுகள் PayHere மூலம் பாதுகாப்பாகச் செயலாக்கப்படுகின்றன.",
+  },
+  accessRemoved: { en: "Access removed", si: "ප්‍රවේශය ඉවත් කර ඇත", ta: "அணுகல் நீக்கப்பட்டது" },
+} as const satisfies Record<string, L3>;
+
+export type UiKey = keyof typeof ui;
+
+/** Translate a UI key into the page language. */
+export const t = (lang: Lang, key: UiKey): string => ui[key][lang];
+
+/** Translate and fill `{name}` placeholders: tf("si", "papersCount", { n: 64 }) → "ප්‍රශ්න පත්‍ර 64". */
+export const tf = (lang: Lang, key: UiKey, vars: Record<string, string | number>): string =>
+  ui[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
+
+/** "1 page" / "12 pages" (each language's own singular/plural form). */
+export const pageCount = (lang: Lang, n: number): string => tf(lang, n === 1 ? "pageCountOne" : "pageCountMany", { n });
+
+/** "/" shows all three scripts at once (docs/03-ui-design.md §3). */
+export const MEDIUM_PROMPT = "மொழிமூலம் · Medium · මාධ්‍යය";
+export const MEDIUM_CARD_SUBTITLE: Record<Lang, string> = {
+  ta: "Tamil Medium",
+  en: "English Medium",
+  si: "Sinhala Medium",
+};
+/** Short labels for the segmented language switch. */
+export const LANG_SHORT: Record<Lang, string> = { ta: "த", en: "EN", si: "සි" };
+
+/** Each language's own name, for the language switch (never translated). */
+export const LANG_NATIVE_NAME: Record<Lang, string> = { ta: "தமிழ்", en: "English", si: "සිංහල" };

@@ -1,0 +1,81 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { PageShell } from "@/components/nav/PageShell";
+import { GradeList } from "@/components/resources/SubjectPapers";
+import {
+  catalogForStaticParams,
+  categoryMap,
+  findCatalogSubject,
+  getCatalog,
+  getSubjectResources,
+  gradeSubjects,
+  inMedium,
+  sourceMap,
+} from "@/lib/db/queries";
+import { GRADE_LABEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
+import { GRADES, LANGS, type Lang } from "@/lib/i18n/locales";
+import { toRowView } from "@/lib/i18n/rowLabel";
+import { t } from "@/lib/i18n/ui";
+
+import { gradeParam, langParam, slugParam } from "../../../params";
+
+type Props = PageProps<"/[lang]/grade/[grade]/[subject]">;
+
+export const revalidate = 3600;
+
+export async function generateStaticParams({ params }: { params: { lang: string } }) {
+  const lang = langParam(params.lang);
+  const catalog = await catalogForStaticParams();
+  if (!catalog) return []; // no DB at build → render on demand (ISR)
+  return GRADES.flatMap((grade) =>
+    gradeSubjects(catalog, grade, lang).map((s) => ({ grade: String(grade), subject: s.slug })),
+  );
+}
+
+async function load(props: Props) {
+  const p = await props.params;
+  const lang = langParam(p.lang);
+  const grade = gradeParam(p.grade);
+  const catalog = await getCatalog();
+  const subject = findCatalogSubject(catalog, "grade", slugParam(p.subject));
+  if (!subject || !subject.grades.includes(grade) || !inMedium(subject, lang)) notFound();
+  return { lang, grade, catalog, subject };
+}
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const { lang, grade, subject } = await load(props);
+  return { title: `${GRADE_LABEL(grade)[lang]} ${subject.names[lang]}` };
+}
+
+/** "/[lang]/grade/[grade]/[subject]" — term tabs + source/category chips (client filter, URL state). */
+export default async function GradeSubjectPage(props: Props) {
+  const { lang, grade, catalog, subject } = await load(props);
+  const resources = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
+  const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog) };
+  const rows = resources.map((r) => toRowView(r, ctx, "grade"));
+
+  const gradeName = GRADE_LABEL(grade)[lang];
+  const basePath = `/${lang}/grade/${grade}/${subject.slug}`;
+  const langPaths = Object.fromEntries(
+    LANGS.map((l) => [l, inMedium(subject, l) ? `/${l}/grade/${grade}/${subject.slug}` : `/${l}/grade/${grade}`]),
+  ) as Record<Lang, string>;
+
+  return (
+    <PageShell
+      lang={lang}
+      langPaths={langPaths}
+      crumbs={[
+        { label: t(lang, "home"), href: `/${lang}` },
+        { label: LEVEL_SHORT.grade[lang], href: `/${lang}/grade` },
+        { label: gradeName, href: `/${lang}/grade/${grade}` },
+        { label: subject.names[lang], href: basePath },
+      ]}
+    >
+      <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">
+        {gradeName} · {subject.names[lang]}
+      </h1>
+      <GradeList rows={rows} catalog={catalog} lang={lang} showTerms />
+    </PageShell>
+  );
+}

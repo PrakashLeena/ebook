@@ -1,0 +1,518 @@
+import "server-only";
+
+import { Types } from "mongoose";
+import { z } from "zod";
+
+import { connectDb } from "@/lib/db/connect";
+import { AuditLog, Category, Resource, Source, Subject } from "@/lib/db/models";
+import { trusted } from "@/lib/db/trusted";
+import { generateLabels, type LabelDictionary, type LabelInput, uniqueSlug } from "@/lib/i18n/labels";
+import type { L3, Lang, Level, Part, Term } from "@/lib/i18n/locales";
+import type { BucketKind } from "@/lib/r2/client";
+import { finaliseUpload, UploadError } from "@/lib/r2/finalise";
+import { freeKey, paidKey } from "@/lib/r2/keys";
+import { copyObject, deleteObject, IMMUTABLE_CACHE } from "@/lib/r2/objects";
+import { audit } from "@/lib/security/audit";
+import {
+  type BulkCreateInput,
+  type CreateResourceInput,
+  refineResourceMeta,
+  type UpdateResourceInput,
+} from "@/lib/validation/admin.schema";
+
+import { getLabelDictionary } from "./labelDictionary";
+import { revalidateResources } from "./revalidate";
+
+/** An error whose message is safe to show the admin (status → HTTP status). */
+export class AdminError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "AdminError";
+  }
+}
+
+export type Actor = { id: string; ipHash?: string; ua?: string | null };
+
+type Meta = {
+  medium: Lang;
+  level: Level;
+  subjectId: string;
+  categoryId: string;
+  sourceId?: string;
+  year?: number;
+  grade?: number;
+  term?: Term;
+  part: Part;
+  isPaid: boolean;
+  priceCents?: number;
+};
+
+type Names = { ta?: string | null; en?: string | null; si?: string | null };
+const l3 = (v: Names | null | undefined): L3 => ({ ta: v?.ta ?? "", en: v?.en ?? "", si: v?.si ?? "" });
+
+const oid = (id: string) => new Types.ObjectId(id);
+
+// ── References & labels ─────────────────────────────────────────────────────────────────────
+
+type Refs = {
+  subject: { _id: Types.ObjectId; slug: string; level: Level; names: L3; mediums: Lang[]; streams: string[] };
+  category: { _id: Types.ObjectId; slug: string; singular: L3; levels: Level[]; subjectIds: string[] };
+  source?: { _id: Types.ObjectId; slug: string; type: string; names: L3 };
+};
+
+/** Load and cross-check subject / category / source for a resource (no free-text references). */
+async function loadRefs(meta: Meta): Promise<Refs> {
+  const [subject, category, source] = await Promise.all([
+    Subject.findById(oid(meta.subjectId), { slug: 1, level: 1, names: 1, mediums: 1, streams: 1 }).lean(),
+    Category.findById(oid(meta.categoryId), { slug: 1, singular: 1, levels: 1, subjectIds: 1 }).lean(),
+    meta.sourceId ? Source.findById(oid(meta.sourceId), { slug: 1, type: 1, names: 1 }).lean() : Promise.resolve(null),
+  ]);
+  if (!subject) throw new AdminError(400, "Unknown subject");
+  if (subject.level !== meta.level) throw new AdminError(400, "Subject is not in this level");
+  if (!subject.mediums.includes(meta.medium)) throw new AdminError(400, "Subject is not taught in this medium");
+  if (!category) throw new AdminError(400, "Unknown category");
+  if (!category.levels.includes(meta.level)) throw new AdminError(400, "Category is not used at this level");
+  const allowed = category.subjectIds.map(String);
+  if (allowed.length > 0 && !allowed.includes(String(subject._id))) throw new AdminError(400, "Category is not allowed for this subject");
+  if (meta.sourceId && !source) throw new AdminError(400, "Unknown source");
+
+  return {
+    subject: { _id: subject._id, slug: subject.slug, level: subject.level, names: l3(subject.names), mediums: subject.mediums, streams: subject.streams },
+    category: { _id: category._id, slug: category.slug, singular: l3(category.singular), levels: category.levels, subjectIds: allowed },
+    source: source ? { _id: source._id, slug: source.slug, type: source.type, names: l3(source.names) } : undefined,
+  };
+}
+
+function labelInput(meta: Meta, refs: Refs): LabelInput {
+  return {
+    level: meta.level,
+    subject: { ...refs.subject.names, slug: refs.subject.slug },
+    category: { singular: refs.category.singular, slug: refs.category.slug },
+    year: meta.year,
+    grade: meta.grade,
+    term: meta.term,
+    source: refs.source && { ...refs.source.names, slug: refs.source.slug, isDoe: refs.source.type === "doe" },
+    part: meta.part,
+    medium: meta.medium,
+  };
+}
+
+/** Where a file must live: paid → private paid/{id}/…, free → public free/{level}/{subject}/… */
+function locationFor(meta: Meta, subjectSlug: string, id: string, sha256: string): { bucket: BucketKind; key: string } {
+  if (meta.isPaid) return { bucket: "private", key: paidKey(id, sha256) };
+  return {
+    bucket: "public",
+    key: freeKey({
+      level: meta.level,
+      subjectSlug,
+      medium: meta.medium,
+      year: meta.year,
+      grade: meta.grade,
+      sha256,
+      part: meta.part,
+    }),
+  };
+}
+
+const assertMeta = (meta: Meta) => {
+  const issues: string[] = [];
+  refineResourceMeta(meta, { addIssue: (i: { message?: string }) => issues.push(i.message ?? "invalid") } as unknown as z.RefinementCtx);
+  if (issues.length) throw new AdminError(400, issues.join("; "));
+};
+
+const uploadMessage = (err: UploadError) =>
+  ({
+    "bad-key": "Upload key is invalid",
+    missing: "The uploaded file was not found (it may have expired) — upload it again",
+    "size-mismatch": "The uploaded file size does not match",
+    "bad-signature": "That file is not a PDF",
+    "hash-mismatch": "The uploaded file does not match its checksum — upload it again",
+  })[err.reason];
+
+// ── Queries ─────────────────────────────────────────────────────────────────────────────────
+
+/** Existing resources with the same file in the same medium (duplicate-upload warning). */
+export async function findDuplicates(sha256: string, medium: Lang) {
+  await connectDb();
+  const rows = await Resource.find({ sha256: sha256.toLowerCase(), medium }, { title: 1, status: 1, slug: 1 }).limit(10).lean();
+  return rows.map((r) => ({ id: String(r._id), title: r.title.en ?? r.slug, status: r.status }));
+}
+
+// ── Create ──────────────────────────────────────────────────────────────────────────────────
+
+async function createOne(
+  meta: Meta & { syllabus?: "old" | "new"; watermark: boolean; maxDownloadsPerPurchase: number; customTitle?: L3 },
+  upload: { tmpKey: string; size: number; sha256: string },
+  status: "draft" | "published",
+  actor: Actor,
+  dict: LabelDictionary,
+) {
+  assertMeta(meta);
+  const refs = await loadRefs(meta);
+  const labels = generateLabels(labelInput(meta, refs), dict);
+  const slug = await uniqueSlug(labels.slug, async (s) => Boolean(await Resource.exists({ slug: s })));
+  const id = new Types.ObjectId();
+  const target = locationFor(meta, refs.subject.slug, String(id), upload.sha256);
+
+  let file: { size: number; pages?: number };
+  try {
+    file = await finaliseUpload({
+      tmpKey: upload.tmpKey,
+      expectedSize: upload.size,
+      expectedSha256: upload.sha256,
+      mime: "application/pdf",
+      target,
+    });
+  } catch (err) {
+    if (err instanceof UploadError) throw new AdminError(400, uploadMessage(err));
+    throw err;
+  }
+
+  try {
+    await Resource.create({
+      _id: id,
+      level: meta.level,
+      subjectId: refs.subject._id,
+      medium: meta.medium,
+      categoryId: refs.category._id,
+      ...(refs.source ? { sourceId: refs.source._id } : {}),
+      ...(meta.year != null ? { year: meta.year } : {}),
+      ...(meta.grade != null ? { grade: meta.grade } : {}),
+      ...(meta.term != null ? { term: meta.term } : {}),
+      part: meta.part,
+      ...(meta.syllabus ? { syllabus: meta.syllabus } : {}),
+      title: labels.title,
+      ...(meta.customTitle ? { customTitle: meta.customTitle } : {}),
+      slug,
+      bucket: target.bucket,
+      r2Key: target.key,
+      fileName: `e-book_${slug}.pdf`,
+      sizeBytes: file.size,
+      mime: "application/pdf",
+      sha256: upload.sha256.toLowerCase(),
+      ...(file.pages ? { pages: file.pages } : {}),
+      isPaid: meta.isPaid,
+      ...(meta.isPaid ? { priceCents: meta.priceCents } : {}),
+      watermark: meta.isPaid ? meta.watermark : false,
+      maxDownloadsPerPurchase: meta.maxDownloadsPerPurchase,
+      status,
+      ...(status === "published" ? { publishedAt: new Date() } : {}),
+      createdBy: oid(actor.id),
+    });
+  } catch (err) {
+    await deleteObject(target.bucket, target.key).catch(() => undefined); // don't leave orphans
+    throw err;
+  }
+
+  const after = { slug, title: labels.title.en, isPaid: meta.isPaid, priceCents: meta.priceCents, status, bucket: target.bucket };
+  await audit({ actorId: actor.id, action: "resource.create", targetType: "resource", targetId: String(id), after, ipHash: actor.ipHash, ua: actor.ua });
+  if (status === "published") {
+    await audit({ actorId: actor.id, action: "resource.publish", targetType: "resource", targetId: String(id), ipHash: actor.ipHash, ua: actor.ua });
+  }
+  return { id: String(id), slug, title: labels.title, subjectId: String(refs.subject._id) };
+}
+
+export async function createResource(input: CreateResourceInput, actor: Actor) {
+  await connectDb();
+  const dict = await getLabelDictionary();
+  const { upload, status, ...meta } = input;
+  const created = await createOne(meta, upload, status, actor, dict);
+  revalidateResources(created.subjectId);
+  return created;
+}
+
+/** Create many resources sharing metadata; each row succeeds or fails on its own. */
+export async function bulkCreateResources(input: BulkCreateInput, actor: Actor) {
+  await connectDb();
+  const dict = await getLabelDictionary();
+  const created: { index: number; id: string; title: string }[] = [];
+  const failed: { index: number; error: string }[] = [];
+  const { status, ...shared } = input.shared;
+
+  for (const [index, row] of input.rows.entries()) {
+    try {
+      const r = await createOne(
+        { ...shared, ...row, watermark: shared.isPaid, maxDownloadsPerPurchase: 5 },
+        row.upload,
+        status,
+        actor,
+        dict,
+      );
+      created.push({ index, id: r.id, title: r.title.en });
+    } catch (err) {
+      failed.push({ index, error: err instanceof AdminError ? err.message : "Could not create this file" });
+      if (!(err instanceof AdminError)) console.error("bulk create row failed", err instanceof Error ? err.message : err);
+    }
+  }
+  if (created.length > 0) revalidateResources(input.shared.subjectId);
+  return { created, failed };
+}
+
+// ── Update (metadata, file replace, free ↔ paid move, status) ──────────────────────────────
+
+/** Comparable view of the editable metadata (paid/price/status/file are audited separately). */
+function metaSnapshot(doc: {
+  medium: string;
+  level: string;
+  subjectId: unknown;
+  categoryId: unknown;
+  sourceId?: unknown;
+  year?: number | null;
+  grade?: number | null;
+  term?: number | null;
+  part: string;
+  syllabus?: string | null;
+  customTitle?: { en?: string | null; si?: string | null; ta?: string | null } | null;
+  maxDownloadsPerPurchase: number;
+  watermark: boolean;
+}) {
+  const ct = doc.customTitle;
+  return {
+    medium: doc.medium,
+    level: doc.level,
+    subjectId: String(doc.subjectId),
+    categoryId: String(doc.categoryId),
+    sourceId: doc.sourceId ? String(doc.sourceId) : "",
+    year: doc.year ?? null,
+    grade: doc.grade ?? null,
+    term: doc.term ?? null,
+    part: doc.part,
+    syllabus: doc.syllabus ?? "",
+    customTitle: ct?.en ? `${ct.en}|${ct.si}|${ct.ta}` : "",
+    maxDownloadsPerPurchase: doc.maxDownloadsPerPurchase,
+    watermark: doc.watermark,
+  };
+}
+
+export async function updateResource(id: string, patch: UpdateResourceInput, actor: Actor) {
+  await connectDb();
+  const doc = await Resource.findById(oid(id));
+  if (!doc) throw new AdminError(404, "Resource not found");
+
+  const metaBefore = metaSnapshot(doc);
+  const before = {
+    subjectId: String(doc.subjectId),
+    medium: doc.medium,
+    isPaid: doc.isPaid,
+    priceCents: doc.priceCents ?? undefined,
+    status: doc.status,
+    bucket: doc.bucket,
+    r2Key: doc.r2Key,
+    title: doc.title.en,
+  };
+
+  const meta: Meta = {
+    medium: patch.medium ?? doc.medium,
+    level: patch.level ?? doc.level,
+    subjectId: patch.subjectId ?? String(doc.subjectId),
+    categoryId: patch.categoryId ?? String(doc.categoryId),
+    sourceId: patch.sourceId ?? (doc.sourceId ? String(doc.sourceId) : undefined),
+    year: patch.year ?? doc.year ?? undefined,
+    grade: patch.grade ?? doc.grade ?? undefined,
+    term: (patch.term ?? doc.term ?? undefined) as Term | undefined,
+    part: patch.part ?? doc.part,
+    isPaid: patch.isPaid ?? doc.isPaid,
+    priceCents: patch.isPaid === false ? undefined : (patch.priceCents ?? doc.priceCents ?? undefined),
+  };
+  assertMeta(meta);
+  const refs = await loadRefs(meta);
+  const dict = await getLabelDictionary();
+  const labels = generateLabels(labelInput(meta, refs), dict);
+
+  // ── File: replace with a new upload, or move if bucket/key must change (free ↔ paid etc.).
+  const oldLocation = { bucket: doc.bucket as BucketKind, key: doc.r2Key };
+  let sha256 = doc.sha256;
+  let newLocation = locationFor(meta, refs.subject.slug, id, sha256);
+  let file: { size: number; pages?: number } | undefined;
+
+  if (patch.upload) {
+    sha256 = patch.upload.sha256.toLowerCase();
+    newLocation = locationFor(meta, refs.subject.slug, id, sha256);
+    try {
+      file = await finaliseUpload({
+        tmpKey: patch.upload.tmpKey,
+        expectedSize: patch.upload.size,
+        expectedSha256: sha256,
+        mime: "application/pdf",
+        target: newLocation,
+      });
+    } catch (err) {
+      if (err instanceof UploadError) throw new AdminError(400, uploadMessage(err));
+      throw err;
+    }
+  } else if (newLocation.bucket !== oldLocation.bucket || newLocation.key !== oldLocation.key) {
+    await copyObject(oldLocation, newLocation, {
+      contentType: doc.mime,
+      cacheControl: newLocation.bucket === "public" ? IMMUTABLE_CACHE : "private, no-store",
+    });
+  }
+  const moved = newLocation.bucket !== oldLocation.bucket || newLocation.key !== oldLocation.key;
+
+  doc.set({
+    level: meta.level,
+    medium: meta.medium,
+    subjectId: refs.subject._id,
+    categoryId: refs.category._id,
+    sourceId: refs.source?._id,
+    year: meta.year,
+    grade: meta.grade,
+    term: meta.term,
+    part: meta.part,
+    title: labels.title, // slug + fileName stay stable (they may already be shared)
+    isPaid: meta.isPaid,
+    priceCents: meta.isPaid ? meta.priceCents : undefined,
+    watermark: meta.isPaid ? (patch.watermark ?? (before.isPaid ? doc.watermark : true)) : false,
+    bucket: newLocation.bucket,
+    r2Key: newLocation.key,
+    sha256,
+  });
+  if (patch.syllabus !== undefined) doc.set("syllabus", patch.syllabus);
+  if (patch.maxDownloadsPerPurchase !== undefined) doc.set("maxDownloadsPerPurchase", patch.maxDownloadsPerPurchase);
+  if (patch.customTitle === null) doc.set("customTitle", undefined);
+  else if (patch.customTitle) doc.set("customTitle", patch.customTitle);
+  if (file) {
+    doc.set("sizeBytes", file.size);
+    doc.set("pages", file.pages);
+  }
+  if (patch.status) {
+    doc.set("status", patch.status);
+    if (patch.status === "published" && !doc.publishedAt) doc.set("publishedAt", new Date());
+  }
+
+  try {
+    await doc.save();
+  } catch (err) {
+    if (moved) await deleteObject(newLocation.bucket, newLocation.key).catch(() => undefined);
+    throw err;
+  }
+  if (moved) await deleteObject(oldLocation.bucket, oldLocation.key).catch((e) => console.error("old object delete failed", e));
+
+  // ── Audit: one row per kind of change.
+  const after = {
+    subjectId: String(doc.subjectId),
+    medium: doc.medium,
+    isPaid: doc.isPaid,
+    priceCents: doc.priceCents ?? undefined,
+    status: doc.status,
+    bucket: doc.bucket,
+    r2Key: doc.r2Key,
+    title: doc.title.en,
+  };
+  const base = { actorId: actor.id, targetType: "resource", targetId: id, ipHash: actor.ipHash, ua: actor.ua };
+  if (before.isPaid !== after.isPaid) {
+    await audit({ ...base, action: "resource.paid-toggle", before: { isPaid: before.isPaid, bucket: before.bucket }, after: { isPaid: after.isPaid, bucket: after.bucket, priceCents: after.priceCents } });
+  } else if (before.priceCents !== after.priceCents) {
+    await audit({ ...base, action: "price.change", before: { priceCents: before.priceCents }, after: { priceCents: after.priceCents } });
+  }
+  if (before.status !== after.status) {
+    const action = after.status === "published" ? "resource.publish" : after.status === "archived" ? "resource.archive" : "resource.unpublish";
+    await audit({ ...base, action, before: { status: before.status }, after: { status: after.status } });
+  }
+  if (patch.upload) await audit({ ...base, action: "resource.replace-file", before: { r2Key: before.r2Key }, after: { r2Key: after.r2Key } });
+  // Metadata edits: only when a value really changed (forms send every field).
+  const metaAfter = metaSnapshot(doc);
+  const changed = (Object.keys(metaAfter) as (keyof typeof metaAfter)[]).filter(
+    // watermark follows the paid flag on a toggle; that's already audited as resource.paid-toggle
+    (k) => metaBefore[k] !== metaAfter[k] && !(k === "watermark" && before.isPaid !== after.isPaid),
+  );
+  if (changed.length > 0) {
+    await audit({
+      ...base,
+      action: "resource.update",
+      before: Object.fromEntries(changed.map((k) => [k, metaBefore[k]])),
+      after: { ...Object.fromEntries(changed.map((k) => [k, metaAfter[k]])), title: after.title },
+    });
+  }
+
+  revalidateResources(before.subjectId, after.subjectId);
+  return { id, title: doc.title, status: doc.status, isPaid: doc.isPaid, bucket: doc.bucket };
+}
+
+// ── Bulk actions ────────────────────────────────────────────────────────────────────────────
+
+export async function bulkResourceAction(
+  input: { ids: string[]; action: "publish" | "unpublish" | "archive" | "setPrice"; priceCents?: number },
+  actor: Actor,
+) {
+  await connectDb();
+  const ids = [...new Set(input.ids)].map(oid);
+  const docs = await Resource.find({ _id: trusted({ $in: ids }) }, { subjectId: 1, status: 1, isPaid: 1, priceCents: 1 }).lean();
+  let changed = 0;
+  const audits: Record<string, unknown>[] = [];
+  const at = new Date();
+
+  for (const d of docs) {
+    const base = { actorId: oid(actor.id), targetType: "resource", targetId: String(d._id), ip: actor.ipHash, ua: actor.ua ?? undefined, at };
+    if (input.action === "setPrice") {
+      if (!d.isPaid || d.priceCents === input.priceCents) continue;
+      await Resource.updateOne({ _id: d._id }, { $set: { priceCents: input.priceCents } });
+      audits.push({ ...base, action: "price.change", before: { priceCents: d.priceCents }, after: { priceCents: input.priceCents } });
+    } else {
+      const status = input.action === "publish" ? "published" : input.action === "archive" ? "archived" : "draft";
+      if (d.status === status) continue;
+      await Resource.updateOne(
+        { _id: d._id },
+        { $set: { status, ...(status === "published" ? { publishedAt: at } : {}) } },
+      );
+      audits.push({ ...base, action: `resource.${input.action}`, before: { status: d.status }, after: { status } });
+    }
+    changed++;
+  }
+  if (audits.length) await AuditLog.insertMany(audits);
+  revalidateResources(...docs.map((d) => String(d.subjectId)));
+  return { matched: docs.length, changed };
+}
+
+// ── Title regeneration (dictionary / subject / category / source edits) ────────────────────
+
+/** Rebuild generated titles for resources matching `filter` (custom titles are left alone). */
+export async function regenerateTitles(filter: Record<string, unknown>): Promise<{ matched: number; changed: number; subjectIds: string[] }> {
+  await connectDb();
+  const docs = await Resource.find(filter, {
+    level: 1, medium: 1, subjectId: 1, categoryId: 1, sourceId: 1, year: 1, grade: 1, term: 1, part: 1, title: 1, isPaid: 1,
+  }).lean();
+  if (docs.length === 0) return { matched: 0, changed: 0, subjectIds: [] };
+
+  const dict = await getLabelDictionary();
+  const [subjects, categories, sources] = await Promise.all([
+    Subject.find({}, { slug: 1, names: 1 }).lean(),
+    Category.find({}, { slug: 1, singular: 1 }).lean(),
+    Source.find({}, { slug: 1, names: 1, type: 1 }).lean(),
+  ]);
+  const subj = new Map(subjects.map((s) => [String(s._id), s]));
+  const cat = new Map(categories.map((c) => [String(c._id), c]));
+  const src = new Map(sources.map((s) => [String(s._id), s]));
+
+  const ops: { updateOne: { filter: { _id: Types.ObjectId }; update: { $set: { title: L3 } } } }[] = [];
+  const touched = new Set<string>();
+  for (const d of docs) {
+    const s = subj.get(String(d.subjectId));
+    const c = cat.get(String(d.categoryId));
+    if (!s || !c) continue;
+    const so = d.sourceId ? src.get(String(d.sourceId)) : undefined;
+    const { title } = generateLabels(
+      {
+        level: d.level,
+        subject: { ...l3(s.names), slug: s.slug },
+        category: { singular: l3(c.singular), slug: c.slug },
+        year: d.year ?? undefined,
+        grade: d.grade ?? undefined,
+        term: (d.term ?? undefined) as Term | undefined,
+        source: so && { ...l3(so.names), slug: so.slug, isDoe: so.type === "doe" },
+        part: d.part,
+        medium: d.medium,
+      },
+      dict,
+    );
+    const current = l3(d.title);
+    if (current.en !== title.en || current.si !== title.si || current.ta !== title.ta) {
+      ops.push({ updateOne: { filter: { _id: d._id }, update: { $set: { title } } } });
+      touched.add(String(d.subjectId));
+    }
+  }
+  if (ops.length) await Resource.bulkWrite(ops);
+  return { matched: docs.length, changed: ops.length, subjectIds: [...touched] };
+}

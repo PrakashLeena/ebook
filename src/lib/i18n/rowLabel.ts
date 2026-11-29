@@ -1,0 +1,74 @@
+import "server-only";
+
+import type { CatalogCategory, CatalogSource } from "@/lib/db/queries/catalog";
+import type { ResourceItem } from "@/lib/db/queries/resources";
+import { formatBytes, formatPrice } from "@/lib/format";
+
+import { PART, TERM } from "./dictionary";
+import type { Lang, Term } from "./locales";
+import { pageCount } from "./ui";
+
+/** Plain, client-safe row model (no dictionaries needed on the client). */
+export type RowView = {
+  id: string;
+  label: string;
+  meta: string;
+  isPaid: boolean;
+  price?: string;
+  year?: number;
+  term?: Term;
+  sourceSlug?: string;
+  categorySlug: string;
+  coverKey?: string;
+  pages?: number;
+};
+
+type Ctx = {
+  lang: Lang;
+  sources: Map<string, CatalogSource>;
+  categories: Map<string, CatalogCategory>;
+};
+
+const DASH = " – ";
+const join = (pieces: (string | undefined | false)[]) => pieces.filter(Boolean).join(DASH);
+
+/**
+ * "paper" rows sit under a year header on a category tab: "Part I", "Royal College – Full Paper".
+ * "grade" rows are filtered by term/source: "Western Province – 2024", "Model Paper – 2023".
+ */
+export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): RowView {
+  const { lang } = ctx;
+  const source = r.sourceId ? ctx.sources.get(r.sourceId) : undefined;
+  const category = ctx.categories.get(r.categoryId);
+  const sourceName = source && source.type !== "doe" ? source.names[lang] : undefined;
+  const partName = PART[r.part][lang];
+  const custom = r.customTitle?.[lang]?.trim();
+
+  let label: string;
+  if (custom) {
+    label = custom;
+  } else if (style === "paper") {
+    label = join([sourceName, r.term ? TERM[r.term][lang] : undefined, partName]);
+  } else {
+    const head =
+      sourceName ?? (category && category.slug !== "term-papers" ? category.singular[lang] : undefined) ?? undefined;
+    label = join([head, r.part !== "full" && partName, r.year != null && String(r.year)]) || partName;
+  }
+
+  const meta = [r.mime === "application/zip" ? "ZIP" : "PDF", formatBytes(r.sizeBytes)];
+  if (r.pages) meta.push(pageCount(lang, r.pages));
+
+  return {
+    id: r.id,
+    label,
+    meta: meta.join(" · "),
+    isPaid: r.isPaid,
+    price: r.isPaid && r.priceCents ? formatPrice(r.priceCents, lang) : undefined,
+    year: r.year,
+    term: r.term,
+    sourceSlug: source?.slug,
+    categorySlug: category?.slug ?? "",
+    coverKey: r.coverKey,
+    pages: r.pages,
+  };
+}
