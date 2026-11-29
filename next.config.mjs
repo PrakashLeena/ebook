@@ -36,6 +36,9 @@ function devTunnelHosts() {
   }
   return [...hosts];
 }
+/** Self-hosted script fonts (src/app/fonts.ts); must match the @font-face URLs in globals.css. */
+const SCRIPT_FONT_URL = { ta: "/fonts/noto-sans-tamil-v1.woff2", si: "/fonts/noto-sans-sinhala-v1.woff2" };
+
 const payhere = "https://www.payhere.lk https://sandbox.payhere.lk";
 const turnstile = "https://challenges.cloudflare.com";
 
@@ -95,7 +98,20 @@ const nextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      // Preload only the page language's script font (src/app/fonts.ts). An HTTP Link header acts
+      // on documents only — a ReactDOM.preload() / <link> hint would also ride along in prefetched
+      // RSC payloads and download the other script's font on every page.
+      ...Object.entries(SCRIPT_FONT_URL).flatMap(([lang, href]) =>
+        [`/${lang}`, `/${lang}/:path*`].map((source) => ({
+          source,
+          headers: [{ key: "Link", value: `<${href}>; rel=preload; as=font; type="font/woff2"; crossorigin` }],
+        })),
+      ),
+      // Self-hosted script fonts have versioned names (src/app/fonts.ts) → cache forever.
+      { source: "/fonts/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
 };
 

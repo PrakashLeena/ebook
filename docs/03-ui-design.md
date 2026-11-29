@@ -33,7 +33,12 @@ Phase 8A keeps that identity and adds depth (soft card shadows) and light, CSS-o
   --shadow-card-hover: 0 2px 4px rgb(27 42 74 / .08), 0 10px 28px rgb(27 42 74 / .12);
 }
 ```
-- Fonts via `next/font/google`: `Noto_Sans`, `Noto_Sans_Sinhala`, `Noto_Sans_Tamil` (subset, `display: swap`). Load only the script needed for the current `[lang]` + Latin.
+- Fonts: Latin `Noto_Sans` via `next/font/google`; Tamil / Sinhala self-hosted at fixed versioned URLs
+  (`public/fonts/noto-sans-{tamil,sinhala}-v1.woff2`, `@font-face` in `globals.css`, `display: swap`, immutable cache).
+  Each `/ta*` or `/si*` document gets an HTTP `Link` preload for only its script font (`next.config.mjs`) — not
+  `ReactDOM.preload()` / a JSX `<link>`, which ride along in prefetched RSC payloads and pull the other script's font.
+  The stack is `script font → Noto Sans → system`, with no literal family fallbacks, so a "සි"/"த" in the language
+  switch never downloads the other script, and joiners in Sinhala text don't pull Noto Sans's Devanagari subset.
 - Tamil/Sinhala glyphs are tall → line-height **1.5** min; Tamil labels are long → allow 2 lines on cards, never truncate subject names.
 - Base font 16px; card titles 20–22px; contrast ≥ 4.5:1.
 - Touch targets ≥ 48px high. Spacing scale 4/8/12/16/24.

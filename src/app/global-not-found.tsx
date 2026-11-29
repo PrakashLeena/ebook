@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LANGS } from "@/lib/i18n/locales";
 import { t } from "@/lib/i18n/ui";
 
-import { notoSans, notoSansSinhala, notoSansTamil } from "./fonts";
+import { allFontsClass } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = { title: "404", robots: { index: false } };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "404", robots: { index: false } };
 /** 404 for URLs that match no route at all (the app has several root layouts). */
 export default function GlobalNotFound() {
   return (
-    <html lang="en-LK" className={`${notoSans.variable} ${notoSansSinhala.variable} ${notoSansTamil.variable}`}>
+    <html lang="en-LK" className={`${allFontsClass}`}>
       <body>
         <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center gap-3 p-6 text-center">
           <p className="text-5xl font-extrabold text-ink-2">404</p>

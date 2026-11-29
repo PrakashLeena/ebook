@@ -27,16 +27,51 @@
   --shadow-card-hover: 0 2px 4px rgb(27 42 74 / 0.08), 0 10px 28px rgb(27 42 74 / 0.12);
 }
 
-/* Fonts come from next/font CSS variables (src/app/fonts.ts), so they need `inline`. */
+/*
+ * Fonts: next/font Latin (--font-noto-sans) + self-hosted script fonts (src/app/fonts.ts).
+ * The script font comes first: its unicode-range has no Latin, so Latin still falls through to
+ * Noto Sans, while joiners (U+200C/D) inside Sinhala/Tamil text are served by the script font
+ * already loaded — not by Noto Sans's 98 KB Devanagari subset, which also claims them.
+ * No literal family-name fallbacks: on a page that does not load a script, its variable
+ * defaults to Noto Sans (html below), so one "සි"/"த" in the language switch never pulls the
+ * other script's font.
+ */
 @theme inline {
   --font-sans:
-    var(--font-noto-sans, "Noto Sans"), var(--font-noto-sinhala, "Noto Sans Sinhala"),
-    var(--font-noto-tamil, "Noto Sans Tamil"), system-ui, sans-serif;
+    var(--font-noto-sinhala), var(--font-noto-tamil), var(--font-noto-sans), system-ui, sans-serif;
+}
+
+/* Self-hosted script fonts (src/app/fonts.ts). Only fetched when a page uses the family. */
+@font-face {
+  font-family: "Noto Sans Tamil";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/noto-sans-tamil-v1.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+20B9, U+25CC;
+}
+@font-face {
+  font-family: "Noto Sans Sinhala";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/noto-sans-sinhala-v1.woff2") format("woff2");
+  unicode-range: U+0964-0965, U+0D81-0DF4, U+1CF2, U+200C-200D, U+25CC, U+111E1-111F4;
+}
+.font-script-ta {
+  --font-noto-tamil: "Noto Sans Tamil";
+}
+.font-script-si {
+  --font-noto-sinhala: "Noto Sans Sinhala";
 }
 
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* Defaults for scripts this page does not load; the next/font class on <html> overrides them. */
+    --font-noto-sans: system-ui;
+    --font-noto-sinhala: var(--font-noto-sans);
+    --font-noto-tamil: var(--font-noto-sans);
   }
 
   body {
