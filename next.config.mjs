@@ -48,7 +48,8 @@ const csp = [
   "font-src 'self'",
   `connect-src 'self' https://*.r2.cloudflarestorage.com ${turnstile}`,
   `frame-src ${turnstile} ${payhere}`,
-  `form-action 'self' ${payhere}`,
+  // The paid-download form POST redirects (303) to a presigned R2 URL — form-action covers redirects.
+  `form-action 'self' ${payhere} https://*.r2.cloudflarestorage.com`,
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "object-src 'none'",

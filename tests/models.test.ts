@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 
-import { Order, Resource, Subject } from "@/lib/db/models";
+import { Entitlement, Order, Resource, Subject } from "@/lib/db/models";
 
 /** Run validators + pre("validate") hooks without a DB; return the invalid paths. */
 async function invalidPaths(doc: { validate: () => Promise<void> }): Promise<string[]> {
@@ -102,7 +102,8 @@ describe("Subject", () => {
 describe("Order", () => {
   const order = {
     orderId: "EB-abcdefgh12345678",
-    userId: new Types.ObjectId(),
+    buyer: { firstName: "Kavya", lastName: "Perera", email: "Kavya@Example.lk", phone: "0771234567" },
+    checkoutNonceHash: "b".repeat(64),
     items: [{ resourceId: new Types.ObjectId(), titleSnapshot: L3, priceCents: 50_000 }],
     amountCents: 50_000,
   };
@@ -118,7 +119,27 @@ describe("Order", () => {
     expect(await invalidPaths(new Order({ ...order, amountCents: 100 }))).toEqual(["amountCents"]);
   });
 
+  it("needs a guest buyer and a checkout nonce hash (no user id)", async () => {
+    expect(await invalidPaths(new Order({ ...order, buyer: undefined, checkoutNonceHash: undefined }))).toEqual(["buyer", "checkoutNonceHash"]);
+    expect(new Order(order).buyer.email).toBe("kavya@example.lk");
+    expect(() => new Order({ ...order, userId: new Types.ObjectId() })).toThrow(); // strict: unknown field
+  });
+
+  it("stores only sha256 hex digests for the token and nonce", async () => {
+    expect(await invalidPaths(new Order({ ...order, downloadTokenHash: "c".repeat(64) }))).toEqual([]);
+    expect(await invalidPaths(new Order({ ...order, downloadTokenHash: "not-a-hash" }))).toEqual(["downloadTokenHash"]);
+    expect(await invalidPaths(new Order({ ...order, checkoutNonceHash: "x".repeat(43) }))).toEqual(["checkoutNonceHash"]);
+  });
+
   it("rejects guessable order ids", async () => {
     expect(await invalidPaths(new Order({ ...order, orderId: "EB-1" }))).toEqual(["orderId"]);
+  });
+});
+
+describe("Entitlement", () => {
+  it("is keyed by orderId (unique), not by a user", () => {
+    const indexes = Entitlement.schema.indexes();
+    expect(indexes).toContainEqual([{ orderId: 1 }, expect.objectContaining({ unique: true })]);
+    expect(Entitlement.schema.path("userId")).toBeUndefined();
   });
 });

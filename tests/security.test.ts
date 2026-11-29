@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { missingProductionVars, PRODUCTION_REQUIRED } from "@/lib/env";
 import { isAllowedOrigin } from "@/lib/security/origin";
-import { MemoryBackend, RATE_LIMITS, rateLimit } from "@/lib/security/ratelimit";
+import { MongoRateLimiter, RATE_LIMITS, rateLimit, type RateLimitCollection, type RateLimitDoc } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { TURNSTILE_TEST_SECRET_KEY } from "@/lib/security/turnstile-keys";
 
@@ -38,29 +38,96 @@ describe("safeNextPath (open-redirect guard)", () => {
   );
 });
 
-describe("rateLimit (in-memory backend)", () => {
+/**
+ * In-memory stand-in for the `ratelimits` collection with MongoDB's semantics: atomic
+ * $inc + $setOnInsert upsert, and a TTL monitor (sweep) that deletes docs once expiresAt passed.
+ */
+class FakeRateLimitCollection implements RateLimitCollection {
+  docs = new Map<string, RateLimitDoc>();
+  indexes: { spec: object; options: object }[] = [];
+  async findOneAndUpdate(filter: { _id: string }, update: { $inc: { count: number }; $setOnInsert: { expiresAt: Date } }) {
+    const doc = this.docs.get(filter._id) ?? { _id: filter._id, count: 0, expiresAt: update.$setOnInsert.expiresAt };
+    doc.count += update.$inc.count;
+    this.docs.set(filter._id, doc);
+    return { ...doc };
+  }
+  async createIndex(spec: { expiresAt: 1 }, options: { expireAfterSeconds: 0; name: string }) {
+    this.indexes.push({ spec, options });
+    return options.name;
+  }
+  /** What mongod's TTL monitor does (roughly every 60 s). */
+  sweep(now: number) {
+    for (const [id, doc] of this.docs) if (doc.expiresAt.getTime() <= now) this.docs.delete(id);
+  }
+}
+
+describe("rateLimit (MongoDB fixed window)", () => {
+  const setup = (start: number) => {
+    let now = start;
+    const col = new FakeRateLimitCollection();
+    const store = new MongoRateLimiter(async () => col, () => now);
+    return { col, store, advance: (ms: number) => (now += ms), now: () => now };
+  };
+
   it("enforces every window and reports Retry-After", async () => {
-    let now = 1_000_000;
-    const store = new MemoryBackend(() => now);
+    const { store, advance } = setup(15 * 60 * 1000 * 1000); // aligned to a window start
     const { limit } = RATE_LIMITS.otpSend[0]; // 3 / 15 min
     for (let i = 0; i < limit; i++) expect((await rateLimit("otpSend", "k", store)).ok).toBe(true);
     const blocked = await rateLimit("otpSend", "k", store);
-    expect(blocked.ok).toBe(false);
-    if (!blocked.ok) expect(blocked.retryAfter).toBeGreaterThan(0);
+    expect(blocked).toEqual({ ok: false, retryAfter: 15 * 60 });
     expect((await rateLimit("otpSend", "other", store)).ok).toBe(true); // per identifier
-    now += 15 * 60 * 1000 + 1;
-    expect((await rateLimit("otpSend", "k", store)).ok).toBe(true); // window slid
+    advance(15 * 60 * 1000); // next fixed window
+    expect((await rateLimit("otpSend", "k", store)).ok).toBe(true);
   });
 
   it("applies the daily window for free downloads", async () => {
-    let now = 0;
-    const store = new MemoryBackend(() => now);
+    const { store, advance } = setup(0);
     let allowed = 0;
     for (let i = 0; i < 400; i++) {
-      now += 2_100; // ~28/min: under the per-minute limit
+      advance(2_100); // ~28/min: under the per-minute limit
       if ((await rateLimit("downloadFree", "ip", store)).ok) allowed++;
     }
     expect(allowed).toBe(300);
+  });
+
+  it("creates the TTL index once and stamps each counter with its window end", async () => {
+    const { col, store } = setup(1_000_000_000_000);
+    await rateLimit("checkout", "ip-hash", store);
+    await rateLimit("checkout", "ip-hash", store);
+    expect(col.indexes).toEqual([{ spec: { expiresAt: 1 }, options: { expireAfterSeconds: 0, name: "ttl_expiresAt" } }]);
+    const tenMin = 10 * 60 * 1000;
+    const doc = [...col.docs.values()].find((d) => d._id.startsWith("checkout:0:ip-hash:"))!;
+    const windowStart = Math.floor(1_000_000_000_000 / tenMin) * tenMin;
+    expect(doc._id).toBe(`checkout:0:ip-hash:${windowStart}`);
+    expect(doc.expiresAt.getTime()).toBe(windowStart + tenMin);
+    expect(doc.count).toBe(2);
+  });
+
+  it("TTL: expired counters are deleted, and a deleted counter starts again from zero", async () => {
+    const { col, store, advance, now } = setup(60 * 60 * 1000 * 500);
+    for (let i = 0; i < 3; i++) await rateLimit("contact", "ip", store); // 3 / 1 h
+    expect((await rateLimit("contact", "ip", store)).ok).toBe(false);
+    col.sweep(now()); // still inside the window → kept
+    expect(col.docs.size).toBe(1);
+    advance(60 * 60 * 1000);
+    col.sweep(now()); // window over → TTL monitor removes it
+    expect(col.docs.size).toBe(0);
+    expect((await rateLimit("contact", "ip", store)).ok).toBe(true);
+  });
+
+  it("retries once when two first hits race on the same new counter (E11000)", async () => {
+    const col = new FakeRateLimitCollection();
+    let calls = 0;
+    const racy: RateLimitCollection = {
+      createIndex: col.createIndex.bind(col),
+      findOneAndUpdate: async (f, u) => {
+        if (calls++ === 0) throw Object.assign(new Error("E11000 duplicate key"), { code: 11000 });
+        return col.findOneAndUpdate(f, u);
+      },
+    };
+    const store = new MongoRateLimiter(async () => racy, () => 0);
+    expect((await rateLimit("contact", "ip", store)).ok).toBe(true);
+    expect(calls).toBe(2);
   });
 });
 

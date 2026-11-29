@@ -8,7 +8,7 @@ export const DOWNLOAD_EVENT_TTL_SECONDS = 180 * 24 * 60 * 60;
 const DownloadEventSchema = new Schema(
   {
     resourceId: { type: Schema.Types.ObjectId, ref: "Resource", required: true },
-    userId: { type: Schema.Types.ObjectId, ref: "User" },
+    orderId: { type: String, maxlength: 32 }, // paid downloads only
     ipHash: { type: String, required: true, maxlength: 64 },
     kind: { type: String, enum: DOWNLOAD_KINDS, required: true },
     at: { type: Date, required: true, default: () => new Date() },

@@ -2,7 +2,8 @@
  * Promote an existing user to ADMIN:   npm run make-admin -- you@example.com
  * Demote back to USER:                 npm run make-admin -- you@example.com --demote
  *
- * The user must have logged in once (that creates the account). Writes an audit log entry.
+ * Usually not needed: the first login of an ADMIN_EMAILS address creates the account as ADMIN.
+ * The email must be in ADMIN_EMAILS to log in at all. Writes an audit log entry.
  */
 import { loadEnvConfig } from "@next/env";
 import { z } from "zod";
@@ -30,7 +31,7 @@ async function main() {
     const users = db.collection<{ email: string; role?: string }>("user");
     const user = await users.findOne({ email });
     if (!user) {
-      console.error(`No user with email ${email}. Log in once at /en/login, then run this again.`);
+      console.error(`No user with email ${email}. Add it to ADMIN_EMAILS and log in once at /admin/login.`);
       process.exitCode = 1;
       return;
     }

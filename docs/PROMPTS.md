@@ -7,7 +7,7 @@
 4. Commit after each phase: `git add -A && git commit -m "phase N"`.
 
 Before Phase 1, have ready (you can fill `.env.local` later, but Phase 4/6 need them):
-MongoDB Atlas URI · Cloudflare R2 (2 buckets + API token) · Turnstile site/secret keys · PayHere **sandbox** merchant ID + secret · Upstash Redis · Google OAuth client.
+MongoDB Atlas URI · Cloudflare R2 (2 buckets + API token) · Turnstile site/secret keys · PayHere **sandbox** merchant ID + secret · Resend API key · Google OAuth client (optional, admin sign-in only).
 
 ---
 
@@ -17,7 +17,7 @@ Read CLAUDE.md and docs/01-architecture.md fully.
 
 Scaffold the project in the CURRENT folder (do not create a subfolder; keep CLAUDE.md, docs/ and the keyword .txt file):
 - Latest stable Next.js App Router + TypeScript strict + Tailwind v4 + ESLint, src/ directory, @/* alias.
-- Install: mongoose zod better-auth @aws-sdk/client-s3 @aws-sdk/s3-request-presigner @aws-sdk/lib-storage archiver pdf-lib nanoid @upstash/ratelimit @upstash/redis lucide-react react-hook-form @hookform/resolvers server-only; dev: vitest tsx @types/archiver.
+- Install: mongoose zod better-auth @aws-sdk/client-s3 @aws-sdk/s3-request-presigner @aws-sdk/lib-storage archiver pdf-lib nanoid lucide-react react-hook-form @hookform/resolvers server-only; dev: vitest tsx @types/archiver.
 - Create the exact folder structure from docs/01-architecture.md §3 (empty files with TODO comments are fine for later phases).
 - Create .env.example exactly as §4, and src/lib/env.ts that validates env with Zod (server vars separate from NEXT_PUBLIC vars).
 - Add scripts: dev, build, start, lint, typecheck (tsc --noEmit), test (vitest), seed (tsx scripts/seed.ts).
@@ -45,7 +45,7 @@ Run tests and seed against MONGODB_URI if set. Lint/typecheck/build must pass.
 ```
 Read CLAUDE.md, docs/03-ui-design.md and open docs/design/mockup.html — the UI must look like it.
 
-Build every public route from docs/01-architecture.md §3 under src/app (except books/checkout/payment/account/login, which come later):
+Build every public route from docs/01-architecture.md §3 under src/app (except books/checkout/payment/download/resend-link, which come later):
 - "/" medium selector, "/[lang]" level selector, "/[lang]/al" 5 streams, "/[lang]/grade" grades grid — all zero-scroll ChoiceGrid in 100dvh per §3 (with the max-height:560px fallback). Test at 360×640.
 - "/[lang]/al/[stream]" subject list (subjects where level=al and streams contains stream, filtered by medium=lang).
 - "/[lang]/al/[stream]/[subject]/[[...category]]" with CategoryTabs as links, year-grouped ResourceRow list, YearRangeDownload UI (button can be disabled until Phase 5), paid rows show price + Buy (link to checkout later).
@@ -63,16 +63,16 @@ Lighthouse-friendly: no client JS on the zero-scroll screens. Lint/typecheck/bui
 ```
 Read CLAUDE.md and docs/06-security.md fully.
 
-- Better Auth with MongoDB adapter: Google OAuth + Email OTP (Resend; in dev log OTP to console if RESEND_API_KEY missing). Extend user with role (USER|ADMIN, default USER), preferredLang, banned. Cookie settings per §1 (SameSite=Lax).
-- src/lib/auth/session.ts: getSession, requireUser, requireAdmin (server-only).
-- Proxy/middleware per §2 (use proxy.ts if the installed Next.js version expects it, else middleware.ts).
-- /[lang]/login page per docs/03-ui-design.md §4.7 with Turnstile before OTP send.
-- src/lib/security: turnstile.ts (§6 incl. hostname+action check), ratelimit.ts (§5 table, hashed IP), origin.ts (§4), audit.ts.
+- Better Auth with MongoDB adapter — ADMINS ONLY (public users never log in): Google OAuth + Email OTP (Resend; in dev log OTP to console if RESEND_API_KEY missing). Only ADMIN_EMAILS: reject everyone else BEFORE an OTP is created/sent with the same generic response (Turnstile + rate limits first); user.create / session.create hooks enforce the allow-list too. Extend user with role, banned. Cookie settings per §1 (SameSite=Lax).
+- src/lib/auth/session.ts: getSession, requireAdmin, requireAdminPage (server-only).
+- Proxy per §2: gates only /admin and /api/admin (/admin/login passes).
+- /admin/login page per docs/03-ui-design.md §4.7 with Turnstile before OTP send.
+- src/lib/security: turnstile.ts (§6 incl. hostname+action check), ratelimit.ts (§5 MongoDB fixed window + TTL index, hashed ids), origin.ts (§4), audit.ts.
 - scripts/make-admin.ts <email>.
 - /[lang]/contact page + /api/contact (Zod, Turnstile, rate limit, sends to info@ank.tech via Resend).
 - Static pages: terms, privacy, refund-policy (sensible digital-goods drafts, clearly marked "review before launch").
 - /admin layout shell with requireAdmin() (empty dashboard for now) and noindex.
-Write tests for requireAdmin behaviour (mock session). Lint/typecheck/build must pass.
+Write tests for requireAdmin behaviour (mock session) and non-admin OTP rejection. Lint/typecheck/build must pass.
 ```
 
 ## Phase 5 — R2 uploads, downloads & ZIP packages
@@ -82,10 +82,9 @@ Read CLAUDE.md and docs/04-downloads.md fully.
 - src/lib/r2/client.ts (S3Client with R2 endpoint https://<ACCOUNT_ID>.r2.cloudflarestorage.com, region "auto"), keys.ts, presign.ts.
 - POST /api/admin/upload-url (presigned PUT into uploads/tmp, §2).
 - Finalise helper: HeadObject, %PDF- magic check, CopyObject to final bucket/key, delete tmp.
-- GET /api/download/[id] exactly per §3 (free 302 to public CDN; paid: requireUser + entitlement + download cap + watermark + presigned GET 60–120 s). runtime nodejs.
+- GET /api/download/[id] per §3: free → 302 to public CDN; paid → 403 (paid files are served in Phase 7 via the emailed order link). runtime nodejs.
 - src/lib/pdf/watermark.ts with pdf-lib per §3.
 - POST /api/package per §4 (Turnstile, limits, free-only, skippedPaid, packageHash cache in bundles/, Mongo lock, archiver store mode → lib-storage Upload, maxDuration 300). Wire YearRangeDownload and PackageBuilder to it with preparing/ready/error states and size/count summary.
-- GET /api/me/entitlements?ids= (owned flags for client-side Buy→Download swap).
 - Document the R2 CORS JSON and lifecycle rules in docs/r2-setup.md for me to apply in the Cloudflare dashboard.
 Tests: packageHash determinism, free-only filter, range limits. Lint/typecheck/build must pass.
 ```
@@ -99,19 +98,20 @@ Every action: Zod (shared schema with the form) + requireAdmin first line + audi
 Lint/typecheck/build must pass.
 ```
 
-## Phase 7 — Store, PayHere & entitlements
+## Phase 7 — Store, guest checkout, PayHere & download links
 ```
 Read CLAUDE.md and docs/05-payments.md fully.
 
 - src/lib/payhere/config.ts, hash.ts, verify.ts (constant-time compare) + tests/payhere.test.ts with the vectors in §3.
 - /[lang]/books and /[lang]/books/[slug] store pages (docs/03-ui-design.md §4.5).
-- /[lang]/checkout/[resourceId] + POST /api/checkout per §4.1 (price from DB only, reuse pending order, Turnstile, Origin check). Auto-submit hidden form to PayHere.
-- POST /api/payhere/notify per §4.2: formData parse, ALL 5 checks, idempotent transaction creating Entitlement, status mapping incl. chargeback revoke, notifyLog, always 200.
-- /[lang]/payment/return (ownership-checked, polls GET /api/orders/[orderId]/status) and /[lang]/payment/cancel.
-- /[lang]/account: My Purchases with remaining downloads.
+- /[lang]/checkout/[resourceId] + POST /api/checkout per §4.1 — guest (no login): buyer first/last name, email, phone (Zod), Turnstile, Origin check, price from DB only, HttpOnly checkout cookie (orderId + nonce; only sha256(nonce) stored). Auto-submit hidden form to PayHere.
+- POST /api/payhere/notify per §4.2: formData parse, ALL 5 checks, idempotent transaction (PAID + downloadTokenHash + Entitlement keyed by orderId), status mapping incl. chargeback revoke, notifyLog, always 200; email the download link via Resend.
+- /[lang]/payment/return (checkout-cookie-bound, polls GET /api/orders/[orderId]/status, shows the link once) and /[lang]/payment/cancel.
+- /[lang]/download/[orderId]?t= page + POST /api/orders/[orderId]/download per §5 (constant-time token, 403 for revoked/refunded, cap 5, watermark buyer email + order ID).
+- /[lang]/resend-link + POST /api/resend-link per §5.1 (generic answer, strict rate limit, rotates the token).
 - Vercel cron /api/cron/expire-orders (CRON_SECRET) + vercel.json.
-- Receipt email via Resend.
-- Admin orders screen: refund/revoke + grant.
+- Admin orders screen: buyer name/email/phone; per-order refund / revoke / grant / resend-link.
+- Tests: token hash + constant-time compare, wrong token 403, cookie-bound return page, limiter TTL behaviour.
 - docs/payhere-testing.md: how to test with cloudflared tunnel + sandbox cards.
 Lint/typecheck/build/test must pass.
 ```

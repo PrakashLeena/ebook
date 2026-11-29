@@ -1,14 +1,16 @@
-import { Types } from "mongoose";
+import { Mail } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { ReturnStatus } from "@/components/store/ReturnStatus";
-import { requireUserPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
-import { Entitlement, Order, Resource } from "@/lib/db/models";
+import { Order } from "@/lib/db/models";
 import { t } from "@/lib/i18n/ui";
+import { hasCheckoutCookie } from "@/lib/payments/checkout-cookie";
 import { effectiveStatus } from "@/lib/payments/expiry";
+import { takeReturnLink } from "@/lib/payments/orders";
 import { orderIdSchema } from "@/lib/validation/checkout.schema";
 
 import { langParam } from "../../params";
@@ -21,30 +23,22 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/payment/re
 }
 
 /**
- * "/[lang]/payment/return?order_id=" — PayHere sends the buyer back here. The order is read
- * ONLY if it belongs to the session user (else 404). Nothing is unlocked by this page.
+ * "/[lang]/payment/return?order_id=" — PayHere sends the buyer back here. No login: the order's
+ * status (and its one-time download link) is shown ONLY to the browser holding this order's
+ * HttpOnly checkout cookie. Anyone else (another device, a shared URL) just sees "check your
+ * email". Nothing is unlocked by this page — the notify webhook did that.
  */
 export default async function PaymentReturnPage({ params, searchParams }: PageProps<"/[lang]/payment/return">) {
   const lang = langParam((await params).lang);
   const raw = (await searchParams).order_id;
   const orderId = orderIdSchema.safeParse(Array.isArray(raw) ? raw[0] : raw);
   if (!orderId.success) notFound();
-  const user = await requireUserPage(lang, `/${lang}/payment/return?order_id=${orderId.data}`);
 
   await connectDb();
-  const userId = new Types.ObjectId(user.id);
-  const order = await Order.findOne({ orderId: orderId.data, userId }, { status: 1, items: 1, expiresAt: 1 }).lean();
-  if (!order) notFound();
-  const status = effectiveStatus(order);
-  const resourceId = order.items[0].resourceId;
-  let downloadsLeft: number | undefined;
-  if (status === "PAID") {
-    const [ent, res] = await Promise.all([
-      Entitlement.findOne({ userId, resourceId, revoked: false }, { downloadsUsed: 1 }).lean(),
-      Resource.findById(resourceId, { maxDownloadsPerPurchase: 1 }).lean(),
-    ]);
-    if (ent && res) downloadsLeft = Math.max(0, res.maxDownloadsPerPurchase - ent.downloadsUsed);
-  }
+  const order = await Order.findOne({ orderId: orderId.data }, { status: 1, items: 1, expiresAt: 1, checkoutNonceHash: 1 }).lean();
+  const owner = order ? await hasCheckoutCookie(orderId.data, order.checkoutNonceHash) : false;
+  const status = order && owner ? effectiveStatus(order) : null;
+  const downloadUrl = status === "PAID" ? await takeReturnLink(orderId.data, lang) : null;
 
   return (
     <PageShell
@@ -52,28 +46,39 @@ export default async function PaymentReturnPage({ params, searchParams }: PagePr
       langPaths={samePathAllLangs(`/payment/return?order_id=${orderId.data}`)}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },
-        { label: t(lang, "myPurchases"), href: `/${lang}/account` },
+        { label: t(lang, "orderLabel"), href: `/${lang}/payment/return?order_id=${orderId.data}` },
       ]}
     >
       <div className="mx-auto flex max-w-sm flex-col gap-3 py-6">
         <p className="text-center text-xs text-ink-2">
           {t(lang, "orderLabel")} {orderId.data}
         </p>
-        <ReturnStatus
-          orderId={orderId.data}
-          lang={lang}
-          initial={{ status, resourceId: String(resourceId), downloadsLeft }}
-          strings={{
-            success: t(lang, "paymentSuccess"),
-            pending: t(lang, "paymentPending"),
-            pendingHint: t(lang, "paymentPendingHint"),
-            failed: t(lang, "paymentFailed"),
-            download: t(lang, "download"),
-            downloadsLeft: t(lang, "downloadsLeft"),
-            myPurchases: t(lang, "myPurchases"),
-            tryAgain: t(lang, "tryAgain"),
-          }}
-        />
+        {order && status ? (
+          <ReturnStatus
+            orderId={orderId.data}
+            lang={lang}
+            initial={{ status, resourceId: String(order.items[0].resourceId), downloadUrl }}
+            strings={{
+              success: t(lang, "paymentSuccess"),
+              pending: t(lang, "paymentPending"),
+              pendingHint: t(lang, "paymentPendingHint"),
+              failed: t(lang, "paymentFailed"),
+              download: t(lang, "download"),
+              saveLinkOnce: t(lang, "saveLinkOnce"),
+              checkEmail: t(lang, "checkEmailForLink"),
+              lostLink: t(lang, "lostLink"),
+              tryAgain: t(lang, "tryAgain"),
+            }}
+          />
+        ) : (
+          <div className="flex flex-col items-center gap-3 text-center" data-status="unknown">
+            <Mail aria-hidden size={40} className="text-ink-2" />
+            <p className="text-sm">{t(lang, "checkEmailForLink")}</p>
+            <Link href={`/${lang}/resend-link`} className="text-sm underline">
+              {t(lang, "lostLink")}
+            </Link>
+          </div>
+        )}
       </div>
     </PageShell>
   );

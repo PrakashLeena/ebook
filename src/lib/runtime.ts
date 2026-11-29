@@ -15,7 +15,7 @@ const isLocalSiteUrl = () => {
 };
 
 /**
- * Dev fallbacks (Turnstile test keys, in-memory rate limiter, console email) are allowed in
+ * Dev fallbacks (Turnstile test keys, console email) are allowed in
  * development, and in a local production build only when explicitly requested with
  * LOCAL_PROD_TEST=1 AND the site URL is localhost — so they can never activate on the real site.
  */

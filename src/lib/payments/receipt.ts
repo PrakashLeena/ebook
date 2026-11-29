@@ -1,45 +1,52 @@
 import "server-only";
 
-import { Types } from "mongoose";
-
 import { siteConfig } from "@/config/site";
 import { connectDb } from "@/lib/db/connect";
 import { Order } from "@/lib/db/models";
 import { sendEmail } from "@/lib/email/send";
-import { publicEnv } from "@/lib/env";
 import { formatPrice } from "@/lib/format";
 import { isLang, type Lang } from "@/lib/i18n/locales";
 import { t } from "@/lib/i18n/ui";
 
-/** Receipt after a PAID notify (sent in the background; failures are logged, never thrown). */
-export async function sendReceipt(orderId: string): Promise<void> {
+import { downloadPageUrl } from "./orders";
+
+/**
+ * Email the buyer their private download link (after a PAID notify, a resend-link request or an
+ * admin resend). The token is passed in memory — it is never stored or logged. Failures are
+ * logged and never thrown (this runs in after()).
+ */
+export async function sendDownloadLinkEmail(orderId: string, token: string, reason: "paid" | "resend"): Promise<void> {
   try {
-    const conn = await connectDb();
-    const order = await Order.findOne({ orderId, status: "PAID" }).lean();
-    if (!order) return;
-    const user = await conn.connection.db!.collection<{ email: string }>("user").findOne({ _id: new Types.ObjectId(String(order.userId)) });
-    if (!user?.email) return;
+    await connectDb();
+    const order = await Order.findOne({ orderId, status: "PAID" }, { buyer: 1, lang: 1, items: 1, amountCents: 1, paidAt: 1 }).lean();
+    if (!order?.buyer?.email) return;
     const lang: Lang = isLang(order.lang) ? order.lang : "en";
     const item = order.items[0];
     const title = item.titleSnapshot[lang] || item.titleSnapshot.en || "e-book";
-    const site = publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
+    const link = downloadPageUrl(lang, orderId, token);
 
     await sendEmail({
-      to: user.email,
-      subject: `e-book receipt ${order.orderId}`,
+      to: order.buyer.email,
+      subject: reason === "paid" ? `e-book: your download — ${orderId}` : `e-book: your new download link — ${orderId}`,
       text: [
-        `${t(lang, "paymentSuccess")} — ${title}`,
+        reason === "paid" ? `${t(lang, "paymentSuccess")} — ${title}` : title,
         "",
-        `Order: ${order.orderId}`,
+        `${t(lang, "download")}: ${link}`,
+        "",
+        "Keep this link private. It works only for this order and its download limit.",
+        reason === "resend" ? "Any older link for this order no longer works." : "",
+        "",
+        `Order: ${orderId}`,
         `Amount: ${formatPrice(order.amountCents, "en")} (LKR)`,
         `Paid: ${new Date(order.paidAt ?? Date.now()).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}`,
         "",
-        `${t(lang, "myPurchases")}: ${site}/${lang}/account`,
-        "",
+        `${t(lang, "lostLink")}: ${siteConfig.url.replace(/\/+$/, "")}/${lang}/resend-link`,
         `Questions or a faulty file? ${siteConfig.contactEmail}`,
-      ].join("\n"),
+      ]
+        .filter((line, i, all) => line !== "" || all[i - 1] !== "")
+        .join("\n"),
     });
   } catch (err) {
-    console.error("receipt email failed", { orderId, error: err instanceof Error ? err.message : String(err) });
+    console.error("download link email failed", { orderId, reason, error: err instanceof Error ? err.message : String(err) });
   }
 }

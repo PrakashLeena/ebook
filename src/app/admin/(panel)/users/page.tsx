@@ -5,12 +5,13 @@ import { buttonClass, formatDateTime, inputClass, PageTitle, Pagination, StatusB
 import { PAGE_SIZE, pageParam } from "@/lib/admin/queries";
 import { usersCollection } from "@/lib/admin/users";
 import { requireAdminPage } from "@/lib/auth/session";
-import { Entitlement } from "@/lib/db/models";
-import { trusted } from "@/lib/db/trusted";
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** /admin/users — search, purchases, promote / demote / ban (confirm + audited). */
+/**
+ * /admin/users — admin accounts (public buyers have no accounts; see Orders). Only ADMIN_EMAILS can
+ * ever sign in; demote / ban here removes access even before the env var is changed (audited).
+ */
 export default async function AdminUsers({ searchParams }: PageProps<"/admin/users">) {
   const me = await requireAdminPage();
   const sp = await searchParams;
@@ -28,15 +29,10 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
       .limit(PAGE_SIZE)
       .toArray(),
   ]);
-  const purchases = await Entitlement.aggregate<{ _id: unknown; n: number }>([
-    { $match: { userId: trusted({ $in: rows.map((r) => r._id) }), revoked: false } },
-    { $group: { _id: "$userId", n: { $sum: 1 } } },
-  ]);
-  const owned = new Map(purchases.map((p) => [String(p._id), p.n]));
 
   return (
     <div>
-      <PageTitle title="Users" />
+      <PageTitle title="Admin users" />
       <form className="mb-3 flex gap-2" method="get">
         <input name="q" defaultValue={q} placeholder="Search email" className={inputClass} />
         <button className={buttonClass}>Search</button>
@@ -46,7 +42,6 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
           <tr>
             <th>Email</th>
             <th>Role</th>
-            <th>Purchases</th>
             <th>Joined</th>
             <th>Actions</th>
           </tr>
@@ -65,7 +60,6 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
                 <td className="whitespace-nowrap">
                   <StatusBadge status={u.role ?? "USER"} /> {u.banned ? <StatusBadge status="BANNED" /> : null}
                 </td>
-                <td>{owned.get(id) ?? 0}</td>
                 <td className="text-xs whitespace-nowrap">{formatDateTime(u.createdAt)}</td>
                 <td className="flex flex-wrap gap-1">
                   {self ? (

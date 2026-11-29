@@ -25,8 +25,8 @@ This folder contains the complete design for the **e-book** platform, ready for 
 6. **Shared subjects (ICT, Agriculture, Economics) use one canonical URL** — avoids Google duplicate-content penalties.
 7. **Grade 11 term papers live under O/L** (your keyword list includes Grade 11).
 8. **GIT added to Common Subjects**; subjects have per-medium availability (e.g. "Tamil" subject only in Tamil medium).
-9. **Auth = Google + email OTP, no passwords** — easiest for students/parents.
-10. **Rate limiting uses Upstash Redis** — in-memory limits don't work on serverless.
+9. **No public accounts.** Students/parents never log in: guest checkout (name, email, mobile) + a private download link by email. Only admins log in (Google / email OTP, `ADMIN_EMAILS` only).
+10. **Rate limiting uses MongoDB** (fixed window, TTL-indexed `ratelimits` collection) — shared across serverless instances, no extra service.
 11. **Policy pages added** (Terms, Privacy, Refund, Contact) — PayHere requires them for merchant approval.
 12. Next.js 16+ uses `proxy.ts` instead of `middleware.ts` — prompts handle both.
 

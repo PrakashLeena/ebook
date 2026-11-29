@@ -22,7 +22,6 @@ import { EmptyState } from "./EmptyState";
 import type { Chip } from "./FilterChips";
 import { GradeBrowser } from "./GradeBrowser";
 import { FlatResourceList, ResourceList } from "./ResourceList";
-import { EntitlementsProvider } from "./Entitlements";
 import { YearRangeDownload, type YearStat } from "./YearRangeDownload";
 
 /** Categories shown as a card grid instead of year-grouped rows. */
@@ -77,18 +76,16 @@ export function GradeList({
   const strings = gradeBrowserStrings(lang);
   if (rows.length === 0) return <EmptyState message={strings.noPapersYet} />;
   return (
-    <EntitlementsProvider paidIds={rows.filter((r) => r.isPaid).map((r) => r.id)}>
-      <Suspense fallback={<FlatResourceList rows={rows} lang={lang} strings={strings} />}>
-        <GradeBrowser
-          rows={rows}
-          chips={gradeChips(rows, catalog, lang)}
-          defaultTerm={latestTerm(rows)}
-          showTerms={showTerms}
-          lang={lang}
-          strings={strings}
-        />
-      </Suspense>
-    </EntitlementsProvider>
+    <Suspense fallback={<FlatResourceList rows={rows} lang={lang} strings={strings} />}>
+      <GradeBrowser
+        rows={rows}
+        chips={gradeChips(rows, catalog, lang)}
+        defaultTerm={latestTerm(rows)}
+        showTerms={showTerms}
+        lang={lang}
+        strings={strings}
+      />
+    </Suspense>
   );
 }
 
@@ -152,23 +149,20 @@ export function SubjectPapers({
     );
   }
 
-  const paidIds = resources.filter((r) => r.isPaid).map((r) => r.id);
   return (
-    <EntitlementsProvider paidIds={paidIds}>
-      <article>
-        <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{subject.names[lang]}</h1>
-        <CategoryTabs
-          label={subject.names[lang]}
-          activeSlug={active.slug}
-          tabs={tabs.map((c) => ({
-            slug: c.slug,
-            label: c.names[lang],
-            href: c.id === defaultCat?.id ? basePath : `${basePath}/${c.slug}`,
-          }))}
-        />
-        {body}
-      </article>
-    </EntitlementsProvider>
+    <article>
+      <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{subject.names[lang]}</h1>
+      <CategoryTabs
+        label={subject.names[lang]}
+        activeSlug={active.slug}
+        tabs={tabs.map((c) => ({
+          slug: c.slug,
+          label: c.names[lang],
+          href: c.id === defaultCat?.id ? basePath : `${basePath}/${c.slug}`,
+        }))}
+      />
+      {body}
+    </article>
   );
 }
 

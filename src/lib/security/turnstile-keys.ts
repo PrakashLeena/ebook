@@ -5,7 +5,7 @@
 export const TURNSTILE_TEST_SITE_KEY = "1x00000000000000000000AA";
 export const TURNSTILE_TEST_SECRET_KEY = "1x0000000000000000000000000000000AA";
 
-export const TURNSTILE_ACTIONS = ["login", "checkout", "contact", "package"] as const;
+export const TURNSTILE_ACTIONS = ["login", "checkout", "contact", "package", "resend"] as const;
 export type TurnstileAction = (typeof TURNSTILE_ACTIONS)[number];
 
 /** Site key for the widget: the configured one, or the test key in development. */

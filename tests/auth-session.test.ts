@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // ── Mocks: no Next request context, no Better Auth / DB ─────────────────────────────────────
+process.env.ADMIN_EMAILS = "a@example.com, Boss@Example.com";
 const getSessionMock = vi.fn();
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
@@ -8,13 +9,13 @@ vi.mock("@/lib/auth/auth", () => ({
   getAuth: () => ({ api: { getSession: getSessionMock } }),
 }));
 
-const { ADMIN_FRESH_MS, AuthError, authErrorResponse, requireAdmin, requireUser } = await import("@/lib/auth/session");
+const { ADMIN_FRESH_MS, AuthError, assertAdmin, authErrorResponse, requireAdmin } = await import("@/lib/auth/session");
 
 type FakeSession = import("@/lib/auth/session").AppSession;
 
 const HOUR = 60 * 60 * 1000;
 
-function session(user: { role?: string; banned?: boolean }, loggedInMsAgo = HOUR): FakeSession {
+function session(user: { role?: string; banned?: boolean; email?: string }, loggedInMsAgo = HOUR): FakeSession {
   return {
     session: { id: "s1", userId: "u1", createdAt: new Date(Date.now() - loggedInMsAgo) },
     user: { id: "u1", email: "a@example.com", ...user },
@@ -79,16 +80,15 @@ describe("requireAdmin", () => {
   });
 });
 
-describe("requireUser", () => {
-  it("allows any logged-in, non-banned user", async () => {
-    getSessionMock.mockResolvedValue(session({ role: "USER" }));
-    await expect(requireUser()).resolves.toMatchObject({ id: "u1" });
+describe("ADMIN_EMAILS allow-list", () => {
+  it("403 for an ADMIN role whose email is no longer in ADMIN_EMAILS", async () => {
+    getSessionMock.mockResolvedValue(session({ role: "ADMIN", email: "former@example.com" }));
+    const err = await errorOf(requireAdmin);
+    expect([err.status, err.reason]).toEqual([403, "forbidden"]);
   });
 
-  it("401 when logged out, 403 when banned", async () => {
-    getSessionMock.mockResolvedValue(null);
-    expect((await errorOf(requireUser)).status).toBe(401);
-    getSessionMock.mockResolvedValue(session({ banned: true }));
-    expect((await errorOf(requireUser)).status).toBe(403);
+  it("compares emails case-insensitively", () => {
+    expect(assertAdmin(session({ role: "ADMIN", email: "Boss@Example.COM" }), ["boss@example.com"])).toMatchObject({ role: "ADMIN" });
+    expect(() => assertAdmin(session({ role: "ADMIN", email: "boss@example.com" }), [])).toThrow(AuthError);
   });
 });

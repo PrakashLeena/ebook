@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageShell } from "@/components/nav/PageShell";
-import { EntitlementsProvider, PaidAction } from "@/components/resources/Entitlements";
+import { PaidAction } from "@/components/resources/Entitlements";
 import { Badge } from "@/components/ui/Badge";
 import { getStoreItem } from "@/lib/db/queries/store";
 import { publicEnv } from "@/lib/env";
@@ -53,50 +53,48 @@ export default async function BookPage(props: Props) {
         { label: item.title[lang], href: `/${lang}/books/${item.slug}` },
       ]}
     >
-      <EntitlementsProvider paidIds={[item.id]}>
-        <article className="grid gap-4 sm:grid-cols-[200px_1fr]">
-          <div className="relative mx-auto aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line bg-al-tint sm:w-full">
-            {cover ? (
-              <Image src={cover} alt="" fill sizes="200px" className="object-cover" priority />
-            ) : (
-              <div className="grid h-full place-items-center text-ink-2">
-                <BookOpenText aria-hidden size={48} />
-              </div>
-            )}
-          </div>
-          <div className="flex flex-col gap-3">
-            <h1 className="text-[22px] leading-snug font-extrabold">{item.title[lang]}</h1>
-            {item.description?.[lang] ? <p className="text-[15px] leading-relaxed">{item.description[lang]}</p> : null}
-            <p className="text-sm text-ink-2">
-              {[item.subjectName[lang], item.pages ? pageCount(lang, item.pages) : null, formatBytes(item.sizeBytes), `${t(lang, "mediumLabel")}: ${LANG_NATIVE_NAME[lang]}`]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <Badge kind="paid">{formatPrice(item.priceCents, lang)}</Badge>
-              <PaidAction id={item.id} label={item.title[lang]} lang={lang} strings={{ ...strings, buy: t(lang, "buyWithPayhere") }} />
+      <article className="grid gap-4 sm:grid-cols-[200px_1fr]">
+        <div className="relative mx-auto aspect-[3/4] w-40 overflow-hidden rounded-xl border border-line bg-al-tint sm:w-full">
+          {cover ? (
+            <Image src={cover} alt="" fill sizes="200px" className="object-cover" priority />
+          ) : (
+            <div className="grid h-full place-items-center text-ink-2">
+              <BookOpenText aria-hidden size={48} />
             </div>
-            <section className="rounded-xl border border-line bg-card p-3">
-              <h2 className="mb-2 text-sm font-bold">{t(lang, "whatYouGet")}</h2>
-              <ul className="flex flex-col gap-1.5 text-sm">
-                {[t(lang, "getWatermarked"), tf(lang, "getDownloads", { n: item.maxDownloads }), t(lang, "getLifetime")].map((line) => (
-                  <li key={line} className="flex gap-2">
-                    <Check aria-hidden size={16} className="mt-0.5 shrink-0 text-free" />
-                    {line}
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <p className="text-xs text-ink-2">
-              {t(lang, "refundNote")}{" "}
-              <Link className="underline" href={`/${lang}/refund-policy`}>
-                {t(lang, "refundTitle")}
-              </Link>
-            </p>
-            <p className="text-xs text-ink-2">{t(lang, "securedByPayhere")}</p>
+          )}
+        </div>
+        <div className="flex flex-col gap-3">
+          <h1 className="text-[22px] leading-snug font-extrabold">{item.title[lang]}</h1>
+          {item.description?.[lang] ? <p className="text-[15px] leading-relaxed">{item.description[lang]}</p> : null}
+          <p className="text-sm text-ink-2">
+            {[item.subjectName[lang], item.pages ? pageCount(lang, item.pages) : null, formatBytes(item.sizeBytes), `${t(lang, "mediumLabel")}: ${LANG_NATIVE_NAME[lang]}`]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge kind="paid">{formatPrice(item.priceCents, lang)}</Badge>
+            <PaidAction id={item.id} label={item.title[lang]} lang={lang} strings={{ ...strings, buy: t(lang, "buyWithPayhere") }} />
           </div>
-        </article>
-      </EntitlementsProvider>
+          <section className="rounded-xl border border-line bg-card p-3">
+            <h2 className="mb-2 text-sm font-bold">{t(lang, "whatYouGet")}</h2>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {[t(lang, "getWatermarked"), tf(lang, "getDownloads", { n: item.maxDownloads }), t(lang, "getLifetime")].map((line) => (
+                <li key={line} className="flex gap-2">
+                  <Check aria-hidden size={16} className="mt-0.5 shrink-0 text-free" />
+                  {line}
+                </li>
+              ))}
+            </ul>
+          </section>
+          <p className="text-xs text-ink-2">
+            {t(lang, "refundNote")}{" "}
+            <Link className="underline" href={`/${lang}/refund-policy`}>
+              {t(lang, "refundTitle")}
+            </Link>
+          </p>
+          <p className="text-xs text-ink-2">{t(lang, "securedByPayhere")}</p>
+        </div>
+      </article>
     </PageShell>
   );
 }

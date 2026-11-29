@@ -1,10 +1,12 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { decide, loginRedirectPath } from "@/lib/security/proxy-rules";
+import { adminLoginPath } from "@/lib/auth/redirect";
+import { decide } from "@/lib/security/proxy-rules";
 
 /**
- * Cheap, cookie-only gate (docs/06-security.md §2) + branded 404 for unknown first segments.
+ * Cheap, cookie-only gate for /admin and /api/admin ONLY (docs/06-security.md §2) + branded 404
+ * for unknown first segments. Public pages (incl. checkout/download) never need a login.
  * Defence in depth only: every admin page/route still calls requireAdmin() on the server.
  */
 export function proxy(request: NextRequest) {
@@ -22,20 +24,20 @@ export function proxy(request: NextRequest) {
       }
       return NextResponse.next();
 
-    case "admin-page": {
-      if (!getSessionCookie(request)) {
-        return NextResponse.redirect(new URL(loginRedirectPath("en", pathname + search), request.url));
-      }
+    case "admin-login": {
       const res = NextResponse.next();
       res.headers.set("X-Robots-Tag", "noindex, nofollow");
       return res;
     }
 
-    case "user-page":
+    case "admin-page": {
       if (!getSessionCookie(request)) {
-        return NextResponse.redirect(new URL(loginRedirectPath(decision.lang, pathname + search), request.url));
+        return NextResponse.redirect(new URL(adminLoginPath(pathname + search), request.url));
       }
-      return NextResponse.next();
+      const res = NextResponse.next();
+      res.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return res;
+    }
 
     default:
       return NextResponse.next();
