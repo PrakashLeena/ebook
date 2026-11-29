@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ChoiceCard } from "@/components/nav/ChoiceCard";
+import { GradeTile } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/grade">): 
   return { title: `${LEVEL_SHORT.grade[lang]} · ${t(lang, "chooseGrade")}` };
 }
 
-/** "/[lang]/grade" — 6|7, 8|9, 10 (full width) on phones; one row of 5 on ≥ sm. Zero-scroll. */
+/** "/[lang]/grade" — 2-column tiles (10 centred) on phones; one row of 5 on ≥ sm. Zero-scroll. */
 export default async function GradesPage({ params }: PageProps<"/[lang]/grade">) {
   const lang = langParam((await params).lang);
 
@@ -32,17 +32,9 @@ export default async function GradesPage({ params }: PageProps<"/[lang]/grade">)
       ]}
     >
       <h1 className="sr-only">{t(lang, "chooseGrade")}</h1>
-      <ChoiceGrid rows={3} rowsSm={1} cols="grid-cols-2 sm:grid-cols-5">
+      <ChoiceGrid layout="tiles">
         {GRADES.map((grade, i) => (
-          <ChoiceCard
-            key={grade}
-            href={`/${lang}/grade/${grade}`}
-            variant="numeral"
-            tint="grade"
-            title={grade}
-            subtitle={t(lang, "grade")}
-            className={i === GRADES.length - 1 ? "col-span-2 sm:col-span-1" : ""}
-          />
+          <GradeTile key={grade} index={i} href={`/${lang}/grade/${grade}`} title={grade} subtitle={t(lang, "grade")} />
         ))}
       </ChoiceGrid>
     </ZeroScrollShell>

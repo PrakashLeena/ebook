@@ -1,26 +1,18 @@
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
+
+import { LevelPicture } from "@/components/ui/LevelPicture";
+import type { Level } from "@/lib/i18n/locales";
 
 export type Tint = "al" | "ol" | "grade";
 
-const TINT: Record<Tint, { border: string; icon: string }> = {
-  al: { border: "border-l-al", icon: "bg-al-tint" },
-  ol: { border: "border-l-ol", icon: "bg-ol-tint" },
-  grade: { border: "border-l-grade", icon: "bg-grade-tint" },
-};
+const TINT_BG: Record<Tint, string> = { al: "bg-al-tint", ol: "bg-ol-tint", grade: "bg-grade-tint" };
+const TINT_TEXT: Record<Tint, string> = { al: "text-al", ol: "text-ol", grade: "text-grade" };
 
-type ChoiceCardProps = {
-  href: string;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  icon?: ReactNode;
-  tint?: Tint;
-  /** "big" = home medium cards, "numeral" = grade cards, "stream" = smaller 18px title */
-  variant?: "default" | "big" | "numeral" | "stream";
-  className?: string;
-  lang?: string;
-};
+/** Shared card behaviour (docs/09 §A1): white card, lift on hover, press scale, staggered entrance. */
+const CARD = "card card-lift card-press enter";
+const stagger = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /**
  * Never break inside "(…)": "க.பொ.த (உயர் தரம்)" wraps as "க.பொ.த / (உயர் தரம்)",
@@ -40,45 +32,103 @@ function keepGroupsTogether(text: string): ReactNode {
   );
 }
 
-/** Big always-visible navigation card with the 4px level-tint left border (the brand). */
-export function ChoiceCard({ href, title, subtitle, icon, tint = "al", variant = "default", className = "", lang }: ChoiceCardProps) {
-  const t = TINT[tint];
+type Base = { href: string; title: string; subtitle?: ReactNode; index: number; className?: string };
 
-  if (variant === "numeral") {
-    return (
-      <Link
-        href={href}
-        lang={lang}
-        className={`flex min-h-[72px] flex-col items-center justify-center rounded-card border border-l-4 border-line bg-card px-4 py-2 text-center transition-transform duration-150 active:scale-[0.98] ${t.border} ${className}`}
-      >
-        <span className="text-[44px] leading-none font-extrabold">{title}</span>
-        {subtitle ? <span className="mt-1 text-[13px] text-ink-2">{subtitle}</span> : null}
-      </Link>
-    );
-  }
+/** A/L · O/L · Grades: decorative photo on top + localized HTML title (the real heading) below. */
+export function LevelCard({
+  href,
+  title,
+  subtitle,
+  index,
+  level,
+  icon,
+}: Base & { level: Level; icon: ReactNode }) {
+  return (
+    <Link href={href} className={`${CARD} enter-slide level-card`} style={stagger(index)}>
+      <span aria-hidden className="level-card__media">
+        <LevelPicture level={level} priority={index === 0} />
+      </span>
+      <span className="flex min-w-0 flex-1 shrink-0 flex-col justify-center gap-0.5 px-3.5 py-2.5 sm:flex-1 sm:justify-start sm:gap-1.5 sm:p-5">
+        <span className="flex items-center gap-2.5">
+          <span aria-hidden className={`level-card__icon grid size-7 shrink-0 place-items-center rounded-lg sm:size-8 ${TINT_BG[level]} ${TINT_TEXT[level]}`}>
+            {icon}
+          </span>
+          <span className="min-w-0 flex-1 text-lg leading-tight font-bold text-balance sm:text-[21px]">
+            {keepGroupsTogether(title)}
+          </span>
+          <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2 sm:hidden" />
+        </span>
+        {subtitle ? <span className="text-[13px] leading-snug text-ink-2 sm:text-sm">{subtitle}</span> : null}
+        <span aria-hidden className="mt-auto hidden items-center justify-end pt-2 text-ink-2 sm:flex">
+          <ArrowRight size={20} />
+        </span>
+      </span>
+    </Link>
+  );
+}
 
-  const titleSize = variant === "big" ? "text-[30px]" : variant === "stream" ? "text-lg" : "text-[21px]";
-  // Stream previews may be cut (ellipsis allowed there); hints elsewhere always wrap fully.
-  const subtitleClass = variant === "stream" ? "line-clamp-2" : "";
-
+/** Home medium card: large native-script glyph in a tinted circle — typographic, zero image bytes. */
+export function MediumCard({
+  href,
+  title,
+  subtitle,
+  index,
+  glyph,
+  tint,
+  lang,
+}: Base & { glyph: string; tint: Tint; lang: string }) {
   return (
     <Link
       href={href}
       lang={lang}
-      className={`flex min-h-[72px] min-w-0 items-center gap-3.5 rounded-card border border-l-4 border-line bg-card px-4 py-2 transition-transform duration-150 active:scale-[0.98] ${t.border} ${className}`}
+      style={stagger(index)}
+      className={`${CARD} flex min-h-[84px] items-center gap-4 px-4 py-3 sm:min-h-[240px] sm:flex-col sm:justify-center sm:gap-3 sm:p-6 sm:text-center`}
     >
-      {icon ? (
-        <span aria-hidden className={`grid size-11 shrink-0 place-items-center rounded-xl text-[22px] text-ink ${t.icon}`}>
-          {icon}
-        </span>
-      ) : null}
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className={`${titleSize} leading-tight font-bold text-balance`}>
-          {typeof title === "string" ? keepGroupsTogether(title) : title}
-        </span>
-        {subtitle ? <span className={`text-[13px] leading-snug text-ink-2 ${subtitleClass}`}>{subtitle}</span> : null}
+      <span
+        aria-hidden
+        className={`grid size-14 shrink-0 place-items-center rounded-full text-[28px] leading-none font-bold sm:size-24 sm:text-[46px] ${TINT_BG[tint]} ${TINT_TEXT[tint]}`}
+      >
+        {glyph}
       </span>
-      <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2" />
+      <span className="flex min-w-0 flex-1 flex-col sm:flex-none">
+        <span className="text-[26px] leading-tight font-bold sm:text-[30px]">{title}</span>
+        {subtitle ? <span className="text-[13px] text-ink-2 sm:text-sm">{subtitle}</span> : null}
+      </span>
+      <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2 sm:hidden" />
+    </Link>
+  );
+}
+
+/** A/L stream: compact row on phones (48px icon tile + name + subject preview), medium card on ≥ sm. */
+export function StreamCard({ href, title, subtitle, index, icon }: Base & { icon: ReactNode }) {
+  return (
+    <Link
+      href={href}
+      style={stagger(index)}
+      className={`${CARD} flex min-h-16 min-w-0 items-center gap-3 px-3 py-2.5 sm:min-h-[150px] sm:flex-col sm:items-start sm:gap-2 sm:p-5`}
+    >
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl bg-al-tint text-ink">
+        {icon}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[17px] leading-tight font-bold text-balance sm:text-[19px]">{title}</span>
+        {subtitle ? <span className="line-clamp-1 text-[13px] leading-snug text-ink-2 sm:line-clamp-2">{subtitle}</span> : null}
+      </span>
+      <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2 sm:hidden" />
+    </Link>
+  );
+}
+
+/** Grade tile: big numeral + "Grade" label, square-ish (max 160px). */
+export function GradeTile({ href, title, subtitle, index }: Omit<Base, "title"> & { title: string | number }) {
+  return (
+    <Link
+      href={href}
+      style={stagger(index)}
+      className={`${CARD} flex flex-col items-center justify-center gap-1 px-3 py-2 text-center`}
+    >
+      <span className="text-[44px] leading-none font-extrabold text-grade sm:text-[52px]">{title}</span>
+      {subtitle ? <span className="text-[13px] font-semibold text-ink-2">{subtitle}</span> : null}
     </Link>
   );
 }

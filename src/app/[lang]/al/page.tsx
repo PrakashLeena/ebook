@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { ChoiceCard } from "@/components/nav/ChoiceCard";
+import { StreamCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
@@ -35,17 +35,17 @@ export default async function StreamsPage({ params }: PageProps<"/[lang]/al">) {
       ]}
     >
       <h1 className="sr-only">{t(lang, "chooseStream")}</h1>
-      <ChoiceGrid rows={STREAMS.length} rowsSm={2}>
-        {STREAMS.map((stream) => {
+      <ChoiceGrid layout="rows">
+        {STREAMS.map((stream, i) => {
           const Icon = STREAM_ICON[stream];
           const preview = streamSubjects(catalog, stream, lang)
             .map((s) => (s.shortNames ?? s.names)[lang])
             .join(" · ");
           return (
-            <ChoiceCard
+            <StreamCard
               key={stream}
+              index={i}
               href={`/${lang}/al/${stream}`}
-              variant="stream"
               icon={<Icon size={22} />}
               title={STREAM[stream][lang]}
               subtitle={preview || undefined}

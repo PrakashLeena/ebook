@@ -16,13 +16,13 @@ export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: s
       {groups.map((g) => (
         <section key={g.year ?? "undated"} aria-label={g.year ? String(g.year) : undefined}>
           {g.year ? (
-            <h3 className="sticky top-14 z-10 bg-paper px-0.5 pt-3 pb-1.5 text-[13px] font-extrabold tracking-wide text-ink-2">
+            <h3 className="sticky top-14 z-10 -mx-3 bg-paper/75 px-3.5 pt-3 pb-1.5 text-[13px] font-extrabold tracking-wide text-ink-2 backdrop-blur-md">
               {g.year}
             </h3>
           ) : (
             <div className="h-3" />
           )}
-          <ul className="flex flex-col gap-1.5">
+          <ul className="flex flex-col gap-2">
             {g.rows.map((row) => (
               <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
             ))}
@@ -36,7 +36,7 @@ export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: s
 /** Flat list (grade pages, already filtered). */
 export function FlatResourceList({ rows, lang, strings }: { rows: RowView[]; lang: string; strings: RowStrings }) {
   return (
-    <ul className="flex flex-col gap-1.5">
+    <ul className="flex flex-col gap-2">
       {rows.map((row) => (
         <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
       ))}

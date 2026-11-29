@@ -1,9 +1,11 @@
 import { BookOpenText, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
-import { ChoiceCard } from "@/components/nav/ChoiceCard";
+import { LevelCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
+import { Hero } from "@/components/nav/Hero";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_ICON } from "@/components/ui/icons";
@@ -31,10 +33,12 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
       lang={lang}
       backHref="/"
       langPaths={samePathAllLangs("")}
+      hero={<Hero tagline={t(lang, "heroTagline")} />}
       below={
         <Link
           href={`/${lang}/books`}
-          className="mx-3 mb-1.5 flex min-h-11 shrink-0 items-center justify-between rounded-xl border border-dashed border-line bg-card px-3.5 text-sm font-semibold sm:mx-auto sm:w-full sm:max-w-[936px]"
+          className="card row-lift card-press enter mx-auto mt-2.5 flex min-h-11 w-full max-w-[440px] shrink-0 items-center justify-between px-3.5 text-sm font-semibold sm:max-w-[1040px]"
+          style={{ "--i": LEVELS.length } as CSSProperties}
         >
           <span className="flex items-center gap-2">
             <BookOpenText aria-hidden size={18} />
@@ -45,15 +49,16 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
       }
     >
       <h1 className="sr-only">{t(lang, "chooseLevel")}</h1>
-      <ChoiceGrid rows={3}>
-        {LEVELS.map((level) => {
+      <ChoiceGrid layout="cards">
+        {LEVELS.map((level, i) => {
           const Icon = LEVEL_ICON[level];
           return (
-            <ChoiceCard
+            <LevelCard
               key={level}
+              index={i}
               href={`/${lang}/${level}`}
-              tint={level}
-              icon={<Icon size={22} />}
+              level={level}
+              icon={<Icon size={18} />}
               title={LEVEL[level][lang]}
               subtitle={t(lang, HINT[level])}
             />

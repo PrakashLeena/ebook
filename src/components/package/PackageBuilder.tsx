@@ -3,6 +3,8 @@
 import { Check, Download, Package } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
+import { Spinner } from "@/components/ui/Spinner";
 import { formatBytes } from "@/lib/format";
 
 import { PackageStatus, type PackageStatusStrings } from "./PackageStatus";
@@ -105,7 +107,7 @@ export function PackageBuilder({
   const yearOptions = years.length > 0 ? years : [latest];
 
   return (
-    <section aria-labelledby="pkg-title" className="mt-4 rounded-card border-2 border-ink bg-card p-3">
+    <section aria-labelledby="pkg-title" className="card mt-4 rounded-2xl border-2 border-ink p-3 sm:p-4">
       <h2 id="pkg-title" className="mb-2 flex items-center gap-2 text-[17px] font-bold">
         <Package aria-hidden size={18} />
         {strings.buildPackage}
@@ -147,7 +149,8 @@ export function PackageBuilder({
         </div>
       </fieldset>
 
-      <div role="radiogroup" className="mb-2.5 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-card">
+      <div role="radiogroup" className="relative mb-2.5 grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-card p-1">
+        <SlidingIndicator index={mode === "single" ? 0 : 1} count={2} />
         {(["single", "range"] as const).map((m) => (
           <button
             key={m}
@@ -155,7 +158,7 @@ export function PackageBuilder({
             role="radio"
             aria-checked={mode === m}
             onClick={() => setMode(m)}
-            className={`min-h-11 px-1 text-sm font-bold ${mode === m ? "bg-ink text-white" : "text-ink-2"}`}
+            className={`relative z-10 min-h-10 rounded-lg px-1 text-sm font-bold transition-colors duration-200 ${mode === m ? "text-white" : "text-ink-2"}`}
           >
             {m === "single" ? strings.singleYear : strings.yearRange}
           </button>
@@ -223,9 +226,9 @@ export function PackageBuilder({
             ...(mode === "single" ? { year } : { fromYear: lo, toYear: hi }),
           })
         }
-        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] bg-ink px-4 font-bold text-white disabled:opacity-50"
+        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] btn-primary px-4 font-bold disabled:opacity-50"
       >
-        <Download aria-hidden size={18} />
+        {busy ? <Spinner size={18} /> : <Download aria-hidden size={18} />}
         {strings.downloadZip}
       </button>
       <div className="mt-2.5">

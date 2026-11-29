@@ -3,6 +3,7 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 
+import { Spinner } from "@/components/ui/Spinner";
 import { PackageStatus, type PackageStatusStrings } from "@/components/package/PackageStatus";
 import { type PackageErrorStrings, usePackageRequest } from "@/components/package/usePackageRequest";
 import { formatBytes } from "@/lib/format";
@@ -50,7 +51,7 @@ export function YearRangeDownload({
     "min-h-11 rounded-lg border border-line bg-paper px-2 text-sm font-semibold text-ink focus-visible:outline-focus";
 
   return (
-    <div className="my-2.5 flex flex-col gap-2 rounded-xl border border-line bg-card p-2.5 text-[13px]">
+    <div className="card my-2.5 flex flex-col gap-2 rounded-xl p-2.5 text-[13px]">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{strings.yearRange}:</span>
         <label className="flex items-center gap-1.5">
@@ -96,9 +97,9 @@ export function YearRangeDownload({
           type="button"
           disabled={busy || files === 0}
           onClick={() => start({ kind: "range", subjectId, categoryId, medium, fromYear: from, toYear: to })}
-          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-[10px] bg-ink px-3.5 text-sm font-bold text-white disabled:opacity-50"
+          className="ml-auto flex min-h-11 items-center gap-1.5 rounded-[10px] btn-primary px-3.5 text-sm font-bold disabled:opacity-50"
         >
-          <Download aria-hidden size={16} />
+          {busy ? <Spinner size={16} /> : <Download aria-hidden size={16} />}
           {strings.downloadZip}
         </button>
       </div>

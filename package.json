@@ -12,7 +12,8 @@
     "seed": "tsx --conditions=react-server scripts/seed.ts",
     "make-admin": "tsx --conditions=react-server scripts/make-admin.ts",
     "payhere:notify": "tsx --conditions=react-server scripts/payhere-notify.ts",
-    "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts"
+    "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts",
+    "images:optimize": "tsx scripts/optimize-images.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1179.0",
@@ -41,6 +42,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "sharp": "^0.35.5",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

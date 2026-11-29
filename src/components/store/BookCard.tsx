@@ -1,10 +1,11 @@
-import { BookOpenText, Download } from "lucide-react";
+import { BookOpenText } from "lucide-react";
 import Image from "next/image";
 
 import { Badge } from "@/components/ui/Badge";
 import { publicEnv } from "@/lib/env.public";
 import type { RowView } from "@/lib/i18n/rowLabel";
 
+import { DownloadButton } from "@/components/resources/DownloadButton";
 import { PaidAction } from "@/components/resources/Entitlements";
 import type { RowStrings } from "@/components/resources/ResourceRow";
 
@@ -14,7 +15,7 @@ export function BookCard({ row, lang, strings }: { row: RowView; lang: string; s
   const cover = row.coverKey && base ? `${base.replace(/\/$/, "")}/${row.coverKey}` : undefined;
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-xl border border-line bg-card">
+    <li className="card row-lift flex flex-col overflow-hidden rounded-xl">
       <div className="relative aspect-[3/4] bg-al-tint">
         {cover ? (
           <Image src={cover} alt="" fill sizes="(min-width: 640px) 200px, 45vw" className="object-cover" />
@@ -36,14 +37,7 @@ export function BookCard({ row, lang, strings }: { row: RowView; lang: string; s
           ) : (
             <>
               <Badge kind="free">{strings.free}</Badge>
-              <a
-                href={`/api/download/${row.id}`}
-                rel="nofollow"
-                aria-label={`${strings.download}: ${row.label}`}
-                className="grid size-11 place-items-center rounded-[10px] bg-ink text-white"
-              >
-                <Download aria-hidden size={18} />
-              </a>
+              <DownloadButton id={row.id} label={row.label} size={row.size} strings={strings} />
             </>
           )}
         </div>

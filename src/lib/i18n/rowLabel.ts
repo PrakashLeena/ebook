@@ -12,7 +12,12 @@ import { pageCount } from "./ui";
 export type RowView = {
   id: string;
   label: string;
+  /** "PDF · 1.2 MB · 6 pages" */
   meta: string;
+  /** Same without the size — free rows show the size on the download button instead. */
+  metaNoSize: string;
+  /** "1.2 MB" */
+  size: string;
   isPaid: boolean;
   price?: string;
   year?: number;
@@ -55,13 +60,17 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     label = join([head, r.part !== "full" && partName, r.year != null && String(r.year)]) || partName;
   }
 
-  const meta = [r.mime === "application/zip" ? "ZIP" : "PDF", formatBytes(r.sizeBytes)];
-  if (r.pages) meta.push(pageCount(lang, r.pages));
+  const kind = r.mime === "application/zip" ? "ZIP" : "PDF";
+  const size = formatBytes(r.sizeBytes);
+  const pages = r.pages ? pageCount(lang, r.pages) : undefined;
+  const meta = [kind, size, pages].filter(Boolean);
 
   return {
     id: r.id,
     label,
     meta: meta.join(" · "),
+    metaNoSize: [kind, pages].filter(Boolean).join(" · "),
+    size,
     isPaid: r.isPaid,
     price: r.isPaid && r.priceCents ? formatPrice(r.priceCents, lang) : undefined,
     year: r.year,

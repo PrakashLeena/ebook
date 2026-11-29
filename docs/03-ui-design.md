@@ -2,9 +2,13 @@
 
 Visual reference: **`docs/design/mockup.html`** (open in a browser). Match its look.
 
-## 1. Design direction — "Exam Paper Classic"
+> **Phase 8A update:** `docs/09-ui-overhaul-and-paper-pages.md` Part A supersedes §1 visuals, §1.2 and §3
+> card sizing. This file is updated to match what is built; where they disagree, 09 wins.
+
+## 1. Design direction — "Exam Paper Classic" → "Exam Paper Modern"
 Feels like a clean, trustworthy exam hall paper: warm off-white paper, deep navy ink, one red "margin line" accent.
 Calm, classic, zero clutter. Big tap targets. No gradients-everywhere, no glassmorphism, no carousels.
+Phase 8A keeps that identity and adds depth (soft card shadows) and light, CSS-only motion.
 
 ### 1.1 Tokens (Tailwind v4 `@theme` in `globals.css`)
 ```css
@@ -24,16 +28,33 @@ Calm, classic, zero clutter. Big tap targets. No gradients-everywhere, no glassm
   --color-grade:   #8A4B2A;
   --radius-card: 14px;
   --font-sans: "Noto Sans", "Noto Sans Sinhala", "Noto Sans Tamil", system-ui, sans-serif;
+  /* Phase 8A depth */
+  --shadow-card:       0 1px 2px rgb(27 42 74 / .06), 0 4px 16px rgb(27 42 74 / .06);
+  --shadow-card-hover: 0 2px 4px rgb(27 42 74 / .08), 0 10px 28px rgb(27 42 74 / .12);
 }
 ```
 - Fonts via `next/font/google`: `Noto_Sans`, `Noto_Sans_Sinhala`, `Noto_Sans_Tamil` (subset, `display: swap`). Load only the script needed for the current `[lang]` + Latin.
 - Tamil/Sinhala glyphs are tall → line-height **1.5** min; Tamil labels are long → allow 2 lines on cards, never truncate subject names.
 - Base font 16px; card titles 20–22px; contrast ≥ 4.5:1.
 - Touch targets ≥ 48px high. Spacing scale 4/8/12/16/24.
-- Motion: only 150ms press/hover feedback (`active:scale-[0.98]`). Respect `prefers-reduced-motion`.
+- Motion is CSS only (no Framer Motion, no JS animation library). Component classes live in `globals.css` `@layer components`:
+  - `.card`: white, `rounded-2xl`, 1px `--color-line` border, `--shadow-card`. `.card-lift`: on hover (only under
+    `@media (hover:hover)`) `translateY(-3px)` + `--shadow-card-hover` + border tint. `.card-press` / `:active`: `scale(.98)`.
+    All 180 ms ease-out. `.row-lift` is the same for list rows, with a 1px lift.
+  - `.enter`: fade + slide up 8px on first paint via `@starting-style`, staggered with `--i` (`calc(var(--i) * 40ms)`).
+    Cards that hold the LCP image add `.enter-slide` (slide only, no fade — a fade would delay LCP).
+  - `.btn-primary`: navy with a subtle inner highlight. Free download buttons show icon + size → spinner → ✓ for 1.5 s.
+  - Equal segmented tabs (term tabs, package mode) use `<SlidingIndicator>`: one pill moved with a CSS transform.
+    Category tabs are links, so their active pill carries `view-transition-name` and slides between pages through
+    React `<ViewTransition>` (around page content in `PageShell` / `ZeroScrollShell`; 160 ms cross-fade).
+  - Sticky year headers: `bg-paper/75 backdrop-blur-md`; header: `bg-paper/85 backdrop-blur-md`.
+  - Shimmer skeletons (`.skeleton`, `<PageSkeleton>`) in the `loading.tsx` of content routes (never on the 4 primary screens).
+  - `prefers-reduced-motion: reduce` → no transforms, no entrance, no shimmer, no view-transition animation.
 
 ### 1.2 Signature element
-Every card has a **4px left border in the level tint** and a faint **red vertical margin line** on the page background at left (desktop only, `lg:`). This is the brand.
+A faint **red vertical margin line** on the page background at left (desktop only, `lg:`), the red hyphen in the
+**e-book** wordmark, and the ruled-paper **hero strip** (CSS gradients, zero image bytes) on `/` and `/[lang]`.
+Level tints colour icon tiles and grade numerals; the old 4px left card border is gone (Phase 8A).
 
 ## 2. Layout shell
 ```
@@ -49,24 +70,57 @@ Every card has a **4px left border in the level tint** and a faint **red vertica
 - Language switch = 3 always-visible segmented buttons (no dropdown). Switching keeps the same path (`/ta/al/tech` → `/si/al/tech`).
 - Back button uses the **parent route** (not `history.back()`), so it works from shared links.
 
-## 3. Zero-scroll primary screens
-Implement once as `<ChoiceGrid>`:
-```tsx
-<main className="h-[calc(100dvh-56px-28px)] grid gap-3 p-3" style={{gridTemplateRows:`repeat(${n},1fr)`}}>
-```
-- Cards stretch to fill; content centred; min card height 72px.
-- Fallback: `@media (max-height: 560px)` → switch to normal flow (scroll allowed) so nothing is clipped on tiny/landscape screens.
-- On ≥ `sm`: 3 cards in a row (`grid-cols-3`), max-width 960px, centred.
-- Footer links (Contact · Terms · Privacy) on these screens: a single 24px text row inside the viewport; full footer only on content pages.
+## 3. Zero-scroll primary screens (Phase 8A: proportional, centred cards)
+`<ZeroScrollShell>` = header (+ crumbs) (+ hero) + `<main class="zs-main">` + `<MiniFooter>`, exactly `100dvh`.
+`<main>` centres the card group vertically and horizontally. **Cards keep natural, proportional sizes**; they are no
+longer stretched to fill the screen, and the empty space around them is intentional.
+`<ChoiceGrid layout="cards|rows|tiles">` picks the layout:
+
+| Layout | Phones (< 640px) | ≥ `sm` |
+|---|---|---|
+| `cards` (`/`, `/[lang]`) | one column, max-width 440px, gap 10px | 3 in a row, max-width 1040px |
+| `rows` (`/[lang]/al`) | compact rows: 48px icon tile + name + 1-line subject preview, max-width 520px | 3 + 2 centred medium cards |
+| `tiles` (`/[lang]/grade`) | 2-col square-ish tiles (max 160px, height `min(160px, 21dvh)`), "10" centred on the last row | one row of 5 |
+
+**Level cards** (`<LevelCard>`, `/[lang]`): decorative photo + localized HTML title (the real heading) + 1-line hint.
+- Phones: image on top, 16:9, `height: min(22dvh, width × 9/16)`; the image shrinks first.
+- Phones 601–700px tall (e.g. 360×640): the image becomes a left thumbnail (34% width) beside the text, because a
+  16:9 strip would shrink to a ~30px sliver there.
+- ≥ `sm`: card aspect ≈ 4/5 (capped at `100dvh − 268px`), image on top at 16:10.
+- `max-height: 600px`: images hidden → text-only cards. `max-height: 520px`: the shell falls back to normal scrolling.
+
+**Medium cards** (`<MediumCard>`, `/`): large native glyph (அ / A / අ) in a tinted circle + native name + "Tamil Medium".
+Typographic, no photos. **Streams / grades**: `lucide-react` icons or numerals in tinted tiles; no photos.
+
+**Hero strip** (`<Hero>`) on `/` and `/[lang]`: wordmark + one-line tagline (`heroTagline`) on a CSS ruled-paper
+pattern. The header leaves out its wordmark on those screens; `/` has no header (it had no back / language switch).
+
+**Footer** on these screens (`<MiniFooter>`): one 24px link row (Contact · Terms · Privacy) + the not-affiliated line.
+Full footer only on content pages.
+
+Zero-scroll is still required on 360×640 for `/`, `/[lang]`, `/[lang]/al`, `/[lang]/grade` (scrollHeight ≤ innerHeight).
 
 | Route | Cards | Each card shows |
 |---|---|---|
-| `/` | தமிழ் · English · සිංහල | Big native script name, small line "Tamil Medium" etc. **This page shows all 3 scripts** |
-| `/[lang]` | A/L · O/L · Grades 6–10 | Name in UI lang + 1-line hint ("Past papers, model papers, books") |
-| `/[lang]/al` | Bio/Maths · Technology · Commerce · Arts · Common | Name + subject chips preview ("Physics · Chemistry · Biology…") one line, ellipsis allowed here |
-| `/[lang]/grade` | 6 · 7 · 8 · 9 · 10 | 2-column grid: 6|7, 8|9, 10 full width. Huge numeral + "Grade"/"ශ්‍රේණිය"/"தரம்" |
+| `/` | தமிழ் · English · සිංහල | Glyph circle, big native script name, small line "Tamil Medium" etc. **This page shows all 3 scripts** |
+| `/[lang]` | A/L · O/L · Grades 6–10 | Level photo + name in UI lang + 1-line hint ("Past papers, model papers, books") |
+| `/[lang]/al` | Bio/Maths · Technology · Commerce · Arts · Common | Name + subject preview (1 line on phones, 2 on ≥ sm, ellipsis allowed) |
+| `/[lang]/grade` | 6 · 7 · 8 · 9 · 10 | Big numeral + "Grade"/"ශ්‍රේණිය"/"தரம்" |
 
-Also add on `/[lang]`: a slim 4th row link "📚 Books & Notes (Store)" — row, not a card, so the 3 cards stay dominant.
+Also on `/[lang]`: a slim row "📚 Books & Notes (Store)" under the cards — a row, not a card, so the 3 cards stay dominant.
+
+### 3.1 Level images (docs/09 §A3)
+- `npm run images:optimize` (`scripts/optimize-images.ts`, sharp) crops the source photos to 16:9 anchored top-left
+  (keeps the emblem/heading side) and writes AVIF + WebP at 800w and 400w, **never upscaled** (A/L 699w, O/L 547w max)
+  to `public/images/levels/{al,ol,grade}-{width}.{avif,webp}`, plus the manifest `src/config/levelImages.generated.ts`.
+  Originals stay outside git (re-run with `--src <dir>`).
+- `<LevelPicture>` renders them with next/image `getImageProps` + `unoptimized` (static files, no Image Optimization
+  quota): `<picture>` with an AVIF source and a WebP `<img>`, `sizes="(max-width:640px) 92vw, 340px"`,
+  `object-position: left center`. Only the first card is eager with `fetchPriority="high"`; the others are lazy.
+- The photos have English text baked in; they are decorative (`alt=""`, `aria-hidden`) and the code never relies on it.
+- ⚠️ The photos show the **Sri Lanka national emblem**. Every footer carries, in ta/en/si (`notAffiliated`):
+  *"e-book is an independent platform and is not affiliated with the Department of Examinations, Sri Lanka."*
+  Emblem-free images are the safer choice before launch.
 
 ## 4. Content screens (scroll allowed)
 
@@ -133,15 +187,18 @@ Grade 7 · Mathematics
 Two big buttons: **Continue with Google**, **Email me a code** (OTP). Turnstile on submit. No passwords. Only `ADMIN_EMAILS` can sign in; the "code sent" text is deliberately non-committal ("If {email} is an admin address…").
 
 ## 5. Components checklist
-`Header, LangSwitch, BackButton, Breadcrumbs, ChoiceGrid, ChoiceCard, SubjectRow, CategoryTabs, YearGroup,
-ResourceRow, DownloadButton, BuyButton, PriceBadge, YearRangeDownload, PackageBuilder, PresetChips, TermTabs,
-FilterChips, BookCard, Turnstile, EmptyState, Toast, Spinner, Footer`.
+`Header, Hero (Wordmark), LangSwitch, BackButton, Breadcrumbs, ZeroScrollShell, ChoiceGrid, LevelCard, MediumCard,
+StreamCard, GradeTile, LevelPicture, SubjectRow, CategoryTabs, YearGroup, ResourceRow, DownloadButton, BuyButton,
+PriceBadge, YearRangeDownload, PackageBuilder, PresetChips, TermTabs, SlidingIndicator, FilterChips, BookCard,
+Turnstile, EmptyState, Toast, Spinner, PageSkeleton, Footer / MiniFooter`.
 
 ## 6. Accessibility & performance budget
-- Lighthouse mobile ≥ 95 Performance / 100 Accessibility / 100 SEO on primary screens.
+- Lighthouse mobile (simulated 4G) on primary screens: Performance ≥ 90, LCP ≤ 2.0 s, CLS ≤ 0.05 (docs/09 §A4),
+  100 Accessibility, 100 SEO; images above the fold ≤ 150 KB total.
 - JS on primary screens < 150 KB gz (App Router runtime ≈ 115 KB is the floor). The screens themselves are pure Server Components — no app client components on them.
 - All interactive elements keyboard reachable, visible focus ring (`--color-focus`), `aria-current="page"` on active tab, `lang` attribute on `<html>` per route (`ta-LK`, `en-LK`, `si-LK`).
-- Images: `next/image`, covers ≤ 40 KB WebP.
+- Images: `next/image`, covers ≤ 40 KB WebP; level images per §3.1 (≤ 60 KB each). Paper thumbnails (Phase 8B) are
+  pre-generated WebP in R2 rendered `unoptimized`, never routed through Vercel Image Optimization.
 
 ## 7. Admin UI
 English-only, desktop-first but usable on mobile. Plain tables + forms. See `07-admin.md`.

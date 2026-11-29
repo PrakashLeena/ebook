@@ -10,9 +10,9 @@ export function SubjectRow({ href, slug, name, count }: { href: string; slug: st
     <li>
       <Link
         href={href}
-        className="flex min-h-[60px] items-center gap-3 rounded-xl border border-line bg-card p-3 transition-transform duration-150 active:scale-[0.99]"
+        className="card row-lift card-press flex min-h-[60px] items-center gap-3 rounded-xl p-3"
       >
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-al-tint text-ink">
+        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-al-tint text-ink">
           <Icon size={18} />
         </span>
         <span className="min-w-0 flex-1">

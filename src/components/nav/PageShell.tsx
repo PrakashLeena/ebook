@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 import type { Lang } from "@/lib/i18n/locales";
 import { Footer } from "@/components/ui/Footer";
@@ -21,7 +21,8 @@ export function PageShell({ lang, crumbs, langPaths, children }: PageShellProps)
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
       <Breadcrumbs lang={lang} items={crumbs} />
       <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3 pb-6">
-        {children}
+        {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
+        <ViewTransition>{children}</ViewTransition>
       </main>
       <Footer lang={lang} />
     </div>

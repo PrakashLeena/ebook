@@ -3,6 +3,7 @@
 import { BookOpenText } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/Badge";
@@ -65,7 +66,7 @@ export function StoreGridView({
       type="button"
       aria-pressed={level === key}
       onClick={() => set("level", key)}
-      className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold ${level === key ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-2"}`}
+      className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition-colors duration-150 ${level === key ? "btn-primary border-ink" : "border-line bg-card text-ink-2 hover:text-ink"}`}
     >
       {label}
     </button>
@@ -98,10 +99,14 @@ export function StoreGridView({
       {shown.length === 0 ? (
         <p className="rounded-xl border border-dashed border-line bg-card px-4 py-8 text-center text-ink-2">{strings.empty}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {shown.map((i) => (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {shown.map((i, n) => (
             <li key={i.id}>
-              <Link href={`/${lang}/books/${i.slug}`} className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card">
+              <Link
+                href={`/${lang}/books/${i.slug}`}
+                style={{ "--i": Math.min(n, 8) } as CSSProperties}
+                className="card card-lift card-press enter flex h-full flex-col overflow-hidden rounded-xl"
+              >
                 <div className="relative aspect-[3/4] bg-al-tint">
                   {i.cover ? (
                     <Image src={i.cover} alt="" fill sizes="(min-width: 640px) 200px, 45vw" className="object-cover" />

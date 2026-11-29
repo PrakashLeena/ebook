@@ -263,6 +263,20 @@ export const ui = {
     ta: "இந்த விவரங்கள் செலுத்தப்பட்ட கட்டளையுடன் பொருந்தினால், புதிய இணைப்பை அனுப்பியுள்ளோம். பழைய இணைப்புகள் இனி வேலை செய்யாது.",
   },
 
+  // ── Phase 8A: UI overhaul (REVIEW) ─────────────────────────────────────────
+  heroTagline: {
+    en: "Free past papers & books",
+    si: "නොමිලේ ප්‍රශ්න පත්‍ර සහ පොත්",
+    ta: "இலவச வினாத்தாள்கள் & நூல்கள்",
+  },
+  notAffiliated: {
+    en: "e-book is an independent platform and is not affiliated with the Department of Examinations, Sri Lanka.",
+    si: "e-book ස්වාධීන වේදිකාවක් වන අතර ශ්‍රී ලංකා විභාග දෙපාර්තමේන්තුව සමඟ සම්බන්ධ නොවේ.",
+    ta: "e-book ஒரு சுயாதீனத் தளம்; இலங்கைப் பரீட்சைத் திணைக்களத்துடன் தொடர்புடையது அல்ல.",
+  },
+  downloadStarted: { en: "Download started", si: "බාගැනීම ආරම්භ විය", ta: "பதிவிறக்கம் தொடங்கியது" },
+  loading: { en: "Loading…", si: "පූරණය වෙමින්…", ta: "ஏற்றப்படுகிறது…" },
+
   // ── Admin login (the admin panel is English-only; si/ta kept in English) ────
   adminLoginHint: { en: "For site admins only.", si: "For site admins only.", ta: "For site admins only." },
   adminCodeSentTo: {

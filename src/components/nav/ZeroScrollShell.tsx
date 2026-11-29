@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, ViewTransition } from "react";
 
 import type { Lang } from "@/lib/i18n/locales";
 import { MiniFooter } from "@/components/ui/Footer";
@@ -11,19 +11,27 @@ type ZeroScrollShellProps = {
   backHref: string;
   langPaths: Record<Lang, string>;
   crumbs?: Crumb[];
-  /** Slim row between the grid and the footer (e.g. the store link on /[lang]). */
+  /** Slim hero strip above the cards (only "/" and "/[lang]"); the header then omits the wordmark. */
+  hero?: ReactNode;
+  /** Slim row under the cards, centred with them (e.g. the store link on /[lang]). */
   below?: ReactNode;
   children: ReactNode;
 };
 
-/** Header + optional crumbs + <ChoiceGrid> + footer, exactly 100dvh. Pure Server Component. */
-export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, below, children }: ZeroScrollShellProps) {
+/** Header + optional crumbs/hero + centred card group + footer, exactly 100dvh. Pure Server Component. */
+export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, hero, below, children }: ZeroScrollShellProps) {
   return (
     <div className="zs-shell">
-      <Header lang={lang} backHref={backHref} langPaths={langPaths} />
+      <Header lang={lang} backHref={backHref} langPaths={langPaths} brand={!hero} />
       {crumbs ? <Breadcrumbs lang={lang} items={crumbs} /> : null}
-      {children}
-      {below}
+      {hero}
+      <main id="main" className="zs-main">
+        {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
+        <ViewTransition>
+          {children}
+          {below}
+        </ViewTransition>
+      </main>
       <MiniFooter lang={lang} />
     </div>
   );

@@ -16,6 +16,7 @@ export const rowStrings = (lang: Lang): RowStrings => ({
   free: t(lang, "free"),
   owned: t(lang, "owned"),
   downloadsLeft: t(lang, "downloadsLeft"),
+  downloadStarted: t(lang, "downloadStarted"),
 });
 
 export const gradeBrowserStrings = (lang: Lang): GradeBrowserStrings => ({

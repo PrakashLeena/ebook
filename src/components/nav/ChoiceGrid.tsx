@@ -1,24 +1,18 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-type ChoiceGridProps = {
-  /** Rows on mobile (cards stretch to fill). */
-  rows: number;
-  /** Rows on ≥ sm, where cards sit 3 in a row by default. */
-  rowsSm?: number;
-  /** Tailwind column classes, e.g. "grid-cols-2 sm:grid-cols-5". */
-  cols?: string;
-  children: ReactNode;
-};
+const LAYOUT = {
+  /** 3 proportional cards: one centred column (max 440px) on phones, a row of 3 (max 1040px) on ≥ sm. */
+  cards: "choice-cards",
+  /** 5 streams: compact rows (max 520px) on phones, 3 + 2 centred medium cards on ≥ sm. */
+  rows: "choice-rows",
+  /** 5 grades: 2-column square-ish tiles (last one centred) on phones, one row of 5 on ≥ sm. */
+  tiles: "choice-tiles",
+} as const;
 
 /**
- * Zero-scroll grid (docs/03-ui-design.md §3). Lives inside <ZeroScrollShell>, which makes the
- * page exactly 100dvh; the grid takes the remaining height and splits it into equal rows.
+ * Card group for the zero-scroll screens (docs/09 §A2). Cards keep natural sizes; the group is
+ * centred inside <ZeroScrollShell>'s <main>, and only images shrink when height runs out.
  */
-export function ChoiceGrid({ rows, rowsSm, cols = "grid-cols-1 sm:grid-cols-3", children }: ChoiceGridProps) {
-  const style = { "--rows": rows, "--rows-sm": rowsSm ?? Math.ceil(rows / 3) } as CSSProperties;
-  return (
-    <main id="main" style={style} className={`zs-grid mx-auto w-full max-w-[960px] gap-2.5 px-3 py-2.5 ${cols}`}>
-      {children}
-    </main>
-  );
+export function ChoiceGrid({ layout, children }: { layout: keyof typeof LAYOUT; children: ReactNode }) {
+  return <div className={LAYOUT[layout]}>{children}</div>;
 }

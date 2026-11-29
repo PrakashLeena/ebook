@@ -11,18 +11,24 @@ const links = (lang: Lang) =>
     { href: `/${lang}/privacy`, label: t(lang, "privacy") },
   ] as const;
 
-/** Single 24px row for the zero-scroll screens. */
+/**
+ * Compact footer for the zero-scroll screens: one 24px link row + the not-affiliated line
+ * (the level images show the national emblem — docs/09 §A3).
+ */
 export function MiniFooter({ lang }: { lang: Lang }) {
   return (
-    <footer className="flex h-6 shrink-0 items-center justify-center gap-1.5 text-[11px] text-ink-2">
-      {links(lang).map((l, i) => (
-        <span key={l.href} className="flex items-center gap-1.5">
-          {i > 0 ? <span aria-hidden>·</span> : null}
-          <Link href={l.href} className="hover:underline">
-            {l.label}
-          </Link>
-        </span>
-      ))}
+    <footer className="shrink-0 px-4 pb-1.5 text-center text-[11px] text-ink-2">
+      <nav className="flex h-6 items-center justify-center gap-1.5">
+        {links(lang).map((l, i) => (
+          <span key={l.href} className="flex items-center gap-1.5 whitespace-nowrap">
+            {i > 0 ? <span aria-hidden>·</span> : null}
+            <Link href={l.href} className="hover:underline">
+              {l.label}
+            </Link>
+          </span>
+        ))}
+      </nav>
+      <p className="mx-auto max-w-xl text-[10.5px] leading-snug">{t(lang, "notAffiliated")}</p>
     </footer>
   );
 }
@@ -45,6 +51,7 @@ export function Footer({ lang }: { lang: Lang }) {
           </a>
           <span aria-hidden> · </span>© {new Date().getFullYear()} {siteConfig.name}
         </p>
+        <p className="text-xs">{t(lang, "notAffiliated")}</p>
       </div>
     </footer>
   );

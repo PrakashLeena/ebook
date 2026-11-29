@@ -24,8 +24,8 @@ export function FilterChips({
             type="button"
             aria-pressed={on}
             onClick={() => onSelect(chip.key)}
-            className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap ${
-              on ? "border-ink bg-ink text-white" : "border-line bg-card text-ink-2"
+            className={`min-h-11 shrink-0 rounded-full border px-3.5 text-sm font-semibold whitespace-nowrap transition-colors duration-150 ${
+              on ? "btn-primary border-ink" : "border-line bg-card text-ink-2 hover:text-ink"
             }`}
           >
             {chip.label}
