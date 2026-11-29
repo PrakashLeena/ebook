@@ -75,7 +75,7 @@ always respond 200 "OK" quickly
 - `/[lang]/payment/cancel` → "Payment cancelled" + retry button.
 
 ## 5. Order hygiene
-- PENDING orders expire after 2 h (scheduled cleanup via Vercel Cron `0 * * * *` → `/api/cron/expire-orders` protected by `CRON_SECRET` header).
+- PENDING orders expire after 2 h. Every read treats a PENDING order past `expiresAt` as CANCELLED (`effectiveStatus()`, `src/lib/payments/expiry.ts`); a daily Vercel Cron (`30 20 * * *` UTC = 02:00 Asia/Colombo) → `/api/cron/expire-orders` (protected by `CRON_SECRET`) persists it.
 - Admin can: view order + notify log, mark refunded (revokes entitlement), grant a free entitlement (audited).
 
 ## 6. Merchant-approval checklist (PayHere requires)

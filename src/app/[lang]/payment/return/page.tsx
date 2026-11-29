@@ -8,6 +8,7 @@ import { requireUserPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order, Resource } from "@/lib/db/models";
 import { t } from "@/lib/i18n/ui";
+import { effectiveStatus } from "@/lib/payments/expiry";
 import { orderIdSchema } from "@/lib/validation/checkout.schema";
 
 import { langParam } from "../../params";
@@ -32,11 +33,12 @@ export default async function PaymentReturnPage({ params, searchParams }: PagePr
 
   await connectDb();
   const userId = new Types.ObjectId(user.id);
-  const order = await Order.findOne({ orderId: orderId.data, userId }, { status: 1, items: 1 }).lean();
+  const order = await Order.findOne({ orderId: orderId.data, userId }, { status: 1, items: 1, expiresAt: 1 }).lean();
   if (!order) notFound();
+  const status = effectiveStatus(order);
   const resourceId = order.items[0].resourceId;
   let downloadsLeft: number | undefined;
-  if (order.status === "PAID") {
+  if (status === "PAID") {
     const [ent, res] = await Promise.all([
       Entitlement.findOne({ userId, resourceId, revoked: false }, { downloadsUsed: 1 }).lean(),
       Resource.findById(resourceId, { maxDownloadsPerPurchase: 1 }).lean(),
@@ -60,7 +62,7 @@ export default async function PaymentReturnPage({ params, searchParams }: PagePr
         <ReturnStatus
           orderId={orderId.data}
           lang={lang}
-          initial={{ status: order.status, resourceId: String(resourceId), downloadsLeft }}
+          initial={{ status, resourceId: String(resourceId), downloadsLeft }}
           strings={{
             success: t(lang, "paymentSuccess"),
             pending: t(lang, "paymentPending"),

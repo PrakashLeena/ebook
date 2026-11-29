@@ -11,6 +11,7 @@ import { Entitlement, Order, Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
 import { formatPrice } from "@/lib/format";
 import { t, tf } from "@/lib/i18n/ui";
+import { effectiveStatus } from "@/lib/payments/expiry";
 
 import { langParam } from "../params";
 
@@ -30,7 +31,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
 
   const [ents, orders] = await Promise.all([
     Entitlement.find({ userId }).sort({ createdAt: -1 }).lean(),
-    Order.find({ userId }, { orderId: 1, status: 1, amountCents: 1, createdAt: 1, items: 1 }).sort({ createdAt: -1 }).limit(20).lean(),
+    Order.find({ userId }, { orderId: 1, status: 1, expiresAt: 1, amountCents: 1, createdAt: 1, items: 1 }).sort({ createdAt: -1 }).limit(20).lean(),
   ]);
   const resources = await Resource.find({ _id: trusted({ $in: ents.map((e) => e.resourceId) }) }, { title: 1, customTitle: 1, maxDownloadsPerPurchase: 1 }).lean();
   const byId = new Map(resources.map((r) => [String(r._id), r]));
@@ -92,7 +93,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
         <section className="mt-6">
           <h2 className="mb-2 text-[13px] font-extrabold tracking-wide text-ink-2 uppercase">{t(lang, "orderLabel")}</h2>
           <ul className="flex flex-col gap-1 text-sm">
-            {orders.map((o) => (
+            {orders.map((o) => ({ ...o, status: effectiveStatus(o) })).map((o) => (
               <li key={o.orderId} className="flex flex-wrap items-center gap-2" data-order={o.orderId}>
                 <code className="text-xs">{o.orderId}</code>
                 <Badge kind={o.status === "PAID" ? "free" : "paid"}>{o.status}</Badge>

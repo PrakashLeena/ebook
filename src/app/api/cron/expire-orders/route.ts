@@ -16,7 +16,8 @@ function authorized(request: Request): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** GET /api/cron/expire-orders (hourly, vercel.json): PENDING orders older than 2 h → CANCELLED. */
+/** GET /api/cron/expire-orders (daily, vercel.json): persist CANCELLED for PENDING orders past expiresAt.
+ * Correctness does not depend on it — reads use effectiveStatus(). */
 export async function GET(request: Request) {
   if (!authorized(request)) return Response.json({ error: "Unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   const result = await expirePendingOrders();

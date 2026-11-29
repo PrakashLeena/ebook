@@ -65,7 +65,7 @@ With real Turnstile keys, also add the tunnel hostname to the Turnstile widget's
 5. You land on `/[lang]/payment/return?order_id=…`, which polls until the order is PAID and
    then shows **Download** (a watermarked copy; footer "Licensed to <email> · Order <id>").
 6. Cancel flow: on the PayHere page click *Cancel* → `/[lang]/payment/cancel` → the order stays
-   PENDING (later CANCELLED by the cron), no entitlement.
+   PENDING until `expiresAt` (2 h), then reads as CANCELLED everywhere (the daily cron persists it); no entitlement.
 
 ## Scripted checks
 

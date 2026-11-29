@@ -8,6 +8,7 @@ import { Entitlement, Order, ORDER_TTL_MS, Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
 import { publicEnv } from "@/lib/env";
 import type { L3, Lang, OrderStatus } from "@/lib/i18n/locales";
+import { activePendingFilter } from "@/lib/payments/expiry";
 import { payhereCheckoutUrl, payhereMerchant } from "@/lib/payhere/config";
 import { decideNotify, evaluateNotify, type NotifyChecks } from "@/lib/payhere/decide";
 import { checkoutHash, formatAmount } from "@/lib/payhere/hash";
@@ -50,8 +51,7 @@ export async function createOrReuseOrder(userId: string, resourceId: string, lan
   const title = resource.customTitle?.en ? { ...l3(resource.title), ...l3(resource.customTitle) } : l3(resource.title);
   const existing = await Order.findOne({
     userId: oid(userId),
-    status: "PENDING",
-    expiresAt: trusted({ $gt: new Date() }),
+    ...activePendingFilter(),
     "items.resourceId": resource._id,
     amountCents: resource.priceCents, // a price change makes a fresh order
   });
@@ -194,7 +194,10 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
 
 // ── Cron: expire stale PENDING orders ───────────────────────────────────────────────────────
 
-/** PENDING orders past expiresAt → CANCELLED ("expired"). A late PAID notify still wins. */
+/**
+ * Daily housekeeping: persist CANCELLED ("expired") for PENDING orders past expiresAt. Reads do not
+ * wait for this — they use effectiveStatus() (src/lib/payments/expiry.ts). A late PAID notify still wins.
+ */
 export async function expirePendingOrders(now = new Date()) {
   await connectDb();
   const res = await Order.updateMany(

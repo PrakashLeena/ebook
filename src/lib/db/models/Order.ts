@@ -5,7 +5,7 @@ import { LANGS, ORDER_STATUSES } from "@/lib/i18n/locales";
 import { MIN_PRICE_CENTS } from "./Resource";
 import { baseOptions, intMin, L3Schema } from "./shared";
 
-/** PENDING orders expire after 2 h (marked by the Phase 7 cron — not TTL-deleted, to keep notifyLog). */
+/** PENDING orders expire after 2 h (read as CANCELLED via effectiveStatus(); persisted by the daily cron — not TTL-deleted, to keep notifyLog). */
 export const ORDER_TTL_MS = 2 * 60 * 60 * 1000;
 
 /** "EB-" + nanoid(16) — public, unguessable, sent to PayHere as order_id. */

@@ -11,6 +11,7 @@ import { connectDb } from "@/lib/db/connect";
 import { Order, Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
 import { ORDER_STATUSES } from "@/lib/i18n/locales";
+import { effectiveStatus, effectiveStatusFilter, isExpiredPending } from "@/lib/payments/expiry";
 
 /**
  * /admin/orders — list + detail (items, status, PayHere data, notify log).
@@ -24,7 +25,9 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
   const page = pageParam(sp.page);
 
   await connectDb();
-  const filter = status ? { status } : {};
+  const now = new Date();
+  // Built in expiry.ts from the Zod-parsed status; cast to Mongoose's filter type for the overloads.
+  const filter = effectiveStatusFilter(status, now) as Parameters<typeof Order.find>[0];
   const [total, orders, detail] = await Promise.all([
     Order.countDocuments(filter),
     Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
@@ -42,7 +45,8 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
         <Card title={`Order ${detail.orderId}`}>
           <div className="grid gap-2 text-sm md:grid-cols-2">
             <p>
-              Status: <StatusBadge status={detail.status} />
+              Status: <StatusBadge status={effectiveStatus(detail, now)} />
+              {isExpiredPending(detail, now) ? <span className="text-xs text-ink-2"> (expired — cron not run yet)</span> : null}
             </p>
             <p>Customer: {emails.get(String(detail.userId)) ?? String(detail.userId)}</p>
             <p>Amount: {formatLkr(detail.amountCents)}</p>
@@ -121,7 +125,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
               <td className="text-xs">{o.items[0]?.titleSnapshot.en}</td>
               <td className="whitespace-nowrap">{formatLkr(o.amountCents)}</td>
               <td>
-                <StatusBadge status={o.status} />
+                <StatusBadge status={effectiveStatus(o, now)} />
               </td>
               <td className="text-xs whitespace-nowrap">{formatDateTime(o.createdAt)}</td>
             </tr>

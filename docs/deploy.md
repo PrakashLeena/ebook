@@ -30,10 +30,15 @@ The server refuses to start if any of these are missing (`src/instrumentation.ts
 
 - `PAYHERE_MODE=live` with the **live** merchant ID and the secret issued for the production
   domain (sandbox secrets are per sandbox domain). Local sandbox testing: `docs/payhere-testing.md`.
-- `vercel.json` runs `/api/cron/expire-orders` hourly (`0 * * * *`). Vercel sends
-  `Authorization: Bearer $CRON_SECRET`; set `CRON_SECRET` in the project env. **Hobby plans only
-  allow daily crons** — on Hobby change the schedule to `0 0 * * *` (orders then expire within a day,
-  which is harmless: a late PayHere payment still completes the order).
+- `vercel.json` runs `/api/cron/expire-orders` **once a day at 02:00 Sri Lanka time**
+  (`30 20 * * *` — cron schedules are UTC; Asia/Colombo is UTC+5:30). Vercel Hobby only allows
+  daily crons, and Hobby may fire it any time within that hour. Vercel sends
+  `Authorization: Bearer $CRON_SECRET`; set `CRON_SECRET` in the project env.
+- **Expiry does not depend on the cron.** Every read of an order (checkout reuse, the return page
+  and `/api/orders/[orderId]/status`, the account page, the admin list/filter) uses
+  `effectiveStatus()` from `src/lib/payments/expiry.ts`: a PENDING order whose `expiresAt` (2 h) has
+  passed is treated as CANCELLED immediately. The cron only persists that status in the DB. A late,
+  authentic PayHere payment still completes the order.
 
 ## Function limits (Vercel)
 
