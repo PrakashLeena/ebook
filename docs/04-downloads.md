@@ -36,19 +36,27 @@ Admin clicks Save → POST /api/admin/resources { ...metadata, tmpKey }
 ## 3. Single download — `GET /api/download/[id]`
 ```
 zod: id is ObjectId
-rate limit: 30/min per IP, 300/day per IP (free); 10/min per user (paid)
+rate limit: 30/min per IP, 300/day per IP (free)
 resource = published only (else 404 — never reveal drafts)
 if !isPaid:
    DownloadEvent.create; $inc downloadCount (fire-and-forget)
    302 → `${PUBLIC_BASE}/${r2Key}`  (Cache-Control: no-store on the 302)
 if isPaid:
-   user = requireUser()  (else 401 → client redirects to login?next=)
-   ent  = Entitlement.findOne({ userId, resourceId, revoked:false })   ← userId from SESSION, never from query (IDOR)
-   if !ent → 403
+   403 (page navigation → /[lang]/checkout/[id]) — paid files are never served on this route
+```
+
+### 3.1 Paid download — emailed link (no login; docs/05-payments.md §5)
+```
+GET  /[lang]/download/[orderId]?t=<token>      page: check only, never spends a download
+POST /api/orders/[orderId]/download  (form: t, lang)
+   Origin check · zod (orderId, 43-char token) · rate limit 10/min, 60/day per IP
+   order = Order.findOne({ orderId }); ent = Entitlement.findOne({ orderId })
+   decideDownloadAccess: sha256(t) == order.downloadTokenHash (timingSafeEqual) && PAID && !ent.revoked  else 403
    if ent.downloadsUsed >= resource.maxDownloadsPerPurchase → 429 with friendly message + contact email
-   key = resource.watermark ? ensureWatermarked(orderId, resource, user) : resource.r2Key
+   key = resource.watermark ? ensureWatermarked(orderId, resource, order.buyer.email) : resource.r2Key
+   atomic $inc downloadsUsed (only while < cap)
    url = presignGet(PRIVATE, key, ttl=R2_PRESIGN_GET_TTL, ResponseContentDisposition=`attachment; filename="${fileName}"`)
-   atomic $inc downloadsUsed; DownloadEvent; 302 → url
+   DownloadEvent { orderId }; 303 → url
 ```
 - Presigned URL is generated per request and expires in 60–120 s, so a shared link dies almost immediately.
 - `ensureWatermarked` (`src/lib/pdf/watermark.ts`): if `wm/{orderId}/{resourceId}.pdf` exists → use it; else stream original from R2 → `pdf-lib` stamp every page footer: `Licensed to {email} · Order {orderId} · e-book` (light grey, 8pt) + set PDF metadata (Author/Subject) → upload → use. Run with `export const maxDuration = 120` and `runtime = "nodejs"`.

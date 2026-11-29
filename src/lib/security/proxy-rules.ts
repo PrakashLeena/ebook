@@ -1,9 +1,10 @@
-import { isLang, type Lang } from "@/lib/i18n/locales";
+import { ADMIN_LOGIN_PATH } from "@/lib/auth/redirect";
+import { isLang } from "@/lib/i18n/locales";
 
 /**
  * Pure routing decisions for src/proxy.ts (unit-tested in tests/proxy-rules.test.ts).
- * docs/06-security.md §2: the proxy only checks for a session *cookie*; the real role check is
- * requireAdmin()/requireUser() on the server.
+ * docs/06-security.md §2: only /admin and /api/admin are gated (public users never log in), and
+ * the proxy only checks for a session *cookie*; the real check is requireAdmin() on the server.
  */
 
 /** First segments that are never treated as a language. */
@@ -37,24 +38,21 @@ export function isReservedPath(pathname: string): boolean {
 export type ProxyDecision =
   | { kind: "next" }
   | { kind: "not-found" }
+  | { kind: "admin-login" }
   | { kind: "admin-page" }
-  | { kind: "admin-api" }
-  | { kind: "user-page"; lang: Lang };
+  | { kind: "admin-api" };
 
 export function decide(pathname: string): ProxyDecision {
   const segments = pathname.split("/").filter(Boolean);
   const [first = "", second = ""] = segments;
 
-  if (first === "admin") return { kind: "admin-page" };
+  if (first === "admin") {
+    const path = `/${segments.join("/")}`;
+    return path === ADMIN_LOGIN_PATH ? { kind: "admin-login" } : { kind: "admin-page" };
+  }
   if (first === "api" && second === "admin") return { kind: "admin-api" };
   if (isReservedPath(pathname)) return { kind: "next" };
   if (!first) return { kind: "next" }; // "/"
   if (!isLang(first)) return { kind: "not-found" };
-  if (second === "account" || second === "checkout") return { kind: "user-page", lang: first };
   return { kind: "next" };
-}
-
-/** Where a logged-out visitor is sent: /{lang}/login?next=<path+query>. */
-export function loginRedirectPath(lang: Lang, pathWithQuery: string): string {
-  return `/${lang}/login?next=${encodeURIComponent(pathWithQuery)}`;
 }

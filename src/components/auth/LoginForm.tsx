@@ -41,7 +41,9 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
 }
 
 /**
- * Two big options (docs/03-ui-design.md §4.7): Continue with Google, or Email me a code (OTP).
+ * Admin login only (/admin/login — public users never log in). Two big options: Continue with
+ * Google, or Email me a code (OTP). The server allows only ADMIN_EMAILS and answers every other
+ * email with the same generic response, so the "code sent" text never confirms an address.
  * Talks to Better Auth's endpoints with plain fetch (no auth-client bundle). Turnstile is
  * required before an OTP is sent; the server re-checks it.
  */
@@ -51,12 +53,14 @@ export function LoginForm({
   googleEnabled,
   siteKey,
   strings,
+  initialError = null,
 }: {
   next: string;
   lang: string;
   googleEnabled: boolean;
   siteKey: string | undefined;
   strings: LoginStrings;
+  initialError?: string | null;
 }) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -64,7 +68,7 @@ export function LoginForm({
   const [token, setToken] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(initialError);
 
   const errorFor = (status: number, fallback: string) =>
     status === 429 ? strings.tooManyRequests : status === 403 ? strings.verifyHuman : fallback;
@@ -72,7 +76,7 @@ export function LoginForm({
   async function google() {
     setBusy(true);
     setError(null);
-    const { res, data } = await postJson("/api/auth/sign-in/social", { provider: "google", callbackURL: next });
+    const { res, data } = await postJson("/api/auth/sign-in/social", { provider: "google", callbackURL: next, errorCallbackURL: "/admin/login?error=denied" });
     if (res.ok && data?.url) {
       window.location.href = data.url;
       return;

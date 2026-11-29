@@ -60,10 +60,6 @@ export const serverEnvSchema = z.object({
   PAYHERE_MERCHANT_SECRET: opt(z.string().min(1)),
   PAYHERE_CURRENCY: withDefault(z.literal("LKR"), "LKR"),
 
-  // Upstash Redis
-  UPSTASH_REDIS_REST_URL: opt(z.url()),
-  UPSTASH_REDIS_REST_TOKEN: opt(z.string().min(1)),
-
   // Vercel cron (Phase 7)
   CRON_SECRET: opt(z.string().min(16)),
 });

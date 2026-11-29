@@ -3,22 +3,22 @@ import { model, models, Schema, type InferSchemaType, type Model } from "mongoos
 import { baseOptions, intMin } from "./shared";
 
 /**
- * Fast "does this user own this resource?" lookup.
- * Created only by /api/payhere/notify (or an audited admin grant). Revoked on chargeback/refund.
+ * Access for ONE order (guest checkout — there are no user accounts). Keyed by orderId.
+ * Created only by /api/payhere/notify; revoked on chargeback/refund/admin revoke; an audited
+ * admin grant restores it (and resets the counter).
  */
 const EntitlementSchema = new Schema(
   {
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    orderId: { type: String, required: true }, // Order.orderId ("EB-…")
     resourceId: { type: Schema.Types.ObjectId, ref: "Resource", required: true },
-    orderId: { type: String, required: true }, // Order.orderId ("EB-…") or "admin-grant:<id>"
     downloadsUsed: { type: Number, default: 0, validate: intMin(0) },
     revoked: { type: Boolean, default: false },
   },
   baseOptions,
 );
 
-EntitlementSchema.index({ userId: 1, resourceId: 1 }, { unique: true });
-EntitlementSchema.index({ orderId: 1 });
+EntitlementSchema.index({ orderId: 1 }, { unique: true });
+EntitlementSchema.index({ resourceId: 1 });
 
 export type EntitlementAttrs = InferSchemaType<typeof EntitlementSchema>;
 

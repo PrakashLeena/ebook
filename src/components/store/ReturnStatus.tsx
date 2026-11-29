@@ -1,10 +1,10 @@
 "use client";
 
-import { CircleCheck, Clock, TriangleAlert } from "lucide-react";
+import { CircleCheck, Clock, Mail, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Status = { status: string; resourceId: string; downloadsLeft?: number };
+type Status = { status: string; resourceId: string; downloadUrl: string | null };
 
 export type ReturnStrings = {
   success: string;
@@ -12,8 +12,9 @@ export type ReturnStrings = {
   pendingHint: string;
   failed: string;
   download: string;
-  downloadsLeft: string; // "{n} downloads left"
-  myPurchases: string;
+  saveLinkOnce: string;
+  checkEmail: string;
+  lostLink: string;
   tryAgain: string;
 };
 
@@ -21,8 +22,9 @@ const POLL_MS = 2000;
 const POLL_MAX_MS = 60_000;
 
 /**
- * Return page body: if not PAID yet, poll GET /api/orders/[orderId]/status every 2 s for up
- * to 60 s. The return URL itself never unlocks anything — only the notify webhook does.
+ * Return page body (the page already verified this browser's checkout cookie). If not PAID yet,
+ * poll GET /api/orders/[orderId]/status every 2 s for up to 60 s. The return URL never unlocks
+ * anything — only the notify webhook does; the link it reveals is shown once (then: check email).
  */
 export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: string; lang: string; initial: Status; strings: ReturnStrings }) {
   const [s, setS] = useState<Status>(initial);
@@ -37,7 +39,7 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
         setTimedOut(true);
         return;
       }
-      const res = await fetch(`/api/orders/${orderId}/status`, { cache: "no-store" }).catch(() => null);
+      const res = await fetch(`/api/orders/${orderId}/status?lang=${lang}`, { cache: "no-store", credentials: "same-origin" }).catch(() => null);
       if (res?.ok) {
         const next = (await res.json()) as Status;
         if (next.status !== "PENDING") {
@@ -47,20 +49,33 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
       }
     }, POLL_MS);
     return () => clearInterval(timer);
-  }, [orderId, s.status]);
+  }, [orderId, lang, s.status]);
+
+  const lost = (
+    <Link href={`/${lang}/resend-link`} className="text-sm underline">
+      {strings.lostLink}
+    </Link>
+  );
 
   if (s.status === "PAID") {
     return (
       <div className="flex flex-col items-center gap-3 text-center" data-status="PAID">
         <CircleCheck aria-hidden size={40} className="text-free" />
         <p className="text-lg font-bold">{strings.success}</p>
-        <a href={`/api/download/${s.resourceId}?lang=${lang}`} className="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-free px-4 font-bold text-white">
-          {strings.download}
-        </a>
-        {s.downloadsLeft != null ? <p className="text-xs text-ink-2">{strings.downloadsLeft.replace("{n}", String(s.downloadsLeft))}</p> : null}
-        <Link href={`/${lang}/account`} className="text-sm underline">
-          {strings.myPurchases}
-        </Link>
+        {s.downloadUrl ? (
+          <>
+            <a href={s.downloadUrl} rel="nofollow" className="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-free px-4 font-bold text-white">
+              {strings.download}
+            </a>
+            <p className="text-xs text-ink-2">{strings.saveLinkOnce}</p>
+          </>
+        ) : (
+          <p className="flex items-center gap-2 text-sm">
+            <Mail aria-hidden size={18} className="shrink-0" />
+            {strings.checkEmail}
+          </p>
+        )}
+        {lost}
       </div>
     );
   }
@@ -71,9 +86,7 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
         <Clock aria-hidden size={40} className={timedOut ? "text-ink-2" : "animate-pulse text-paid"} />
         <p className="text-lg font-bold">{strings.pending}</p>
         <p className="text-sm text-ink-2">{strings.pendingHint}</p>
-        <Link href={`/${lang}/account`} className="text-sm underline">
-          {strings.myPurchases}
-        </Link>
+        {timedOut ? lost : null}
       </div>
     );
   }

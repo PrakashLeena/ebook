@@ -32,18 +32,18 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
-      heading: "3. Accounts",
+      heading: "3. No accounts needed",
       paragraphs: [
-        "You can log in with Google or with a one-time code sent to your email. You are responsible for keeping access to your email account secure.",
-        "We may suspend accounts that abuse the website, attempt to bypass download limits, or share purchased files.",
+        "You do not need an account. When you buy, you give us your name, email and mobile number; we email you a private download link for that order. Keep the link and access to your email secure — anyone with the link can use its downloads.",
+        "We may disable download links that are abused, used to bypass download limits, or shared.",
       ],
     },
     {
       heading: "4. Paid e-books and special papers",
       paragraphs: [
         "Prices are shown in Sri Lankan Rupees (LKR) and include any applicable taxes unless stated otherwise. Payments are processed by PayHere; we never see or store your full card details.",
-        "After a successful payment you receive a personal, non-transferable licence to download the purchased file for your own study. Each purchase allows a limited number of downloads (shown on the product page) and is available in My Purchases.",
-        "Purchased files carry a personal watermark with your email and order number. Sharing, re-selling or uploading purchased files anywhere is not allowed and may lead to account suspension and legal action.",
+        "After a successful payment you receive a personal, non-transferable licence to download the purchased file for your own study. Each purchase allows a limited number of downloads (shown on the product page) through the private link we email you. If you lose it, you can request a new link with your email and order number.",
+        "Purchased files carry a personal watermark with your email and order number. Sharing, re-selling or uploading purchased files anywhere is not allowed and may lead to the link being disabled and legal action.",
       ],
     },
     {
@@ -75,8 +75,8 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "1. What we collect",
       paragraphs: [
-        "Account: your email address and, if you use Google, your name and profile picture.",
-        "Purchases: order number, item, amount, payment status and the masked card details PayHere sends us (never full card numbers).",
+        "Purchases: your name, email address and mobile number, which we use to deliver your download link and which are shared with PayHere to process the payment.",
+        "Order details: order number, item, amount, payment status and the masked card details PayHere sends us (never full card numbers).",
         "Security and abuse prevention: a one-way hash of your IP address (we do not store raw IP addresses), browser type, download counts and timestamps.",
         "Messages you send through the contact form.",
       ],
@@ -84,26 +84,26 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "2. Why we use it",
       paragraphs: [
-        "To log you in, deliver free and purchased files, show your purchases, prevent abuse and fraud, answer your messages, and meet legal and accounting obligations.",
+        "To deliver free and purchased files, email your download links, prevent abuse and fraud, answer your messages, and meet legal and accounting obligations.",
         "We do not sell your personal data and we do not use it for advertising.",
       ],
     },
     {
       heading: "3. Cookies",
       paragraphs: [
-        "We use one essential cookie to keep you logged in (HttpOnly, Secure, SameSite=Lax). We do not use advertising or tracking cookies.",
+        "When you check out we set one short-lived essential cookie (HttpOnly, Secure, SameSite=Lax, about 2 hours) so only your browser can see your order after paying. We do not use advertising or tracking cookies.",
       ],
     },
     {
       heading: "4. Service providers",
       paragraphs: [
-        "We use trusted providers to run the website: Vercel (hosting), MongoDB Atlas (database), Cloudflare (file storage, bot protection), Upstash (rate limiting), Resend (email), Google (optional login) and PayHere (payments). They process data only to provide their service to us.",
+        "We use trusted providers to run the website: Vercel (hosting), MongoDB Atlas (database), Cloudflare (file storage, bot protection), Resend (email) and PayHere (payments). They process data only to provide their service to us.",
       ],
     },
     {
       heading: "5. How long we keep it",
       paragraphs: [
-        "Account and purchase records are kept while your account is active and as long as required for accounting. Download logs are deleted automatically after 180 days.",
+        "Purchase records are kept as long as required for accounting and to support your downloads. Download logs are deleted automatically after 180 days.",
       ],
     },
     {
@@ -115,7 +115,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "7. Your choices",
       paragraphs: [
-        `You can ask us for a copy of your data, to correct it, or to delete your account by emailing ${CONTACT}. Some purchase records must be kept for legal reasons.`,
+        `You can ask us for a copy of your data, to correct it, or to delete it by emailing ${CONTACT}. Some purchase records must be kept for legal reasons.`,
       ],
     },
     {
@@ -150,7 +150,7 @@ export const REFUND: LegalDoc = {
     },
     {
       heading: "4. After a refund or chargeback",
-      paragraphs: ["When a purchase is refunded or charged back, access to that file is removed from My Purchases."],
+      paragraphs: ["When a purchase is refunded or charged back, its download link stops working."],
     },
     {
       heading: "5. Free papers",

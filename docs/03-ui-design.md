@@ -98,7 +98,7 @@ Download a range:  From [2015▾]  To [2024▾]  [⬇ ZIP]     ← only when cat
 ```
 - Tabs are **links** (`/ta/al/bio-maths/physics/model-papers`) → each tab is its own indexable URL. Active tab via path.
 - Rows group by year (desc), then part order (Part I, II, III, Marking Scheme).
-- Paid row: price badge `Rs. 350` + **Buy** button (or **Download** if owned — checked server-side, rendered client-side via a tiny `/api/me/entitlements?ids=` call so the page stays ISR-cacheable).
+- Paid row: price badge `Rs. 350` + **Buy** button — always (there are no public accounts, so pages never know who owns what and stay fully ISR-cacheable). Buyers download from their emailed link.
 - Books tab (elaboration/short notes): card grid with cover, title, pages, price.
 - Empty state: friendly line + "Check back soon" + link to other tabs.
 
@@ -120,15 +120,17 @@ Grade 7 · Mathematics
 
 ### 4.5 Store `/[lang]/books`, `/[lang]/books/[slug]`
 - Filter row: Level chips (A/L · O/L · Grades) + Subject select.
-- Book detail: cover, title, description, pages, medium, price, **Buy with PayHere** button, "What you get" bullets (watermarked PDF, 5 downloads, lifetime access in My Purchases), refund note link.
+- Book detail: cover, title, description, pages, medium, price, **Buy with PayHere** button, "What you get" bullets (watermarked PDF, 5 downloads, download link emailed — no account needed), refund note link.
 
-### 4.6 Checkout, return, account
-- `/[lang]/checkout/[resourceId]`: requires login (redirect to login with `?next=`). Summary + Turnstile + "Pay Rs. X with PayHere". Submits a server-generated form.
-- `/[lang]/payment/return?order_id=`: polls `/api/orders/[orderId]/status` every 2s (max 60s) → "Payment confirmed ✓ [Download]" or "We're confirming your payment… you'll also find it in My Purchases".
-- `/[lang]/account`: My Purchases list (download buttons with remaining download count), profile, logout.
+### 4.6 Checkout, return, download (no public login)
+- **Public users never log in.** No login, account or "My purchases" pages, no login links anywhere on public pages.
+- `/[lang]/checkout/[resourceId]`: guest form — **first name, last name, email, mobile** (big inputs, autocomplete) + hint "No account needed. We email your download link" + Turnstile + "Pay Rs. X with PayHere". Submits a server-generated form.
+- `/[lang]/payment/return?order_id=`: only the browser that checked out (HttpOnly cookie) sees the status. Polls `/api/orders/[orderId]/status` every 2s (max 60s) → "Payment successful ✓ [Download]" shown **once** + "this button is shown only once — the same link is in your email"; afterwards / on other devices: "Your download link has been emailed to you" + **Get a new link**.
+- `/[lang]/download/[orderId]?t=…` (emailed link): title, order number, **[Download]** (form POST), "N downloads left", **Get a new link**. Bad / revoked link → 403 page with "Get a new link".
+- `/[lang]/resend-link`: email + order number (EB-…) + Turnstile → always "If these details match a paid order, we have emailed a new link."
 
-### 4.7 Login
-Two big buttons: **Continue with Google**, **Email me a code** (OTP). Turnstile on submit. No passwords to forget.
+### 4.7 Admin login (`/admin/login`, English)
+Two big buttons: **Continue with Google**, **Email me a code** (OTP). Turnstile on submit. No passwords. Only `ADMIN_EMAILS` can sign in; the "code sent" text is deliberately non-committal ("If {email} is an admin address…").
 
 ## 5. Components checklist
 `Header, LangSwitch, BackButton, Breadcrumbs, ChoiceGrid, ChoiceCard, SubjectRow, CategoryTabs, YearGroup,

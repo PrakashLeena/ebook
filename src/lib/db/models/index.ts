@@ -1,4 +1,4 @@
-// User extension fields (role, preferredLang, banned) arrive with Better Auth in Phase 4.
+// Better Auth's "user" collection holds ADMINS only (role, banned); buyers live on Order.buyer.
 export { AuditLog, AUDIT_ACTIONS, type AuditAction, type AuditLogAttrs } from "./AuditLog";
 export { Category, type CategoryAttrs } from "./Category";
 export { DictionaryTerm, type DictionaryTermAttrs } from "./DictionaryTerm";

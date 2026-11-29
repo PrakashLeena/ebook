@@ -29,8 +29,6 @@ export const ui = {
   price: { en: "Price", si: "මිල", ta: "விலை" },
   owned: { en: "Purchased", si: "මිලදී ගත්", ta: "வாங்கியது" },
   login: { en: "Log in", si: "පිවිසෙන්න", ta: "உள்நுழை" },
-  logout: { en: "Log out", si: "පිටවෙන්න", ta: "வெளியேறு" },
-  myPurchases: { en: "My purchases", si: "මගේ මිලදී ගැනීම්", ta: "எனது கொள்வனவுகள்" },
   all: { en: "All", si: "සියල්ල", ta: "அனைத்தும்" },
   term: { en: "Term", si: "වාරය", ta: "தவணை" },
   noPapersYet: {
@@ -98,7 +96,6 @@ export const ui = {
     si: "යමක් වැරදුණා. නැවත උත්සාහ කරන්න.",
     ta: "ஏதோ தவறு நடந்தது. மீண்டும் முயற்சிக்கவும்.",
   },
-  loginHint: { en: "No password needed.", si: "මුරපදයක් අවශ්‍ය නැත.", ta: "கடவுச்சொல் தேவையில்லை." },
   continueWithGoogle: { en: "Continue with Google", si: "Google සමඟ ඉදිරියට", ta: "Google மூலம் தொடரவும்" },
   emailMeCode: { en: "Email me a code", si: "මට කේතයක් ඊමේල් කරන්න", ta: "எனக்குக் குறியீட்டை அனுப்புங்கள்" },
   or: { en: "or", si: "හෝ", ta: "அல்லது" },
@@ -116,7 +113,6 @@ export const ui = {
     ta: "குறியீடு தவறானது அல்லது காலாவதியானது.",
   },
   useDifferentEmail: { en: "Use a different email", si: "වෙනත් ඊමේල් එකක්", ta: "வேறு மின்னஞ்சல்" },
-  loggedInAs: { en: "Logged in as {email}", si: "{email} ලෙස පිවිසී ඇත", ta: "{email} ஆக உள்நுழைந்துள்ளீர்கள்" },
   contactIntro: {
     en: "Questions about papers, books or payments? Write to us.",
     si: "ප්‍රශ්න පත්‍ර, පොත් හෝ ගෙවීම් ගැන ප්‍රශ්න? අපට ලියන්න.",
@@ -186,9 +182,9 @@ export const ui = {
   },
   getDownloads: { en: "Up to {n} downloads", si: "බාගැනීම් {n}ක් දක්වා", ta: "{n} பதிவிறக்கங்கள் வரை" },
   getLifetime: {
-    en: "Always available in My purchases",
-    si: "මගේ මිලදී ගැනීම් තුළ සැමවිටම ලබා ගත හැක",
-    ta: "எனது கொள்வனவுகளில் எப்போதும் கிடைக்கும்",
+    en: "Download link sent to your email — no account needed",
+    si: "බාගැනීමේ සබැඳිය ඔබේ ඊමේල් එකට — ගිණුමක් අවශ්‍ය නැත",
+    ta: "பதிவிறக்க இணைப்பு உங்கள் மின்னஞ்சலுக்கு — கணக்கு தேவையில்லை",
   },
   refundNote: {
     en: "Refunds only if the file is faulty or not delivered.",
@@ -198,7 +194,6 @@ export const ui = {
   checkoutTitle: { en: "Checkout", si: "ගෙවීම", ta: "கொடுப்பனவு" },
   payWithPayhere: { en: "Pay {price} with PayHere", si: "PayHere මගින් {price} ගෙවන්න", ta: "PayHere மூலம் {price} செலுத்துங்கள்" },
   redirectingToPayhere: { en: "Taking you to PayHere…", si: "PayHere වෙත යොමු කරමින්…", ta: "PayHere க்கு அழைத்துச் செல்கிறோம்…" },
-  alreadyOwned: { en: "You already own this.", si: "ඔබ දැනටමත් මෙය මිලදී ගෙන ඇත.", ta: "இது ஏற்கனவே உங்களிடம் உள்ளது." },
   paymentCancelled: { en: "Payment cancelled", si: "ගෙවීම අවලංගු කළා", ta: "கொடுப்பனவு ரத்துசெய்யப்பட்டது" },
   paymentCancelledHint: {
     en: "No money was taken. You can try again any time.",
@@ -207,18 +202,79 @@ export const ui = {
   },
   tryAgain: { en: "Try again", si: "නැවත උත්සාහ කරන්න", ta: "மீண்டும் முயற்சிக்கவும்" },
   paymentPendingHint: {
-    en: "This can take a minute. You'll also find it in My purchases.",
-    si: "මෙයට විනාඩියක් ගත විය හැක. එය මගේ මිලදී ගැනීම් තුළද ඇත.",
-    ta: "இதற்கு ஒரு நிமிடம் ஆகலாம். இது எனது கொள்வனவுகளிலும் இருக்கும்.",
+    en: "This can take a minute. We will also email you the download link.",
+    si: "මෙයට විනාඩියක් ගත විය හැක. බාගැනීමේ සබැඳිය ඊමේල් මගින්ද එවනු ලැබේ.",
+    ta: "இதற்கு ஒரு நிமிடம் ஆகலாம். பதிவிறக்க இணைப்பை மின்னஞ்சலிலும் அனுப்புவோம்.",
   },
   orderLabel: { en: "Order", si: "ඇණවුම", ta: "கட்டளை" },
-  noPurchasesYet: { en: "No purchases yet.", si: "තවම මිලදී ගැනීම් නැත.", ta: "இன்னும் கொள்வனவுகள் இல்லை." },
   securedByPayhere: {
     en: "Payments are processed securely by PayHere.",
     si: "ගෙවීම් PayHere මගින් ආරක්ෂිතව සිදු කෙරේ.",
     ta: "கொடுப்பனவுகள் PayHere மூலம் பாதுகாப்பாகச் செயலாக்கப்படுகின்றன.",
   },
-  accessRemoved: { en: "Access removed", si: "ප්‍රවේශය ඉවත් කර ඇත", ta: "அணுகல் நீக்கப்பட்டது" },
+
+  // ── Guest checkout + emailed download links (REVIEW) ───────────────────────
+  firstNameLabel: { en: "First name", si: "මුල් නම", ta: "முதல் பெயர்" },
+  lastNameLabel: { en: "Last name", si: "වාසගම", ta: "குடும்பப் பெயர்" },
+  phoneLabel: { en: "Mobile number", si: "ජංගම දුරකථන අංකය", ta: "கைபேசி இலக்கம்" },
+  checkoutHint: {
+    en: "No account needed. We email your download link to this address.",
+    si: "ගිණුමක් අවශ්‍ය නැත. බාගැනීමේ සබැඳිය මෙම ඊමේල් ලිපිනයට එවනු ලැබේ.",
+    ta: "கணக்கு தேவையில்லை. பதிவிறக்க இணைப்பை இந்த மின்னஞ்சலுக்கு அனுப்புவோம்.",
+  },
+  checkDetails: {
+    en: "Please check your name, email and mobile number.",
+    si: "කරුණාකර ඔබේ නම, ඊමේල් සහ ජංගම අංකය පරීක්ෂා කරන්න.",
+    ta: "உங்கள் பெயர், மின்னஞ்சல் மற்றும் கைபேசி இலக்கத்தைச் சரிபார்க்கவும்.",
+  },
+  saveLinkOnce: {
+    en: "This button is shown only once here. The same link is in your email.",
+    si: "මෙම බොත්තම මෙහි පෙන්වන්නේ එක් වරක් පමණි. එම සබැඳිය ඔබේ ඊමේල් එකේද ඇත.",
+    ta: "இந்தப் பொத்தான் இங்கு ஒரு முறை மட்டுமே காட்டப்படும். அதே இணைப்பு உங்கள் மின்னஞ்சலிலும் உள்ளது.",
+  },
+  checkEmailForLink: {
+    en: "Your download link has been emailed to you. Check your inbox (and spam).",
+    si: "බාගැනීමේ සබැඳිය ඔබට ඊමේල් කර ඇත. Inbox (සහ spam) පරීක්ෂා කරන්න.",
+    ta: "பதிவிறக்க இணைப்பு உங்களுக்கு மின்னஞ்சல் செய்யப்பட்டது. Inbox (மற்றும் spam) பார்க்கவும்.",
+  },
+  lostLink: { en: "Didn't get the email? Get a new link", si: "ඊමේල් ලැබුණේ නැද්ද? නව සබැඳියක් ගන්න", ta: "மின்னஞ்சல் வரவில்லையா? புதிய இணைப்பைப் பெறுங்கள்" },
+  downloadTitle: { en: "Your download", si: "ඔබේ බාගැනීම", ta: "உங்கள் பதிவிறக்கம்" },
+  downloadLinkInvalid: {
+    en: "This download link is not valid any more.",
+    si: "මෙම බාගැනීමේ සබැඳිය තවදුරටත් වලංගු නැත.",
+    ta: "இந்தப் பதிவிறக்க இணைப்பு இனி செல்லுபடியாகாது.",
+  },
+  resendTitle: { en: "Get my download link again", si: "බාගැනීමේ සබැඳිය නැවත ලබා ගන්න", ta: "பதிவிறக்க இணைப்பை மீண்டும் பெறுங்கள்" },
+  resendHint: {
+    en: "Enter the email you paid with and your order number (EB-…). It is in your PayHere receipt.",
+    si: "ගෙවූ ඊමේල් ලිපිනය සහ ඇණවුම් අංකය (EB-…) ඇතුළත් කරන්න. එය PayHere රිසිට්පතේ ඇත.",
+    ta: "நீங்கள் செலுத்திய மின்னஞ்சலையும் கட்டளை இலக்கத்தையும் (EB-…) உள்ளிடவும். அது PayHere பற்றுச்சீட்டில் உள்ளது.",
+  },
+  orderNumberLabel: { en: "Order number", si: "ඇණවුම් අංකය", ta: "கட்டளை இலக்கம்" },
+  invalidOrderNumber: {
+    en: "Order numbers look like EB- followed by 16 letters or digits.",
+    si: "ඇණවුම් අංකය EB- සහ අකුරු/ඉලක්කම් 16කින් සමන්විතයි.",
+    ta: "கட்டளை இலக்கம் EB- உடன் 16 எழுத்துகள்/இலக்கங்கள் கொண்டது.",
+  },
+  sendLink: { en: "Email me a new link", si: "නව සබැඳියක් ඊමේල් කරන්න", ta: "புதிய இணைப்பை அனுப்புங்கள்" },
+  resendDone: {
+    en: "If these details match a paid order, we have emailed a new link. Older links stop working.",
+    si: "මෙම විස්තර ගෙවූ ඇණවුමකට ගැළපේ නම්, නව සබැඳියක් ඊමේල් කර ඇත. පැරණි සබැඳි තවදුරටත් ක්‍රියා නොකරයි.",
+    ta: "இந்த விவரங்கள் செலுத்தப்பட்ட கட்டளையுடன் பொருந்தினால், புதிய இணைப்பை அனுப்பியுள்ளோம். பழைய இணைப்புகள் இனி வேலை செய்யாது.",
+  },
+
+  // ── Admin login (the admin panel is English-only; si/ta kept in English) ────
+  adminLoginHint: { en: "For site admins only.", si: "For site admins only.", ta: "For site admins only." },
+  adminCodeSentTo: {
+    en: "If {email} is an admin address, a 6-digit code is on its way.",
+    si: "If {email} is an admin address, a 6-digit code is on its way.",
+    ta: "If {email} is an admin address, a 6-digit code is on its way.",
+  },
+  adminLoginDenied: {
+    en: "This account cannot log in here.",
+    si: "This account cannot log in here.",
+    ta: "This account cannot log in here.",
+  },
 } as const satisfies Record<string, L3>;
 
 export type UiKey = keyof typeof ui;

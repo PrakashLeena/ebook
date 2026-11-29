@@ -28,7 +28,7 @@ export function requireServerEnv<K extends OptionalKey>(key: K): NonNullable<Ser
 
 /**
  * Production fail-fast (called from instrumentation.ts when the server starts, never during
- * `next build`). Development falls back to test keys / in-memory limiter / console email instead.
+ * `next build`). Development falls back to Turnstile test keys / console email instead.
  */
 export function assertProductionEnv(): void {
   const missing = missingProductionVars(process.env);
@@ -44,10 +44,10 @@ export const PRODUCTION_REQUIRED = [
   "MONGODB_URI",
   "AUTH_SECRET",
   "RESEND_API_KEY",
+  "EMAIL_FROM",
+  "ADMIN_EMAILS",
   "NEXT_PUBLIC_TURNSTILE_SITE_KEY",
   "TURNSTILE_SECRET_KEY",
-  "UPSTASH_REDIS_REST_URL",
-  "UPSTASH_REDIS_REST_TOKEN",
   "R2_ACCOUNT_ID",
   "R2_ACCESS_KEY_ID",
   "R2_SECRET_ACCESS_KEY",

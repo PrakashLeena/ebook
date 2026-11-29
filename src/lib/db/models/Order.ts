@@ -32,6 +32,19 @@ const PayhereSchema = new Schema(
   { _id: false, strict: "throw" },
 );
 
+/** Guest buyer (no accounts). Sent to PayHere and used for the emailed link + watermark. */
+const BuyerSchema = new Schema(
+  {
+    firstName: { type: String, required: true, trim: true, maxlength: 50 },
+    lastName: { type: String, required: true, trim: true, maxlength: 50 },
+    email: { type: String, required: true, trim: true, lowercase: true, maxlength: 200 },
+    phone: { type: String, required: true, trim: true, maxlength: 20 },
+  },
+  { _id: false, strict: "throw" },
+);
+
+const SHA256_HEX = [/^[a-f0-9]{64}$/, "must be a sha256 hex digest"] as [RegExp, string];
+
 const NotifyLogSchema = new Schema(
   {
     at: { type: Date, required: true, default: () => new Date() },
@@ -45,7 +58,14 @@ const NotifyLogSchema = new Schema(
 const OrderSchema = new Schema(
   {
     orderId: { type: String, required: true, match: [ORDER_ID_RE, "invalid orderId"] },
-    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    buyer: { type: BuyerSchema, required: true },
+    // sha256 of the 32-byte checkout nonce kept in the buyer's HttpOnly cookie (return page binding).
+    checkoutNonceHash: { type: String, required: true, match: SHA256_HEX },
+    // sha256 of the 32-byte download token (set on PAID, rotated by resend-link). The token itself is never stored.
+    downloadTokenHash: { type: String, match: SHA256_HEX },
+    downloadTokenIssuedAt: { type: Date },
+    // AES-GCM sealed copy of the current token for the ONE return-page reveal; $unset when shown.
+    returnLinkSealed: { type: String, maxlength: 200 },
     items: {
       type: [OrderItemSchema],
       // v1: exactly one item (buy-now)
@@ -71,7 +91,7 @@ OrderSchema.pre("validate", function () {
 });
 
 OrderSchema.index({ orderId: 1 }, { unique: true });
-OrderSchema.index({ userId: 1, createdAt: -1 });
+OrderSchema.index({ "buyer.email": 1, createdAt: -1 }); // admin search
 OrderSchema.index({ status: 1, createdAt: -1 });
 OrderSchema.index({ status: 1, expiresAt: 1 }); // expiry cron
 

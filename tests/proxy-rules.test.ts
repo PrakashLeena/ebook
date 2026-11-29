@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { decide, isReservedPath, loginRedirectPath } from "@/lib/security/proxy-rules";
+import { adminLoginPath, safeAdminNext } from "@/lib/auth/redirect";
+import { decide, isReservedPath } from "@/lib/security/proxy-rules";
 
 describe("isReservedPath — never rewritten to the 404 page", () => {
   const reserved = [
@@ -48,7 +49,7 @@ describe("decide", () => {
   });
 
   it("passes through home and language pages", () => {
-    for (const path of ["/", "/ta", "/en/al/bio-maths/physics", "/si/grade/7/maths", "/en/login", "/ta/contact"]) {
+    for (const path of ["/", "/ta", "/en/al/bio-maths/physics", "/si/grade/7/maths", "/ta/contact"]) {
       expect(decide(path).kind).toBe("next");
     }
   });
@@ -60,12 +61,37 @@ describe("decide", () => {
     expect(decide("/api/download/123").kind).toBe("next");
   });
 
-  it("gates account and checkout pages per language", () => {
-    expect(decide("/si/account")).toEqual({ kind: "user-page", lang: "si" });
-    expect(decide("/ta/checkout/abc")).toEqual({ kind: "user-page", lang: "ta" });
+  it("never gates public pages — buyers don't log in (checkout, return, download, resend-link)", () => {
+    for (const path of [
+      "/ta/checkout/64b7f0c2a1b2c3d4e5f60718",
+      "/si/payment/return",
+      "/en/download/EB-abcdefgh12345678",
+      "/ta/resend-link",
+      "/api/checkout",
+      "/api/orders/EB-abcdefgh12345678/download",
+      "/api/resend-link",
+    ]) {
+      expect(decide(path).kind).toBe("next");
+    }
   });
 
-  it("builds an encoded login redirect", () => {
-    expect(loginRedirectPath("ta", "/ta/checkout/abc?x=1")).toBe("/ta/login?next=%2Fta%2Fcheckout%2Fabc%3Fx%3D1");
+  it("the old public login/account URLs are ordinary (404) language pages now", () => {
+    expect(decide("/en/login").kind).toBe("next");
+    expect(decide("/si/account").kind).toBe("next");
+  });
+
+  it("lets /admin/login through without a cookie (no redirect loop)", () => {
+    expect(decide("/admin/login")).toEqual({ kind: "admin-login" });
+    expect(decide("/admin/login/")).toEqual({ kind: "admin-login" });
+    expect(decide("/admin/orders").kind).toBe("admin-page");
+  });
+
+  it("builds an encoded /admin/login redirect that only ever returns to /admin", () => {
+    expect(adminLoginPath("/admin/orders?id=EB-1")).toBe("/admin/login?next=%2Fadmin%2Forders%3Fid%3DEB-1");
+    expect(adminLoginPath("/admin", true)).toBe("/admin/login?next=%2Fadmin&reauth=1");
+    expect(safeAdminNext("/ta/checkout/abc")).toBe("/admin");
+    expect(safeAdminNext("/administrator")).toBe("/admin");
+    expect(safeAdminNext("/admin/login?next=/admin")).toBe("/admin");
+    expect(safeAdminNext("//evil.com/admin")).toBe("/admin");
   });
 });

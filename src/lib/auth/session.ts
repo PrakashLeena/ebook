@@ -4,10 +4,11 @@ import { headers } from "next/headers";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 
-import type { Lang } from "@/lib/i18n/locales";
+import { serverEnv } from "@/lib/env";
 
+import { isAdminEmail } from "./admin-gate";
 import { getAuth, type Auth } from "./auth";
-import { safeNextPath } from "./redirect";
+import { adminLoginPath } from "./redirect";
 
 export type AppSession = NonNullable<Awaited<ReturnType<Auth["api"]["getSession"]>>>;
 export type AppUser = AppSession["user"] & { role?: string | null; banned?: boolean | null };
@@ -39,10 +40,10 @@ export function assertUser(session: AppSession | null): AppUser {
   return user;
 }
 
-/** ADMIN role, not banned, and logged in within the last 12 h. */
-export function assertAdmin(session: AppSession | null, now: number = Date.now()): AppUser {
+/** ADMIN role, email still in ADMIN_EMAILS, not banned, and logged in within the last 12 h. */
+export function assertAdmin(session: AppSession | null, adminEmails: readonly string[], now: number = Date.now()): AppUser {
   const user = assertUser(session);
-  if (user.role !== "ADMIN") throw new AuthError(403, "forbidden");
+  if (user.role !== "ADMIN" || !isAdminEmail(user.email, adminEmails)) throw new AuthError(403, "forbidden");
   const loggedInAt = new Date(session!.session.createdAt).getTime();
   if (!Number.isFinite(loggedInAt) || now - loggedInAt > ADMIN_FRESH_MS) throw new AuthError(401, "stale");
   return user;
@@ -50,14 +51,12 @@ export function assertAdmin(session: AppSession | null, now: number = Date.now()
 
 // ── For route handlers / Server Actions: throw AuthError ─────────────────────────────────────
 
-/** Throws AuthError(401) if not logged in, 403 if banned. */
-export async function requireUser(): Promise<AppUser> {
-  return assertUser(await getSession());
-}
-
-/** Throws AuthError(401/403) unless role === "ADMIN" && !banned && fresh. Call as the FIRST line. */
+/**
+ * Throws AuthError(401/403) unless role === "ADMIN" && email ∈ ADMIN_EMAILS && !banned && fresh.
+ * Call as the FIRST line of every admin page / route / action (the proxy only sees a cookie).
+ */
 export async function requireAdmin(): Promise<AppUser> {
-  return assertAdmin(await getSession());
+  return assertAdmin(await getSession(), serverEnv().ADMIN_EMAILS);
 }
 
 /** Convert AuthError into a JSON response (route handlers); rethrow anything else. */
@@ -71,29 +70,14 @@ export function authErrorResponse(err: unknown): Response {
   throw err;
 }
 
-// ── For pages / layouts: redirect to login or render 403 ─────────────────────────────────────
-
-const loginUrl = (lang: Lang, next: string, reauth = false) =>
-  `/${lang}/login?next=${encodeURIComponent(safeNextPath(next, `/${lang}`))}${reauth ? "&reauth=1" : ""}`;
-
-export async function requireUserPage(lang: Lang, next: string): Promise<AppUser> {
-  try {
-    return await requireUser();
-  } catch (err) {
-    if (err instanceof AuthError) {
-      if (err.status === 401) redirect(loginUrl(lang, next));
-      forbidden();
-    }
-    throw err;
-  }
-}
+// ── For admin pages / layouts: redirect to /admin/login or render 403 ───────────────────────
 
 export async function requireAdminPage(next = "/admin"): Promise<AppUser> {
   try {
     return await requireAdmin();
   } catch (err) {
     if (err instanceof AuthError) {
-      if (err.status === 401) redirect(loginUrl("en", next, err.reason === "stale"));
+      if (err.status === 401) redirect(adminLoginPath(next, err.reason === "stale"));
       forbidden();
     }
     throw err;

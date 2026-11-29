@@ -1,7 +1,5 @@
 import "server-only";
 
-import { createHash } from "node:crypto";
-
 import { APIError, betterAuth } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { createAuthMiddleware } from "better-auth/api";
@@ -20,23 +18,17 @@ import { rateLimit } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { TURNSTILE_HEADER } from "@/lib/security/turnstile-keys";
 
+import { decideOtpSend, emailKey, GENERIC_OTP_RESPONSE, isAdminEmail } from "./admin-gate";
+
 const DAY = 60 * 60 * 24;
 export const OTP_LENGTH = 6;
 export const OTP_EXPIRES_SECONDS = 10 * 60; // 10 min (docs/06-security.md §1)
 export const OTP_MAX_ATTEMPTS = 5;
 
-const emailKey = (email: unknown) =>
-  createHash("sha256")
-    .update(String(email ?? "").trim().toLowerCase())
-    .digest("hex")
-    .slice(0, 32);
-
 function otpEmailText(otp: string): string {
   const minutes = OTP_EXPIRES_SECONDS / 60;
   return [
-    `Your e-book login code: ${otp}`,
-    `உங்கள் e-book உள்நுழைவுக் குறியீடு: ${otp}`,
-    `ඔබගේ e-book පිවිසුම් කේතය: ${otp}`,
+    `Your e-book admin login code: ${otp}`,
     "",
     `This code expires in ${minutes} minutes. If you did not ask for it, ignore this email.`,
   ].join("\n");
@@ -63,7 +55,7 @@ function createAuth() {
     trustedOrigins: configuredOrigins({ NEXT_PUBLIC_SITE_URL: publicEnv.NEXT_PUBLIC_SITE_URL, AUTH_URL: env.AUTH_URL }, !isProduction()),
     database: mongodbAdapter(db, { client }),
 
-    // No passwords: Google + email OTP only.
+    // Admins only (ADMIN_EMAILS). No passwords: Google + email OTP. Public users never log in.
     emailAndPassword: { enabled: false },
     socialProviders: google,
 
@@ -94,15 +86,24 @@ function createAuth() {
         const ip = clientIp(headers);
 
         if (ctx.path === "/email-otp/send-verification-otp") {
-          // Turnstile before any OTP email is sent, then 3 sends / 15 min per email + IP.
-          const human = await verifyTurnstile({ token: headers.get(TURNSTILE_HEADER), action: "login", ip });
-          if (!human.ok) throw new APIError("FORBIDDEN", { message: "TURNSTILE_FAILED", code: "TURNSTILE_FAILED" });
-          const limited = await rateLimit("otpSend", `${emailKey(ctx.body?.email)}:${hashIp(ip)}`);
-          if (!limited.ok) {
+          // Turnstile → rate limits → ADMIN_EMAILS allow-list, BEFORE any OTP is created or sent.
+          const decision = await decideOtpSend(
+            { email: ctx.body?.email, ipHash: hashIp(ip), turnstileToken: headers.get(TURNSTILE_HEADER) },
+            {
+              verifyTurnstile: (token) => verifyTurnstile({ token, action: "login", ip }),
+              rateLimit,
+              adminEmails: serverEnv().ADMIN_EMAILS,
+            },
+          );
+          if (decision.kind === "skip") return ctx.json(GENERIC_OTP_RESPONSE); // same body as a real send
+          if (decision.kind === "reject" && decision.status === 403) {
+            throw new APIError("FORBIDDEN", { message: decision.code, code: decision.code });
+          }
+          if (decision.kind === "reject" && decision.status === 429) {
             throw new APIError(
               "TOO_MANY_REQUESTS",
-              { message: "RATE_LIMITED", code: "RATE_LIMITED" },
-              { "Retry-After": String(limited.retryAfter) },
+              { message: decision.code, code: decision.code },
+              { "Retry-After": String(decision.retryAfter) },
             );
           }
         }
@@ -121,12 +122,21 @@ function createAuth() {
     },
 
     databaseHooks: {
+      user: {
+        create: {
+          // Only ADMIN_EMAILS can get an account (blocks Google sign-up for anyone else); they start as ADMIN.
+          before: async (user) => {
+            if (!isAdminEmail(user.email, serverEnv().ADMIN_EMAILS)) return false;
+            return { data: { ...user, role: "ADMIN" } };
+          },
+        },
+      },
       session: {
         create: {
-          // Banned users cannot start a session.
+          // Banned users, and anyone no longer in ADMIN_EMAILS, cannot start a session.
           before: async (session, ctx) => {
-            const user = await ctx?.context.internalAdapter.findUserById(session.userId);
-            if (user && (user as { banned?: boolean }).banned) return false;
+            const user = (await ctx?.context.internalAdapter.findUserById(session.userId)) as { email?: string; banned?: boolean } | null;
+            if (!user || user.banned || !isAdminEmail(user.email, serverEnv().ADMIN_EMAILS)) return false;
           },
           // Audit admin logins (docs/06-security.md §10).
           after: async (session, ctx) => {
@@ -152,9 +162,10 @@ function createAuth() {
         expiresIn: OTP_EXPIRES_SECONDS,
         allowedAttempts: OTP_MAX_ATTEMPTS,
         storeOTP: "hashed",
-        disableSignUp: false, // first OTP login creates the account
+        disableSignUp: false, // first OTP login of an ADMIN_EMAILS address creates the account
         async sendVerificationOTP({ email, otp, type }) {
-          if (type !== "sign-in") return;
+          // The before-hook already answered non-admins; this is defence in depth.
+          if (type !== "sign-in" || !isAdminEmail(email, serverEnv().ADMIN_EMAILS)) return;
           // Dev without RESEND_API_KEY: sendEmail prints this to the server console only.
           await sendEmail({ to: email, subject: `e-book code: ${otp}`, text: otpEmailText(otp) });
         },

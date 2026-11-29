@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * Zod rejected) — proving requireAdmin runs before validation and before any DB/R2 work.
  */
 
+process.env.ADMIN_EMAILS = "x@example.com";
 const getSessionMock = vi.fn();
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/lib/auth/auth", () => ({ getAuth: () => ({ api: { getSession: getSessionMock } }) }));
@@ -30,8 +31,15 @@ vi.mock("@/lib/admin/catalog", () => ({
 vi.mock("@/lib/admin/users", () => ({ applyUserAction: vi.fn(forbidden) }));
 vi.mock("@/lib/payments/orders", () => ({
   refundOrder: vi.fn(forbidden),
-  grantEntitlement: vi.fn(forbidden),
-  revokeEntitlement: vi.fn(forbidden),
+  revokeOrderAccess: vi.fn(forbidden),
+  grantOrderAccess: vi.fn(forbidden),
+  adminResendLink: vi.fn(forbidden),
+}));
+vi.mock("@/lib/payments/receipt", () => ({ sendDownloadLinkEmail: vi.fn(forbidden) }));
+// The limiter lives in MongoDB; these tests have no DB, and never reach it before auth anyway.
+vi.mock("@/lib/security/ratelimit", async (orig) => ({
+  ...(await orig<typeof import("@/lib/security/ratelimit")>()),
+  rateLimit: vi.fn(async () => ({ ok: true })),
 }));
 vi.mock("@/lib/r2/presign", () => ({ presignPut: vi.fn(forbidden), presignGet: vi.fn(forbidden) }));
 
@@ -67,13 +75,12 @@ const cases: Case[] = [
   { name: "dictionary/[id]", method: "PATCH", load: () => import("@/app/api/admin/dictionary/[id]/route"), params: { id: ID }, url: `/api/admin/dictionary/${ID}` },
   { name: "users/[id]", method: "PATCH", load: () => import("@/app/api/admin/users/[id]/route"), params: { id: ID }, url: `/api/admin/users/${ID}` },
   {
-    name: "orders/[orderId] (refund)",
+    name: "orders/[orderId] (refund / revoke / grant / resend-link)",
     method: "POST",
     load: () => import("@/app/api/admin/orders/[orderId]/route"),
     params: { orderId: "EB-abcdefgh12345678" },
     url: "/api/admin/orders/EB-abcdefgh12345678",
   },
-  { name: "entitlements (grant/revoke)", method: "POST", load: () => import("@/app/api/admin/entitlements/route"), params: {}, url: "/api/admin/entitlements" },
 ];
 
 function session(user: { role?: string; banned?: boolean }, loggedInMsAgo = HOUR) {
