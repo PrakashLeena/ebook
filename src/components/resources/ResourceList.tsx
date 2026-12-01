@@ -1,9 +1,13 @@
+import type { Lang } from "@/lib/i18n/locales";
 import type { RowView } from "@/lib/i18n/rowLabel";
 
-import { ResourceRow, type RowStrings } from "./ResourceRow";
+import { PaperCard } from "./PaperCard";
+import type { RowStrings } from "./ResourceRow";
+
+const PAPER_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 lg:gap-4";
 
 /** Rows grouped by year (desc) with sticky year headers. Rows arrive pre-sorted. */
-export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: string; strings: RowStrings }) {
+export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: Lang; strings: RowStrings }) {
   const groups: { year?: number; rows: RowView[] }[] = [];
   for (const row of rows) {
     const last = groups.at(-1);
@@ -22,9 +26,9 @@ export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: s
           ) : (
             <div className="h-3" />
           )}
-          <ul className="flex flex-col gap-2">
+          <ul className={PAPER_GRID}>
             {g.rows.map((row) => (
-              <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
+              <PaperCard key={row.id} row={row} lang={lang} strings={strings} />
             ))}
           </ul>
         </section>
@@ -34,11 +38,11 @@ export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: s
 }
 
 /** Flat list (grade pages, already filtered). */
-export function FlatResourceList({ rows, lang, strings }: { rows: RowView[]; lang: string; strings: RowStrings }) {
+export function FlatResourceList({ rows, lang, strings }: { rows: RowView[]; lang: Lang; strings: RowStrings }) {
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className={PAPER_GRID}>
       {rows.map((row) => (
-        <ResourceRow key={row.id} row={row} lang={lang} strings={strings} />
+        <PaperCard key={row.id} row={row} lang={lang} strings={strings} />
       ))}
     </ul>
   );

@@ -118,7 +118,7 @@ export function SubjectPapers({
   basePath,
   seo,
 }: SubjectPapersProps) {
-  const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog) };
+  const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };
   const inTab = resources.filter((r) => r.categoryId === active.id);
   const strings = rowStrings(lang);
 

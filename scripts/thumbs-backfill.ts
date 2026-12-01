@@ -1,7 +1,7 @@
 /**
- * Page-1 thumbnails for resources that have none (docs/09 §B4). Idempotent.
+ * Page-1 thumbnails for resources that have none (books and non-past-paper resources). Idempotent.
  *
- *   npm run thumbs:backfill                       # every published PDF without thumbKey
+ *   npm run thumbs:backfill                       # published PDFs without thumbKey (excludes free past papers)
  *   npm run thumbs:backfill -- --limit 50         # at most 50 this run
  *   npm run thumbs:backfill -- --all              # also drafts
  *   npm run thumbs:backfill -- --dry-run          # list what would be rendered
@@ -72,22 +72,24 @@ async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const limit = Number(arg("--limit") ?? Infinity);
   const { connectDb, disconnectDb } = await import("@/lib/db/connect");
-  const { AuditLog, Resource } = await import("@/lib/db/models");
+  const { AuditLog, Category, Resource } = await import("@/lib/db/models");
   const { getObjectBytes, putObject, IMMUTABLE_CACHE } = await import("@/lib/r2/objects");
   const { thumbKey } = await import("@/lib/r2/keys");
   const { trusted } = await import("@/lib/db/trusted");
 
   const conn = await connectDb();
   console.log(`Connected to database "${conn.connection.name}"${dryRun ? " (dry run)" : ""}`);
+  const pastPapers = await Category.findOne({ slug: "past-papers" }, { _id: 1 }).lean();
   let done = 0;
   let failed = 0;
   try {
     const filter = {
       thumbKey: trusted({ $exists: false }),
       mime: "application/pdf" as const,
+      ...(pastPapers ? { $nor: [trusted({ isPaid: false, categoryId: pastPapers._id })] } : {}),
       ...(process.argv.includes("--all") ? {} : { status: "published" as const }),
     };
-    const docs = await Resource.find(filter, { bucket: 1, r2Key: 1, slug: 1 }).sort({ publishedAt: -1 }).lean();
+    const docs = await Resource.find(filter, { bucket: 1, r2Key: 1, slug: 1, isPaid: 1, categoryId: 1 }).sort({ publishedAt: -1 }).lean();
     console.log(`${docs.length} resource(s) without a thumbnail`);
     for (const d of docs.slice(0, Number.isFinite(limit) ? limit : undefined)) {
       if (dryRun) {

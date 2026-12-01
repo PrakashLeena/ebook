@@ -3,6 +3,13 @@
 Supersedes the conflicting parts of `03-ui-design.md` (§1 visuals, §3 card sizing) and **extends** `08-seo.md`.
 All existing flows, APIs, security and backend logic stay as they are.
 
+> **Phase 10A override:** `docs/10-ui-library-accounts-mobile.md` §0 and Phase 10A supersede this document's
+> visual/branding rules where they conflict: global library-photo background and readability overlays, medium-card
+> polish, A/L and O/L past-paper shortcuts/hubs, responsive subject/paper grids, CSS `PaperCover` cards and paper
+> hero/OG images, and the branded ANNEK footer. The stream-selection layout and zero-scroll requirements remain.
+> For paper previews, stop generating thumbnails for free past papers; books keep their real cover/thumbnail assets.
+> Phase 10C, not this UI phase, defines the later student-account and protected-reader behavior.
+
 ---
 
 ## Part A — Modern, interactive UI (Phase 8A)
@@ -98,7 +105,7 @@ Breadcrumbs: Home › A/L › Bio/Maths › Physics › Past Papers          (1 
 **[⬇ Download PDF — Free · 1.2 MB · 6 pages]**     or     **[Buy — Rs. 350]**  (+ "Watermarked PDF, 5 downloads")
 [📦 Download all parts of 2023 (ZIP)]     ← only if siblings exist; uses existing /api/package
 ────────────────────────────────────────
-Preview: first-page thumbnail (tap → larger)   (paid: cover/first page with "Preview" ribbon)
+Preview: Phase 10A text-based `PaperCover` (paid books retain their cover/thumbnail)
 Other parts of this paper: Part I · Part II · Marking Scheme          (siblings)
 Same paper in other mediums: தமிழ் · සිංහල                            (= hreflang alternates)
 More Physics past papers: 2024 · 2022 · 2021 · 2020 …                (±4 years, same subject/category/medium)
@@ -112,7 +119,9 @@ About this paper: 2–3 generated sentences with real facts (exam, year, medium,
 - New fields on Resource: `thumbKey?: string`, `thumbWidth?`, `thumbHeight?`.
 - **At admin upload:** the admin browser renders page 1 with `pdfjs-dist` (dynamically imported only in admin) → 600px-wide WebP (~30–60 KB) → presigned PUT to the public bucket `thumbs/{resourceId}-{sha8}.webp`. No server CPU.
 - **Backfill** existing resources: `npm run thumbs:backfill` (Node, `pdfjs-dist` + `@napi-rs/canvas`), idempotent.
-- Fallback when no thumb: a static per-level image.
+- Phase 10A override: do not generate or display page-one thumbnails for free past papers; render their `PaperCover`
+  from subject, year, paper type and medium instead. Books retain their real cover/thumbnail images. Existing thumbnail
+  generation and backfill therefore apply only to resources that still use image previews.
 
 ### B5. `generateMetadata()` for resource pages
 | Field | Rule |
@@ -121,7 +130,7 @@ About this paper: 2–3 generated sentences with real facts (exam, year, medium,
 | description | ≤ 155 chars, unique: `Free download: {title}. {pages} pages · {size}. Also available: Part I, Part II.` (paid: price + "watermarked PDF") |
 | canonical | own URL (after redirects) |
 | hreflang | **only** the equivalent resources that actually exist in other mediums (same level, subject, category, year, term, source, part) + `x-default` → English version if it exists, else self. Never point hreflang at a page that doesn't exist |
-| openGraph / twitter | title, description, url, locale (`ta_LK`/`en_LK`/`si_LK`), image = thumbnail (fallback level image), `summary_large_image` |
+| openGraph / twitter | title, description, url, locale (`ta_LK`/`en_LK`/`si_LK`), image = Phase 10A dynamic `PaperCover` for papers; book cover for books, `summary_large_image` |
 | robots | index,follow for published; noindex for anything else |
 
 ### B6. JSON-LD on resource pages

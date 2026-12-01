@@ -18,13 +18,15 @@ type ZeroScrollShellProps = {
   hero?: ReactNode;
   /** Slim row under the cards, centred with them (e.g. the store link on /[lang]). */
   below?: ReactNode;
+  /** Landing surfaces use the stronger background photo treatment. */
+  landing?: boolean;
   children: ReactNode;
 };
 
 /** Header + optional crumbs/hero + centred card group + footer, exactly 100dvh. Pure Server Component. */
-export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, hero, below, children }: ZeroScrollShellProps) {
+export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, hero, below, landing = false, children }: ZeroScrollShellProps) {
   return (
-    <div className="zs-shell">
+    <div className={`zs-shell${landing ? " landing-surface" : ""}`}>
       <Header lang={lang} backHref={backHref} langPaths={langPaths} brand={!hero} />
       {crumbs ? <Breadcrumbs lang={lang} items={crumbs} /> : null}
       {crumbs ? <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} /> : null}

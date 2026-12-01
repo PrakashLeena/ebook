@@ -5,7 +5,7 @@ import type { ResourceItem } from "@/lib/db/queries/resources";
 import { formatBytes, formatPrice } from "@/lib/format";
 import { resourceUrl } from "@/lib/urls";
 
-import { PART, TERM } from "./dictionary";
+import { MEDIUM_LABEL, PART, TERM } from "./dictionary";
 import type { Lang, Term } from "./locales";
 import { pageCount } from "./ui";
 
@@ -29,12 +29,14 @@ export type RowView = {
   categorySlug: string;
   coverKey?: string;
   pages?: number;
+  cover: { subject: string; year?: number; type: string; medium: string; variant: "paper" | "answer" };
 };
 
 type Ctx = {
   lang: Lang;
   sources: Map<string, CatalogSource>;
   categories: Map<string, CatalogCategory>;
+  subjectName?: string;
 };
 
 const DASH = " – ";
@@ -51,6 +53,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
   const sourceName = source && source.type !== "doe" ? source.names[lang] : undefined;
   const partName = PART[r.part][lang];
   const custom = r.customTitle?.[lang]?.trim();
+  const coverType = r.part === "full" ? (category?.singular[lang] ?? partName) : partName;
 
   let label: string;
   if (custom) {
@@ -83,5 +86,18 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     categorySlug: category?.slug ?? "",
     coverKey: r.coverKey,
     pages: r.pages,
+    cover: {
+      subject: ctx.subjectName ?? r.title[lang],
+      year: r.year,
+      type: coverType,
+      medium: MEDIUM_LABEL[lang][lang].toUpperCase(),
+      variant:
+        r.part === "marking-scheme" ||
+        r.part === "answers" ||
+        category?.slug.includes("marking-scheme") === true ||
+        category?.slug.includes("answers") === true
+          ? "answer"
+          : "paper",
+    },
   };
 }

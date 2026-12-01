@@ -110,6 +110,46 @@ export type ResourceStatRow = {
   bytes: number;
 };
 
+export type PastPaperHubSubject = {
+  subjectId: string;
+  years: { year: number; slug: string }[];
+};
+
+async function loadPastPaperHubSubjects(level: Level, medium: Lang, categoryId: string): Promise<PastPaperHubSubject[]> {
+  if (!Types.ObjectId.isValid(categoryId)) return [];
+  await connectDb();
+  const rows = await Resource.aggregate<{
+    _id: Types.ObjectId;
+    years: { year: number; slug: string }[];
+  }>([
+    {
+      $match: {
+        level,
+        medium,
+        categoryId: new Types.ObjectId(categoryId),
+        status: "published",
+        isPaid: false,
+        year: { $exists: true, $ne: null },
+      },
+    },
+    { $sort: { subjectId: 1, year: -1, part: 1, slug: 1 } },
+    { $group: { _id: { subjectId: "$subjectId", year: "$year" }, slug: { $first: "$slug" } } },
+    { $sort: { "_id.subjectId": 1, "_id.year": -1 } },
+    { $group: { _id: "$_id.subjectId", years: { $push: { year: "$_id.year", slug: "$slug" } } } },
+    { $project: { years: { $slice: ["$years", 3] } } },
+  ]);
+  return rows.map((row) => ({ subjectId: String(row._id), years: row.years }));
+}
+
+/** Latest three free paper years per subject, for the SEO hub pages. */
+export const getPastPaperHubSubjects = cache(
+  (level: Level, medium: Lang, categoryId: string): Promise<PastPaperHubSubject[]> =>
+    unstable_cache(() => loadPastPaperHubSubjects(level, medium, categoryId), ["past-paper-hub-v1", level, medium, categoryId], {
+      tags: [RESOURCE_STATS_TAG],
+      revalidate: PUBLIC_REVALIDATE,
+    })(),
+);
+
 async function loadResourceStats(level: Level, medium: Lang): Promise<ResourceStatRow[]> {
   await connectDb();
   const rows = await Resource.aggregate<{
@@ -156,6 +196,21 @@ export function countsBySubject(rows: ResourceStatRow[], grade?: number): Map<st
   for (const r of rows) {
     if (grade != null && r.grade !== grade) continue;
     out.set(r.subjectId, (out.get(r.subjectId) ?? 0) + r.files);
+  }
+  return out;
+}
+
+/** Subject → earliest/latest published year, for compact subject-card facts. */
+export function yearRangeBySubject(rows: ResourceStatRow[], grade?: number): Map<string, { first: number; last: number }> {
+  const out = new Map<string, { first: number; last: number }>();
+  for (const row of rows) {
+    if (row.year == null || (grade != null && row.grade !== grade)) continue;
+    const range = out.get(row.subjectId);
+    if (!range) out.set(row.subjectId, { first: row.year, last: row.year });
+    else {
+      range.first = Math.min(range.first, row.year);
+      range.last = Math.max(range.last, row.year);
+    }
   }
   return out;
 }

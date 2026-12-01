@@ -7,7 +7,7 @@ import { PackageBuilder } from "@/components/package/PackageBuilder";
 import { packageProps } from "@/components/package/packageData";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
-import { countsBySubject, getCatalog, getResourceStats, olSubjects, presetsFor } from "@/lib/db/queries";
+import { countsBySubject, getCatalog, getResourceStats, olSubjects, presetsFor, yearRangeBySubject } from "@/lib/db/queries";
 import { LEVEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
 import { SUBJECT_GROUPS } from "@/lib/i18n/locales";
 import { packageStrings } from "@/lib/i18n/strings";
@@ -42,6 +42,7 @@ export default async function OlPage({ params }: PageProps<"/[lang]/ol">) {
   const [catalog, stats] = await Promise.all([getCatalog(), getResourceStats("ol", lang)]);
   const subjects = olSubjects(catalog, lang);
   const counts = countsBySubject(stats);
+  const years = yearRangeBySubject(stats);
   const pkg = packageProps(catalog, stats, subjects, presetsFor(catalog, "ol"), lang);
 
   // Ungrouped subjects (added in admin without a group) are listed with the basket subjects.
@@ -53,6 +54,7 @@ export default async function OlPage({ params }: PageProps<"/[lang]/ol">) {
   return (
     <PageShell
       lang={lang}
+      wide
       langPaths={samePathAllLangs("/ol")}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },
@@ -72,7 +74,14 @@ export default async function OlPage({ params }: PageProps<"/[lang]/ol">) {
                 href={`/${lang}/ol/${s.slug}`}
                 slug={s.slug}
                 name={s.names[lang]}
-                count={tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })}
+                count={
+                  years.has(s.id)
+                    ? tf(lang, "papersCountYears", {
+                        n: counts.get(s.id) ?? 0,
+                        years: `${years.get(s.id)!.first}–${years.get(s.id)!.last}`,
+                      })
+                    : tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })
+                }
               />
             ))}
           </SubjectList>

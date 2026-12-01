@@ -171,11 +171,14 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
     res.data.created.forEach((c) => patch(ready[c.index].key, { state: "created", message: c.id }));
     res.data.failed.forEach((f) => patch(ready[f.index].key, { state: "error", message: f.error, upload: undefined }));
 
-    // Page-1 previews, rendered in this browser one at a time (docs/09 §B4). Failures only warn.
+    // Keep page-1 previews for books and other resources; free past papers use PaperCover.
     let thumbFailures = 0;
-    for (const [i, c] of res.data.created.entries()) {
-      setMessage(`Making page-1 previews… ${i + 1}/${res.data.created.length}`);
-      if (await uploadThumbnail(c.id, ready[c.index].file)) thumbFailures++;
+    const needsPagePreview = isPaid || category?.slug !== "past-papers";
+    if (needsPagePreview) {
+      for (const [i, c] of res.data.created.entries()) {
+        setMessage(`Making page-1 previews… ${i + 1}/${res.data.created.length}`);
+        if (await uploadThumbnail(c.id, ready[c.index].file)) thumbFailures++;
+      }
     }
     setBusy(false);
     setMessage(

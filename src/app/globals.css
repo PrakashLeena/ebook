@@ -67,6 +67,7 @@
 
 @layer base {
   html {
+    background: var(--color-paper);
     -webkit-text-size-adjust: 100%;
     /* Defaults for scripts this page does not load; the next/font class on <html> overrides them. */
     --font-noto-sans: system-ui;
@@ -75,11 +76,12 @@
   }
 
   body {
-    background-color: var(--color-paper);
+    background-color: transparent;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 16px;
     line-height: 1.5; /* Tamil/Sinhala glyphs are tall — never below 1.5 */
+    isolation: isolate;
   }
 
   :focus-visible {
@@ -88,18 +90,37 @@
   }
 }
 
-/* Signature: faint red vertical margin line on the page background (desktop only). */
-@media (min-width: 64rem) {
-  body {
-    background-image: linear-gradient(
-      to right,
-      transparent 0,
-      transparent 72px,
-      color-mix(in srgb, var(--color-margin) 35%, transparent) 72px,
-      color-mix(in srgb, var(--color-margin) 35%, transparent) 73px,
-      transparent 73px
-    );
-    background-attachment: fixed;
+.site-background {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--color-paper);
+}
+.site-background picture,
+.site-background img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.site-background img {
+  object-fit: cover;
+  object-position: center;
+}
+.site-background__overlay {
+  position: absolute;
+  inset: 0;
+  background: rgb(250 247 240 / 0.9);
+}
+body:has(.landing-surface) .site-background__overlay {
+  background: rgb(250 247 240 / 0.72);
+}
+@media (prefers-reduced-data: reduce) {
+  .site-background picture {
+    display: none;
   }
 }
 
@@ -148,6 +169,138 @@
     transition-duration: 320ms, 320ms, 180ms, 180ms, 180ms;
     transition-timing-function: ease-out;
     transition-delay: var(--enter-delay, 0s), var(--enter-delay, 0s), 0s, 0s, 0s;
+  }
+  .medium-card,
+  .landing-card {
+    background: rgb(255 255 255 / 0.85);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .medium-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .medium-card::before,
+  .medium-card::after {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    opacity: 0;
+    pointer-events: none;
+    content: "";
+  }
+  .medium-card::before {
+    padding: 1px;
+    background: linear-gradient(135deg, #1b2a4a, #b7791f);
+    -webkit-mask:
+      linear-gradient(#fff 0 0) content-box,
+      linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    transition: opacity 180ms ease-out;
+  }
+  .medium-card::after {
+    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+  }
+  .medium-card > * {
+    position: relative;
+    z-index: 1;
+  }
+  @media (hover: hover) {
+    .medium-card.card-lift:hover {
+      transform: translateY(-4px);
+    }
+    .medium-card:hover::before {
+      opacity: 1;
+    }
+    .medium-card:hover::after {
+      opacity: 1;
+      animation: medium-sheen 600ms ease-out 1;
+    }
+  }
+  @keyframes medium-sheen {
+    to {
+      transform: translateX(120%);
+    }
+  }
+  .landing-surface .card {
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+  }
+  .subject-card {
+    border-top: 4px solid var(--color-ink);
+  }
+  .paper-cover {
+    position: relative;
+    display: flex;
+    aspect-ratio: 3 / 4;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.4rem;
+    overflow: hidden;
+    border: 1px solid rgb(27 42 74 / 0.12);
+    border-radius: 0.7rem;
+    background:
+      linear-gradient(135deg, transparent 0 50%, #e4ded0 50% 53%, #fff 53%) top right / 27px 27px no-repeat,
+      repeating-linear-gradient(to bottom, #fff 0 22px, #dce5ef 23px, #fff 24px);
+    padding: 1rem 0.65rem 0.7rem 2.45rem;
+    box-shadow: 0 2px 6px rgb(27 42 74 / 0.12);
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+  }
+  .paper-cover::before {
+    position: absolute;
+    inset: 0 auto 0 1.8rem;
+    width: 1px;
+    background: rgb(200 55 45 / 0.55);
+    content: "";
+  }
+  .paper-cover__subject {
+    color: #1b2a4a;
+    font-size: clamp(1rem, 1.5vw, 1.35rem);
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .paper-cover__year {
+    color: #c8372d;
+    font-size: clamp(1.75rem, 2.2vw, 2rem);
+    font-weight: 800;
+    line-height: 1;
+  }
+  .paper-cover__type {
+    color: #2f6b5e;
+    font-size: 0.85rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .paper-cover--answer .paper-cover__type {
+    color: #70440d;
+  }
+  .paper-cover__medium {
+    color: #4a5875;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .paper-cover-link:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 3px;
+    border-radius: 0.75rem;
+  }
+  @media (hover: hover) {
+    .paper-cover-link:hover .paper-cover {
+      transform: rotate(-1deg);
+      box-shadow: 0 8px 18px rgb(27 42 74 / 0.2);
+    }
+  }
+  .paper-card {
+    padding: 0.45rem;
   }
   .card-press:active {
     transform: scale(0.98);
@@ -206,7 +359,7 @@
 
   /* Hero strip: a faint ruled-paper pattern, zero image bytes. */
   .hero-pattern {
-    background-color: var(--color-card);
+    background-color: rgb(255 255 255 / 0.85);
     background-image:
       linear-gradient(to right, transparent 22px, color-mix(in srgb, var(--color-margin) 30%, transparent) 22px 23px, transparent 23px),
       repeating-linear-gradient(to bottom, transparent 0 15px, color-mix(in srgb, var(--color-ink) 7%, transparent) 15px 16px);
@@ -282,6 +435,11 @@
     overflow: hidden;
     min-height: 0;
     flex: 0 1 auto;
+  }
+  .landing-surface .level-card {
+    background: rgb(255 255 255 / 0.85);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
   }
   .level-card__media {
     position: relative;
@@ -385,6 +543,12 @@
   }
   .skeleton {
     animation: none;
+  }
+  .medium-card::after {
+    animation: none !important;
+  }
+  .paper-cover-link:hover .paper-cover {
+    transform: none !important;
   }
   ::view-transition-group(*),
   ::view-transition-old(*),

@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
-import type { Term } from "@/lib/i18n/locales";
+import type { Lang, Term } from "@/lib/i18n/locales";
 import type { RowView } from "@/lib/i18n/rowLabel";
 
 import { EmptyState } from "./EmptyState";
@@ -38,7 +38,7 @@ export function GradeBrowser({
   chips: Chip[];
   defaultTerm: Term;
   showTerms: boolean;
-  lang: string;
+  lang: Lang;
   strings: GradeBrowserStrings;
 }) {
   const params = useSearchParams();

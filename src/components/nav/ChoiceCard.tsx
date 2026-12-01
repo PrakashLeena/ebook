@@ -42,9 +42,10 @@ export function LevelCard({
   index,
   level,
   icon,
-}: Base & { level: Level; icon: ReactNode }) {
+  landing = false,
+}: Base & { level: Level; icon: ReactNode; landing?: boolean }) {
   return (
-    <Link href={href} className={`${CARD} enter-slide level-card`} style={stagger(index)}>
+    <Link href={href} className={`${CARD} enter-slide level-card${landing ? " landing-card" : ""}`} style={stagger(index)}>
       <span aria-hidden className="level-card__media">
         <LevelPicture level={level} priority={index === 0} />
       </span>
@@ -82,7 +83,7 @@ export function MediumCard({
       href={href}
       lang={lang}
       style={stagger(index)}
-      className={`${CARD} flex min-h-[84px] items-center gap-4 px-4 py-3 sm:min-h-[240px] sm:flex-col sm:justify-center sm:gap-3 sm:p-6 sm:text-center`}
+      className={`${CARD} medium-card flex min-h-[84px] items-center gap-4 px-4 py-3 sm:min-h-[240px] sm:flex-col sm:justify-center sm:gap-3 sm:p-6 sm:text-center`}
     >
       <span
         aria-hidden

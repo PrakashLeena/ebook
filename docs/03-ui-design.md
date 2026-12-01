@@ -4,6 +4,12 @@ Visual reference: **`docs/design/mockup.html`** (open in a browser). Match its l
 
 > **Phase 8A update:** `docs/09-ui-overhaul-and-paper-pages.md` Part A supersedes §1 visuals, §1.2 and §3
 > card sizing. This file is updated to match what is built; where they disagree, 09 wins.
+>
+> **Phase 10A update:** `docs/10-ui-library-accounts-mobile.md` §0 and Phase 10A supersede the visual and
+> content-card rules below where they conflict. The site now uses the optimized Jaffna Public Library background,
+> language-aware A/L and O/L past-paper shortcuts and hubs, responsive subject/paper card grids, CSS `PaperCover`
+> previews for free papers, and a branded dark footer with ANNEK attribution. Books retain their real cover images.
+> The existing zero-scroll layouts and stream-selection layout remain in force.
 
 ## 1. Design direction — "Exam Paper Classic" → "Exam Paper Modern"
 Feels like a clean, trustworthy exam hall paper: warm off-white paper, deep navy ink, one red "margin line" accent.
@@ -180,6 +186,11 @@ Grade 7 · Mathematics
 ### 4.5 Store `/[lang]/books`, `/[lang]/books/[slug]`
 - Filter row: Level chips (A/L · O/L · Grades) + Subject select.
 - Book detail: cover, title, description, pages, medium, price, **Buy with PayHere** button, "What you get" bullets (watermarked PDF, 5 downloads, download link emailed — no account needed), refund note link.
+
+> **Phase 10A card/preview override:** Subject and past-paper lists, including the A/L and O/L past-paper hubs,
+> use the responsive full-width grid in 10A.5. Free past papers use the text-based `PaperCover` described in 10A.6
+> instead of page-one thumbnail images; paid books continue to use their real covers. The future student-account
+> and protected-reader changes are specified in Phase 10C and are not part of this phase.
 
 ### 4.6 Checkout, return, download (no public login)
 - **Public users never log in.** No login, account or "My purchases" pages, no login links anywhere on public pages.

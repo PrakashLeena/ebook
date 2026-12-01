@@ -12,6 +12,13 @@ import { isGoneSlug } from "@/lib/seo/gone";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (
+    pathname.startsWith("/images/bg/") &&
+    request.headers.get("save-data")?.toLowerCase() === "on"
+  ) {
+    return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store", Vary: "Save-Data" } });
+  }
+
   const decision = decide(pathname);
 
   switch (decision.kind) {
@@ -41,20 +48,32 @@ export async function proxy(request: NextRequest) {
     }
 
     case "resource-page": {
-      if (!(await isGoneSlug(decision.slug))) return NextResponse.next();
-      return new NextResponse(GONE_HTML, {
+      if (!(await isGoneSlug(decision.slug))) return withRememberedLang(request, NextResponse.next());
+      return withRememberedLang(request, new NextResponse(GONE_HTML, {
         status: 410,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "X-Robots-Tag": "noindex",
           "Cache-Control": "public, max-age=300",
         },
-      });
+      }));
     }
 
     default:
-      return NextResponse.next();
+      return withRememberedLang(request, NextResponse.next());
   }
+}
+
+function withRememberedLang(request: NextRequest, response: NextResponse): NextResponse {
+  const lang = /^\/(ta|en|si)(?:\/|$)/.exec(request.nextUrl.pathname)?.[1];
+  if (lang) {
+    response.cookies.set("ebook_lang", lang, {
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+      sameSite: "lax",
+    });
+  }
+  return response;
 }
 
 /** Minimal trilingual 410 page for archived papers (no app shell: it is answered here). */

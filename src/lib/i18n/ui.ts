@@ -11,6 +11,18 @@ export const ui = {
   chooseStream: { en: "Choose your stream", si: "විෂය ධාරාව තෝරන්න", ta: "பிரிவைத் தெரிவுசெய்யுங்கள்" },
   chooseGrade: { en: "Choose your grade", si: "ශ්‍රේණිය තෝරන්න", ta: "தரத்தைத் தெரிவுசெய்யுங்கள்" },
   chooseSubject: { en: "Choose a subject", si: "විෂයය තෝරන්න", ta: "பாடத்தைத் தெரிவுசெய்யுங்கள்" },
+  alPastPapers: {
+    en: "A/L Past Papers",
+    si: "උසස් පෙළ පසුගිය ප්‍රශ්න පත්‍ර",
+    ta: "உயர் தர கடந்தகால வினாத்தாள்கள்",
+  },
+  olPastPapers: {
+    en: "O/L Past Papers",
+    si: "සාමාන්‍ය පෙළ පසුගිය ප්‍රශ්න පත්‍ර",
+    ta: "சாதாரண தர கடந்தகால வினாத்தாள்கள்",
+  },
+  pastPapers: { en: "Past papers", si: "පසුගිය ප්‍රශ්න පත්‍ර", ta: "கடந்தகால வினாத்தாள்கள்" },
+  chooseMediumShort: { en: "Choose medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழிமூலத்தைத் தெரிவுசெய்க" },
   back: { en: "Back", si: "ආපසු", ta: "பின்செல்" },
   home: { en: "Home", si: "මුල් පිටුව", ta: "முகப்பு" },
   download: { en: "Download", si: "බාගන්න", ta: "பதிவிறக்கு" },
@@ -73,6 +85,16 @@ export const ui = {
   grade: { en: "Grade", si: "ශ්‍රේණිය", ta: "தரம்" },
   subjectsHeading: { en: "{name} — Subjects", si: "{name} විෂයයන්", ta: "{name} — பாடங்கள்" },
   papersCount: { en: "{n} papers", si: "ප්‍රශ්න පත්‍ර {n}", ta: "{n} வினாத்தாள்கள்" },
+  papersCountYears: {
+    en: "{n} papers · {years}",
+    si: "ප්‍රශ්න පත්‍ර {n} · {years}",
+    ta: "{n} வினாத்தாள்கள் · {years}",
+  },
+  papersByYear: {
+    en: "{subject} papers by year",
+    si: "{subject} ප්‍රශ්න පත්‍ර වසර අනුව",
+    ta: "{subject} வினாத்தாள்கள் ஆண்டு வாரியாக",
+  },
   subjectsCount: { en: "{n} subjects", si: "විෂයයන් {n}", ta: "{n} பாடங்கள்" },
   filesCount: { en: "~{n} files", si: "ගොනු ~{n}", ta: "~{n} கோப்புகள்" },
   coreSubjects: { en: "Core subjects", si: "මූලික විෂයයන්", ta: "கட்டாயப் பாடங்கள்" },
@@ -81,6 +103,8 @@ export const ui = {
   downloadZip: { en: "Download ZIP", si: "ZIP බාගන්න", ta: "ZIP பதிவிறக்கு" },
   terms: { en: "Terms", si: "නියමයන්", ta: "நிபந்தனைகள்" },
   privacy: { en: "Privacy", si: "රහස්‍යතාව", ta: "தனியுரிமை" },
+  footerNavigation: { en: "Footer", si: "පාදක සබැඳි", ta: "அடிப்பகுதி இணைப்புகள்" },
+  developedBy: { en: "Developed by ANNEK", si: "ANNEK உருவாக்கியது", ta: "ANNEK உருவாக்கியது" },
   breadcrumb: { en: "Breadcrumb", si: "මාර්ගය", ta: "வழிச்சுவடு" },
   language: { en: "Language", si: "භාෂාව", ta: "மொழி" },
   notFoundTitle: { en: "Page not found", si: "පිටුව හමු නොවීය", ta: "பக்கம் கிடைக்கவில்லை" },
@@ -336,6 +360,16 @@ export const ui = {
     si: "සෑම විෂය ධාරාවකටම උසස් පෙළ පසුගිය ප්‍රශ්න පත්‍ර සහ ලකුණු දීමේ පටිපාටි: {streams}. {medium}, නොමිලේ PDF.",
     ta: "எல்லாப் பிரிவுகளுக்கும் க.பொ.த உயர் தர கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள்: {streams}. {medium}, இலவச PDF.",
   },
+  seoTitleAlHub: {
+    en: "A/L Past Papers by Subject – {medium}",
+    si: "උසස් පෙළ විෂය අනුව පසුගිය ප්‍රශ්න පත්‍ර – {medium}",
+    ta: "உயர் தர பாடவாரியான கடந்தகால வினாத்தாள்கள் – {medium}",
+  },
+  seoDescAlHub: {
+    en: "Browse free A/L past papers by subject and year in {medium}.",
+    si: "{medium} නොමිලේ උසස් පෙළ පසුගිය ප්‍රශ්න පත්‍ර විෂය සහ වසර අනුව බලන්න.",
+    ta: "{medium} இலவச உயர் தர கடந்தகால வினாத்தாள்களைப் பாடம் மற்றும் ஆண்டு வாரியாகப் பார்க்கவும்.",
+  },
   seoTitleStream: { en: "A/L {stream} Stream Past Papers – {medium}", si: "උසස් පෙළ {stream} ධාරාව ප්‍රශ්න පත්‍ර – {medium}", ta: "உயர் தர {stream} பிரிவு வினாத்தாள்கள் – {medium}" },
   seoDescStream: {
     en: "A/L {stream} past papers, marking schemes and model papers: {subjects}. {medium}, free PDF.",
@@ -354,6 +388,16 @@ export const ui = {
     en: "G.C.E. O/L past papers, marking schemes and term test papers for every subject in {medium}. Free PDF downloads.",
     si: "සෑම විෂයකටම සාමාන්‍ය පෙළ පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි සහ වාර විභාග ප්‍රශ්න පත්‍ර, {medium}. නොමිලේ PDF.",
     ta: "எல்லாப் பாடங்களுக்கும் க.பொ.த சாதாரண தர கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், தவணைப் பரீட்சை வினாத்தாள்கள், {medium}. இலவச PDF.",
+  },
+  seoTitleOlHub: {
+    en: "O/L Past Papers by Subject – {medium}",
+    si: "සාමාන්‍ය පෙළ විෂය අනුව පසුගිය ප්‍රශ්න පත්‍ර – {medium}",
+    ta: "சாதாரண தர பாடவாரியான கடந்தகால வினாத்தாள்கள் – {medium}",
+  },
+  seoDescOlHub: {
+    en: "Browse free O/L past papers by subject and year in {medium}.",
+    si: "{medium} නොමිලේ සාමාන්‍ය පෙළ පසුගිය ප්‍රශ්න පත්‍ර විෂය සහ වසර අනුව බලන්න.",
+    ta: "{medium} இலவச சாதாரண தர கடந்தகால வினாத்தாள்களைப் பாடம் மற்றும் ஆண்டு வாரியாகப் பார்க்கவும்.",
   },
   seoTitleGrades: { en: "Grade 6–10 Term Test Papers – {medium}", si: "6–10 ශ්‍රේණි වාර විභාග ප්‍රශ්න පත්‍ර – {medium}", ta: "தரம் 6–10 தவணைப் பரீட்சை வினாத்தாள்கள் – {medium}" },
   seoDescGrades: {

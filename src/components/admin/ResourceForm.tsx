@@ -187,11 +187,15 @@ export function ResourceForm({
         setBusy(false);
         return setError(describeError(res));
       }
-      // Page-1 preview, rendered here in the browser (docs/09 §B4). A failure is only a warning.
-      if (file && upload) {
+      const selectedCategory = catalog.categories.find((item) => item.id === meta.categoryId);
+      const needsPagePreview = meta.isPaid || selectedCategory?.slug !== "past-papers";
+      if (file && upload && needsPagePreview) {
+        // Books and non-past-paper resources retain their page-1 preview.
         setFileStatus("Making the page-1 preview…");
         const thumbError = await uploadThumbnail(res.data.id, file);
         setFileStatus(thumbError ? `Saved. Preview image failed: ${thumbError}` : "Saved with preview");
+      } else if (file && upload) {
+        setFileStatus("Saved; using a text cover");
       }
       setBusy(false);
       if (editing) {

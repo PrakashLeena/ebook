@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { MediumCard, type Tint } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { Hero } from "@/components/nav/Hero";
+import { HomePastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
 import { MiniFooter } from "@/components/ui/Footer";
 import { type Lang, LANGS } from "@/lib/i18n/locales";
 import { LANG_NATIVE_NAME, MEDIUM_CARD_SUBTITLE, MEDIUM_PROMPT, t } from "@/lib/i18n/ui";
@@ -29,7 +30,7 @@ const TINT: Record<Lang, Tint> = { ta: "ol", en: "al", si: "grade" };
 /** "/" — medium selector. Zero-scroll, all three scripts, no client JS. */
 export default function Home() {
   return (
-    <div className="zs-shell">
+    <div className="zs-shell landing-surface">
       <Hero tagline={t("en", "heroTagline")} lang="en" />
       <main id="main" className="zs-main">
         <h1 className="mb-3 shrink-0 text-center text-sm font-semibold text-ink-2">{MEDIUM_PROMPT}</h1>
@@ -47,6 +48,9 @@ export default function Home() {
             />
           ))}
         </ChoiceGrid>
+        <div className="mt-2 w-full shrink-0">
+          <HomePastPaperShortcuts />
+        </div>
       </main>
       <MiniFooter lang="en" />
     </div>

@@ -73,6 +73,7 @@ export default async function OlSubjectPage(props: Props) {
   return (
     <PageShell
       lang={lang}
+      wide
       langPaths={langPaths}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },

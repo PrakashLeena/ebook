@@ -7,7 +7,7 @@ import { PackageBuilder } from "@/components/package/PackageBuilder";
 import { packageProps } from "@/components/package/packageData";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
-import { countsBySubject, getCatalog, getResourceStats, presetsFor, streamSubjects } from "@/lib/db/queries";
+import { countsBySubject, getCatalog, getResourceStats, presetsFor, streamSubjects, yearRangeBySubject } from "@/lib/db/queries";
 import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
 import { STREAMS } from "@/lib/i18n/locales";
 import { packageStrings } from "@/lib/i18n/strings";
@@ -43,11 +43,13 @@ export default async function StreamPage({ params }: PageProps<"/[lang]/al/[stre
   const [catalog, stats] = await Promise.all([getCatalog(), getResourceStats("al", lang)]);
   const subjects = streamSubjects(catalog, stream, lang);
   const counts = countsBySubject(stats);
+  const years = yearRangeBySubject(stats);
   const pkg = packageProps(catalog, stats, subjects, presetsFor(catalog, "al", stream), lang);
 
   return (
     <PageShell
       lang={lang}
+      wide
       langPaths={samePathAllLangs(`/al/${stream}`)}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },
@@ -65,7 +67,14 @@ export default async function StreamPage({ params }: PageProps<"/[lang]/al/[stre
             href={`/${lang}/al/${stream}/${s.slug}`}
             slug={s.slug}
             name={s.names[lang]}
-            count={tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })}
+            count={
+              years.has(s.id)
+                ? tf(lang, "papersCountYears", {
+                    n: counts.get(s.id) ?? 0,
+                    years: `${years.get(s.id)!.first}–${years.get(s.id)!.last}`,
+                  })
+                : tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })
+            }
           />
         ))}
       </SubjectList>

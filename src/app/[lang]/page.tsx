@@ -9,6 +9,7 @@ import type { CSSProperties } from "react";
 import { LevelCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { Hero } from "@/components/nav/Hero";
+import { LocalizedPastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_ICON } from "@/components/ui/icons";
@@ -40,6 +41,7 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
 
   return (
     <ZeroScrollShell
+      landing
       lang={lang}
       backHref="/"
       langPaths={samePathAllLangs("")}
@@ -59,6 +61,9 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
       }
     >
       <h1 className="sr-only">{t(lang, "chooseLevel")}</h1>
+      <div className="mb-2 w-full shrink-0">
+        <LocalizedPastPaperShortcuts lang={lang} />
+      </div>
       <ChoiceGrid layout="cards">
         {LEVELS.map((level, i) => {
           const Icon = LEVEL_ICON[level];
@@ -66,6 +71,7 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
             <LevelCard
               key={level}
               index={i}
+              landing
               href={`/${lang}/${level}`}
               level={level}
               icon={<Icon size={18} />}

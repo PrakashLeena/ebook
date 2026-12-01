@@ -1,17 +1,29 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { lang as rootLang } from "next/root-params";
 
 import { JsonLd } from "@/components/seo/JsonLd";
+import { Background } from "@/components/ui/Background";
 import { baseMetadata, baseViewport } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { organization, website } from "@/lib/seo/jsonld";
 import { HTML_LANG, isLang, LANGS } from "@/lib/i18n/locales";
+import { MEDIUM_LABEL } from "@/lib/i18n/dictionary";
+import { tf } from "@/lib/i18n/ui";
 
 import { fontClassForLang } from "../fonts";
+import { langParam } from "./params";
 import "../globals.css";
 
-export const metadata = baseMetadata;
 export const viewport = baseViewport;
+
+export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
+  const lang = langParam((await params).lang);
+  return {
+    ...baseMetadata,
+    description: tf(lang, "seoDescLang", { medium: MEDIUM_LABEL[lang][lang] }),
+  };
+}
 
 /**
  * Pre-render /ta, /en, /si. dynamicParams stays true (the default): a layout's `false` is
@@ -28,6 +40,7 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
   return (
     <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`}>
       <body>
+        <Background />
         {children}
         <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
       </body>

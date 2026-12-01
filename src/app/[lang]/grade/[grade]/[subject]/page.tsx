@@ -77,7 +77,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /** "/[lang]/grade/[grade]/[subject]" — term tabs + source/category chips (client filter, URL state). */
 export default async function GradeSubjectPage(props: Props) {
   const { lang, grade, catalog, subject, resources, seo, path } = await load(props);
-  const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog) };
+  const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };
   const rows = resources.map((r) => toRowView(r, ctx, "grade"));
 
   const gradeName = GRADE_LABEL(grade)[lang];
@@ -89,6 +89,7 @@ export default async function GradeSubjectPage(props: Props) {
   return (
     <PageShell
       lang={lang}
+      wide
       langPaths={langPaths}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },

@@ -15,11 +15,13 @@ type PageShellProps = {
   langPaths: Record<Lang, string>;
   /** Resource pages: crumbs end at the parent list, which is also where Back goes. */
   crumbsEndAtParent?: boolean;
+  /** Full-width catalog and paper grids (not the paper-detail reading column). */
+  wide?: boolean;
   children: ReactNode;
 };
 
 /** Scrollable content page: header, breadcrumbs, content (max 768px), full footer. */
-export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, children }: PageShellProps) {
+export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, wide = false, children }: PageShellProps) {
   const parent = crumbsEndAtParent ? crumbs.at(-1) : crumbs.at(-2);
   const backHref = parent?.href ?? `/${lang}`;
   return (
@@ -27,7 +29,7 @@ export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, 
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
       <Breadcrumbs lang={lang} items={crumbs} lastIsPage={!crumbsEndAtParent} />
       <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} />
-      <main id="main" className="mx-auto w-full max-w-3xl flex-1 px-3 pt-3 pb-6">
+      <main id="main" className={`mx-auto w-full flex-1 px-3 pt-3 pb-6 ${wide ? "max-w-[1536px] lg:px-8" : "max-w-3xl"}`}>
         {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
         <ViewTransition>{children}</ViewTransition>
       </main>

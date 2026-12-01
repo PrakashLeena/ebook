@@ -5,7 +5,7 @@ import { levelKeywords, medium } from "@/lib/seo/catalogText";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
-import { countsBySubject, getCatalog, getResourceStats, gradeSubjects } from "@/lib/db/queries";
+import { countsBySubject, getCatalog, getResourceStats, gradeSubjects, yearRangeBySubject } from "@/lib/db/queries";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
 import { GRADES } from "@/lib/i18n/locales";
 import { t, tf } from "@/lib/i18n/ui";
@@ -41,11 +41,13 @@ export default async function GradeSubjectsPage({ params }: PageProps<"/[lang]/g
   const [catalog, stats] = await Promise.all([getCatalog(), getResourceStats("grade", lang)]);
   const subjects = gradeSubjects(catalog, grade, lang);
   const counts = countsBySubject(stats, grade);
+  const years = yearRangeBySubject(stats, grade);
   const gradeName = GRADE_LABEL(grade)[lang];
 
   return (
     <PageShell
       lang={lang}
+      wide
       langPaths={samePathAllLangs(`/grade/${grade}`)}
       crumbs={[
         { label: t(lang, "home"), href: `/${lang}` },
@@ -61,7 +63,14 @@ export default async function GradeSubjectsPage({ params }: PageProps<"/[lang]/g
             href={`/${lang}/grade/${grade}/${s.slug}`}
             slug={s.slug}
             name={s.names[lang]}
-            count={tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })}
+            count={
+              years.has(s.id)
+                ? tf(lang, "papersCountYears", {
+                    n: counts.get(s.id) ?? 0,
+                    years: `${years.get(s.id)!.first}–${years.get(s.id)!.last}`,
+                  })
+                : tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })
+            }
           />
         ))}
       </SubjectList>

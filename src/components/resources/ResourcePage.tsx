@@ -30,16 +30,20 @@ import {
 import { absoluteUrl, resourceUrl } from "@/lib/urls";
 
 import { DownloadButton } from "./DownloadButton";
+import { PaperCover } from "./PaperCover";
 import type { ResourcePageData } from "./resourcePageData";
 import { YearZipButton } from "./YearZipButton";
 
-/** Page-1 thumbnail on the public CDN, else the level image (docs/09 §B4 fallback). */
-function previewImage(d: ResourcePageData) {
+/** Real book cover first; retain the thumbnail and level-image fallbacks for existing items. */
+function bookPreviewImage(d: ResourcePageData) {
   const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
-  if (d.r.thumbKey && base && d.r.thumbWidth && d.r.thumbHeight) {
-    return { src: publicObjectUrl(base, d.r.thumbKey), width: d.r.thumbWidth, height: d.r.thumbHeight, isThumb: true };
+  if (d.r.coverKey && base) {
+    return { src: publicObjectUrl(base, d.r.coverKey), width: 600, height: 800, isCover: true };
   }
-  return { src: `/images/levels/${d.r.level}-400.webp`, width: 400, height: 225, isThumb: false };
+  if (d.r.thumbKey && base && d.r.thumbWidth && d.r.thumbHeight) {
+    return { src: publicObjectUrl(base, d.r.thumbKey), width: d.r.thumbWidth, height: d.r.thumbHeight, isCover: true };
+  }
+  return { src: `/images/levels/${d.r.level}-400.webp`, width: 400, height: 225, isCover: false };
 }
 
 const otherPath = (item: { slug: string; isPaid: boolean }, medium: Lang) => resourceUrl({ ...item, medium });
@@ -49,8 +53,12 @@ export function resourceMetadata(d: ResourcePageData): Metadata {
   const { r, names, rel, lang } = d;
   const { title, withSiteName } = resourceTitle(r, names, lang, siteConfig.name);
   const description = resourceDescription(r, names, rel, lang);
-  const image = previewImage(d);
-  const imageUrl = image.src.startsWith("http") ? image.src : absoluteUrl(siteConfig.url, image.src);
+  const image = r.isPaid ? bookPreviewImage(d) : undefined;
+  const imageUrl = image
+    ? image.src.startsWith("http")
+      ? image.src
+      : absoluteUrl(siteConfig.url, image.src)
+    : absoluteUrl(siteConfig.url, `${d.path}/opengraph-image`);
   return {
     title: withSiteName ? title : { absolute: title },
     description,
@@ -69,7 +77,7 @@ export function resourceMetadata(d: ResourcePageData): Metadata {
       url: d.path,
       siteName: siteConfig.name,
       locale: OG_LOCALE[lang],
-      images: [{ url: imageUrl, width: image.width, height: image.height }],
+      images: [{ url: imageUrl, width: image?.width ?? 1200, height: image?.height ?? 630 }],
     },
     twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
     robots: { index: true, follow: true },
@@ -83,7 +91,7 @@ export function resourceMetadata(d: ResourcePageData): Metadata {
 export function ResourcePage({ data: d }: { data: ResourcePageData }) {
   const { r, names, rel, lang } = d;
   const title = displayTitle(r, lang);
-  const image = previewImage(d);
+  const image = r.isPaid ? bookPreviewImage(d) : undefined;
   const strings = rowStrings(lang);
   const subjectName = names.subject.names[lang];
   const categoryName = names.category.names[lang];
@@ -104,7 +112,7 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
           path: d.path,
           lang,
           pages: r.pages,
-          image: image.isThumb ? image.src : undefined,
+          image: image?.isCover ? image.src : undefined,
           priceCents: r.priceCents,
           description: r.description?.[lang],
         })
@@ -117,7 +125,7 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
           subject: names.subject.names.en,
           datePublished: r.publishedAt,
           pages: r.pages,
-          image: image.isThumb ? image.src : undefined,
+          image: image ? image.src : undefined,
         }),
   ]; // BreadcrumbList comes from <PageShell> (same crumbs as shown)
 
@@ -182,28 +190,33 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
 
         <hr className="my-1 border-line" />
 
-        <a
-          href={image.src}
-          target={image.isThumb ? "_blank" : undefined}
-          rel="noopener"
-          className="card relative mx-auto block w-full max-w-sm overflow-hidden rounded-xl"
-          aria-label={tf(lang, "previewAlt", { title })}
-        >
-          <Image
-            src={image.src}
-            alt={tf(lang, "previewAlt", { title })}
-            width={image.width}
-            height={image.height}
-            unoptimized // thumbnails are pre-generated WebP (docs/09 §A4) — never Image Optimization
-            sizes="(max-width: 640px) 92vw, 384px"
-            className="h-auto w-full"
-          />
-          {r.isPaid ? (
+        {r.isPaid && image ? (
+          <div className="card relative mx-auto block w-full max-w-sm overflow-hidden rounded-xl p-2">
+            <Image
+              src={image.src}
+              alt={tf(lang, "previewAlt", { title })}
+              width={image.width}
+              height={image.height}
+              unoptimized
+              sizes="(max-width: 640px) 92vw, 384px"
+              className="h-auto w-full"
+            />
             <span className="absolute top-3 right-3 rounded-full bg-paid px-2.5 py-0.5 text-xs font-bold text-white shadow">
               {t(lang, "preview")}
             </span>
-          ) : null}
-        </a>
+          </div>
+        ) : (
+          <div className="mx-auto w-full max-w-sm">
+            <PaperCover
+              subject={subjectName}
+              year={r.year}
+              type={r.part === "full" ? categoryName : PART[r.part][lang]}
+              medium={MEDIUM_LABEL[r.medium][lang].toUpperCase()}
+              lang={lang}
+              variant={r.part === "marking-scheme" || r.part === "answers" ? "answer" : "paper"}
+            />
+          </div>
+        )}
 
         {rel.siblings.length > 0 ? (
           <RelatedLinks
