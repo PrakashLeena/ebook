@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { LANGS, type Lang } from "@/lib/i18n/locales";
-import { LANG_NATIVE_NAME, LANG_SHORT, t } from "@/lib/i18n/ui";
+import { LANGS, type Lang } from "@/shared/i18n/locales";
+import { LANG_NATIVE_NAME, LANG_SHORT, t } from "@/shared/i18n/ui";
 
 /**
  * Three always-visible segmented buttons. `paths` maps each language to the equivalent page

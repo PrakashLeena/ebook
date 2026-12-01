@@ -31,6 +31,7 @@ export const serverEnvSchema = z.object({
   // Auth
   AUTH_SECRET: opt(z.string().min(32, "use `openssl rand -base64 32`")),
   AUTH_URL: opt(z.url()),
+  AUTH_MOBILE_ORIGIN: opt(z.string().regex(/^[a-z][a-z0-9+.-]*:\/\/(?:\*\*)?$/i)),
   GOOGLE_CLIENT_ID: opt(z.string().min(1)),
   GOOGLE_CLIENT_SECRET: opt(z.string().min(1)),
   RESEND_API_KEY: opt(z.string().min(1)),

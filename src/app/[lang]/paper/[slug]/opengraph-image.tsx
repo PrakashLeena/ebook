@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 import { loadResourcePage } from "@/components/resources/resourcePageData";
 import { siteConfig } from "@/config/site";
-import { MEDIUM_LABEL, PART } from "@/lib/i18n/dictionary";
+import { MEDIUM_LABEL, PART } from "@/shared/i18n/dictionary";
 import { displayTitle } from "@/lib/seo/resource";
 
 import { langParam, resourceSlugParam } from "../../params";

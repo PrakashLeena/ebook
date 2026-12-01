@@ -1,4 +1,4 @@
-import { LANGS, type L3 } from "@/lib/i18n/locales";
+import { LANGS, type L3 } from "@/shared/i18n/locales";
 import type { CatalogEntity } from "@/lib/validation/admin.schema";
 
 /** Defaults for "New …" in the catalog editor (plain module: used by server and client code). */

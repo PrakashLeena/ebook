@@ -1,6 +1,6 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
-import { LEVELS, STREAMS } from "@/lib/i18n/locales";
+import { LEVELS, STREAMS } from "@/shared/i18n/locales";
 
 import { baseOptions, intMin, L3Schema, slugField } from "./shared";
 

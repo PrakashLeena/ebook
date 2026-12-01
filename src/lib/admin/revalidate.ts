@@ -10,10 +10,10 @@ import {
   resourceTag,
   SITEMAP_TAG,
 } from "@/lib/db/queries/tags";
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 import { resetGoneSlugs } from "@/lib/seo/gone";
 import { pingIndexNow } from "@/lib/seo/indexnow";
-import { resourceUrl } from "@/lib/urls";
+import { resourceUrl } from "@/shared/urls";
 
 /**
  * Expire public caches immediately after an admin change ({ expire: 0 }), so the very next

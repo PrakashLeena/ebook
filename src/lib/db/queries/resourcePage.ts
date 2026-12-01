@@ -6,7 +6,7 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
-import { type L3, type Lang, LANGS, type Level, type Part, type Term } from "@/lib/i18n/locales";
+import { type L3, type Lang, LANGS, type Level, type Part, type Term } from "@/shared/i18n/locales";
 
 import { compareResources, getSubjectResources, type ResourceItem } from "./resources";
 import { RESOURCE_PAGE_REVALIDATE, resourcesTag, resourceSlugTag, resourceTag } from "./tags";

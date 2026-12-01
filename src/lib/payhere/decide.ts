@@ -1,4 +1,4 @@
-import type { OrderStatus } from "@/lib/i18n/locales";
+import type { OrderStatus } from "@/shared/i18n/locales";
 
 import { formatAmount } from "./hash";
 import { type NotifyPayload, verifyNotify } from "./verify";

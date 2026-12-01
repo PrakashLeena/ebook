@@ -13,6 +13,8 @@
     "make-admin": "tsx --conditions=react-server scripts/make-admin.ts",
     "payhere:notify": "tsx --conditions=react-server scripts/payhere-notify.ts",
     "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts",
+    "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
+    "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",
     "seo:keywords": "tsx scripts/build-seo-keywords.ts",
     "slugs:migrate": "tsx --conditions=react-server scripts/migrate-slugs.ts",
@@ -40,6 +42,7 @@
   },
   "devDependencies": {
     "@napi-rs/canvas": "^1.2.1",
+    "@playwright/test": "^1.65.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/archiver": "^8.0.0",
     "@types/node": "^22.20.7",

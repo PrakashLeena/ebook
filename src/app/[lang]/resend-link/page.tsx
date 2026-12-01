@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { ResendLinkForm } from "@/components/store/ResendLinkForm";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 
 import { langParam } from "../params";

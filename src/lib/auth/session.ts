@@ -5,6 +5,7 @@ import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 
 import { serverEnv } from "@/lib/env";
+import { connectDb } from "@/lib/db/connect";
 
 import { isAdminEmail } from "./admin-gate";
 import { getAuth, type Auth } from "./auth";
@@ -59,12 +60,32 @@ export async function requireAdmin(): Promise<AppUser> {
   return assertAdmin(await getSession(), serverEnv().ADMIN_EMAILS);
 }
 
+/** Require a signed-in student/admin on a currently active (one of the newest two) student device. */
+export async function requireLibraryUser(): Promise<{ user: AppUser; session: AppSession }> {
+  const session = await getSession();
+  const user = assertUser(session);
+  if (user.role !== "STUDENT" && user.role !== "ADMIN") throw new AuthError(403, "forbidden");
+  if (user.role === "STUDENT") {
+    const conn = await connectDb();
+    const sessions = await conn.connection.db!
+      .collection("session")
+      .find({ userId: user.id, expiresAt: { $gt: new Date() } })
+      .sort({ createdAt: -1 })
+      .limit(2)
+      .project<{ _id?: unknown; id?: unknown }>({ _id: 1, id: 1 })
+      .toArray();
+    const currentId = String(session!.session.id);
+    if (!sessions.some((row) => String(row._id ?? row.id) === currentId)) throw new AuthError(401, "unauthenticated");
+  }
+  return { user, session: session! };
+}
+
 /** Convert AuthError into a JSON response (route handlers); rethrow anything else. */
 export function authErrorResponse(err: unknown): Response {
   if (err instanceof AuthError) {
     return Response.json(
       { error: err.status === 401 ? "Unauthorized" : "Forbidden" },
-      { status: err.status, headers: { "Cache-Control": "no-store" } },
+      { status: err.status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } },
     );
   }
   throw err;

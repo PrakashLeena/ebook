@@ -6,7 +6,7 @@ import { loadAdminCatalog } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { DictionaryTerm, Resource } from "@/lib/db/models";
-import { DICTIONARY_GROUPS } from "@/lib/i18n/locales";
+import { DICTIONARY_GROUPS } from "@/shared/i18n/locales";
 
 const filtersSchema = z.object({
   group: z.enum(DICTIONARY_GROUPS).optional().catch(undefined),

@@ -18,10 +18,10 @@ import {
   inMedium,
   sourceMap,
 } from "@/lib/db/queries";
-import { GRADE_LABEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { GRADES, LANGS, type Lang } from "@/lib/i18n/locales";
+import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { GRADES, LANGS, type Lang } from "@/shared/i18n/locales";
 import { toRowView } from "@/lib/i18n/rowLabel";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 
 import { gradeParam, langParam, slugParam } from "../../../params";
 

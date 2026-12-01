@@ -5,8 +5,8 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Category, PackagePreset, Source, Subject } from "@/lib/db/models";
-import * as dict from "@/lib/i18n/dictionary";
-import { type Grade, type L3, type Lang, LANGS, type Level, type SourceType, type Stream, type SubjectGroup } from "@/lib/i18n/locales";
+import * as dict from "@/shared/i18n/dictionary";
+import { type Grade, type L3, type Lang, LANGS, type Level, type SourceType, type Stream, type SubjectGroup } from "@/shared/i18n/locales";
 import { isBuildPhase, warnOnce } from "@/lib/runtime";
 
 import { CATALOG_TAG, PUBLIC_REVALIDATE } from "./tags";

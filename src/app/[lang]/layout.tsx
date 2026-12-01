@@ -7,9 +7,9 @@ import { Background } from "@/components/ui/Background";
 import { baseMetadata, baseViewport } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { organization, website } from "@/lib/seo/jsonld";
-import { HTML_LANG, isLang, LANGS } from "@/lib/i18n/locales";
-import { MEDIUM_LABEL } from "@/lib/i18n/dictionary";
-import { tf } from "@/lib/i18n/ui";
+import { HTML_LANG, isLang, LANGS } from "@/shared/i18n/locales";
+import { MEDIUM_LABEL } from "@/shared/i18n/dictionary";
+import { tf } from "@/shared/i18n/ui";
 
 import { fontClassForLang } from "../fonts";
 import { langParam } from "./params";

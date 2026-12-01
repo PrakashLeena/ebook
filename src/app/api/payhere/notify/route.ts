@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { isPayhereConfigured } from "@/lib/payhere/config";
 import { notifySchema } from "@/lib/payhere/verify";
 import { applyNotify } from "@/lib/payments/orders";
-import { sendDownloadLinkEmail } from "@/lib/payments/receipt";
+import { sendLibraryReceipt } from "@/lib/payments/receipt";
 import { clientIp, hashIp } from "@/lib/security/ip";
 import { rateLimit } from "@/lib/security/ratelimit";
 
@@ -17,8 +17,7 @@ const OK = () => new Response("OK", { status: 200, headers: { "Content-Type": "t
  * POST /api/payhere/notify — server-to-server from PayHere (docs/05-payments.md §4.2).
  * No session, no Origin check (PayHere has none), but rate limited and logged.
  * An order becomes PAID only here, and only when md5sig, merchant_id, amount, currency AND
- * status all check out. On that PAID transition a download token is created (only its hash is
- * stored) and the link is emailed to the buyer. Logs never contain the secret, the token or the
+ * status all check out. The owner gets a library receipt after the verified transition. Logs never contain the secret or
  * raw payload — only order id, status code and the boolean check results.
  */
 export async function POST(request: Request) {
@@ -56,8 +55,7 @@ export async function POST(request: Request) {
       checks: outcome.checks,
       action: outcome.action,
     });
-    const paid = outcome.paidNow;
-    if (paid) after(() => sendDownloadLinkEmail(outcome.orderId, paid.token, "paid"));
+    if (outcome.paidNow) after(() => sendLibraryReceipt(outcome.orderId));
   } catch (err) {
     // Still 200: PayHere retries on non-200, and a retry won't fix a server bug. Logged for us.
     console.error("payhere notify failed", { orderId: parsed.data.order_id, error: err instanceof Error ? err.message : String(err) });

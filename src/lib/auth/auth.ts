@@ -5,6 +5,7 @@ import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
+import { bearer } from "better-auth/plugins/bearer";
 import { MongoClient } from "mongodb";
 
 import { DEFAULT_DB_NAME, hasDbName } from "@/lib/db/connect";
@@ -19,6 +20,7 @@ import { verifyTurnstile } from "@/lib/security/turnstile";
 import { TURNSTILE_HEADER } from "@/lib/security/turnstile-keys";
 
 import { decideOtpSend, emailKey, GENERIC_OTP_RESPONSE, isAdminEmail } from "./admin-gate";
+import { attachGuestOrders } from "./student-accounts";
 
 const DAY = 60 * 60 * 24;
 export const OTP_LENGTH = 6;
@@ -28,7 +30,7 @@ export const OTP_MAX_ATTEMPTS = 5;
 function otpEmailText(otp: string): string {
   const minutes = OTP_EXPIRES_SECONDS / 60;
   return [
-    `Your e-book admin login code: ${otp}`,
+    `Your e-book sign-in code: ${otp}`,
     "",
     `This code expires in ${minutes} minutes. If you did not ask for it, ignore this email.`,
   ].join("\n");
@@ -52,18 +54,25 @@ function createAuth() {
     baseURL: env.AUTH_URL ?? siteOrigin,
     secret: env.AUTH_SECRET, // dev: Better Auth's default with a warning; prod: asserted at startup
     // NEXT_PUBLIC_SITE_URL + AUTH_URL (e.g. a cloudflared tunnel) + localhost in dev — all from env.
-    trustedOrigins: configuredOrigins({ NEXT_PUBLIC_SITE_URL: publicEnv.NEXT_PUBLIC_SITE_URL, AUTH_URL: env.AUTH_URL }, !isProduction()),
+    trustedOrigins: configuredOrigins(
+      { NEXT_PUBLIC_SITE_URL: publicEnv.NEXT_PUBLIC_SITE_URL, AUTH_URL: env.AUTH_URL, AUTH_MOBILE_ORIGIN: env.AUTH_MOBILE_ORIGIN },
+      !isProduction(),
+    ),
     database: mongodbAdapter(db, { client }),
 
-    // Admins only (ADMIN_EMAILS). No passwords: Google + email OTP. Public users never log in.
+    // Students and allow-listed admins use Google + email OTP; admin access remains allow-listed.
     emailAndPassword: { enabled: false },
     socialProviders: google,
 
     user: {
       additionalFields: {
         // input:false → never accepted from any client payload (docs/02-data-model.md §1.8).
-        role: { type: "string", required: false, defaultValue: "USER", input: false },
+        role: { type: "string", required: false, defaultValue: "STUDENT", input: false },
         preferredLang: { type: "string", required: false, input: false },
+        preferredMedium: { type: "string", required: false, input: false },
+        level: { type: "string", required: false, input: false },
+        phone: { type: "string", required: false, input: false },
+        grade: { type: "number", required: false, input: false },
         banned: { type: "boolean", required: false, defaultValue: false, input: false },
       },
     },
@@ -86,25 +95,46 @@ function createAuth() {
         const ip = clientIp(headers);
 
         if (ctx.path === "/email-otp/send-verification-otp") {
-          // Turnstile → rate limits → ADMIN_EMAILS allow-list, BEFORE any OTP is created or sent.
-          const decision = await decideOtpSend(
-            { email: ctx.body?.email, ipHash: hashIp(ip), turnstileToken: headers.get(TURNSTILE_HEADER) },
-            {
-              verifyTurnstile: (token) => verifyTurnstile({ token, action: "login", ip }),
-              rateLimit,
-              adminEmails: serverEnv().ADMIN_EMAILS,
-            },
-          );
-          if (decision.kind === "skip") return ctx.json(GENERIC_OTP_RESPONSE); // same body as a real send
-          if (decision.kind === "reject" && decision.status === 403) {
-            throw new APIError("FORBIDDEN", { message: decision.code, code: decision.code });
-          }
-          if (decision.kind === "reject" && decision.status === 429) {
-            throw new APIError(
-              "TOO_MANY_REQUESTS",
-              { message: decision.code, code: decision.code },
-              { "Retry-After": String(decision.retryAfter) },
+          const email = ctx.body?.email;
+          if (headers.get("x-auth-audience") === "admin") {
+            const decision = await decideOtpSend(
+              { email, ipHash: hashIp(ip), turnstileToken: headers.get(TURNSTILE_HEADER) },
+              {
+                verifyTurnstile: (token) => verifyTurnstile({ token, action: "login", ip }),
+                rateLimit,
+                adminEmails: serverEnv().ADMIN_EMAILS,
+              },
             );
+            if (decision.kind === "skip") return ctx.json(GENERIC_OTP_RESPONSE);
+            if (decision.kind === "reject" && decision.status === 403) {
+              throw new APIError("FORBIDDEN", { message: decision.code, code: decision.code });
+            }
+            if (decision.kind === "reject" && decision.status === 429) {
+              throw new APIError(
+                "TOO_MANY_REQUESTS",
+                { message: decision.code, code: decision.code },
+                { "Retry-After": String(decision.retryAfter) },
+              );
+            }
+          } else if (isAdminEmail(email, serverEnv().ADMIN_EMAILS)) {
+            return ctx.json(GENERIC_OTP_RESPONSE);
+          } else {
+            const human = await verifyTurnstile({ token: headers.get(TURNSTILE_HEADER), action: "login", ip });
+            if (!human.ok) throw new APIError("FORBIDDEN", { message: "TURNSTILE_FAILED", code: "TURNSTILE_FAILED" });
+            const ipHash = hashIp(ip);
+            for (const [name, id] of [
+              ["otpStudentSendIp", ipHash],
+              ["otpStudentSend", `${emailKey(email)}:${ipHash}`],
+            ] as const) {
+              const limited = await rateLimit(name, id);
+              if (!limited.ok) {
+                throw new APIError(
+                  "TOO_MANY_REQUESTS",
+                  { message: "RATE_LIMITED", code: "RATE_LIMITED" },
+                  { "Retry-After": String(limited.retryAfter) },
+                );
+              }
+            }
           }
         }
 
@@ -124,19 +154,35 @@ function createAuth() {
     databaseHooks: {
       user: {
         create: {
-          // Only ADMIN_EMAILS can get an account (blocks Google sign-up for anyone else); they start as ADMIN.
-          before: async (user) => {
-            if (!isAdminEmail(user.email, serverEnv().ADMIN_EMAILS)) return false;
-            return { data: { ...user, role: "ADMIN" } };
+          // Public sign-ups are students; allow-listed addresses retain the admin role.
+          before: async (user) => ({
+            data: { ...user, role: isAdminEmail(user.email, serverEnv().ADMIN_EMAILS) ? "ADMIN" : "STUDENT" },
+          }),
+          after: async (user) => {
+            if ((user as { role?: string }).role === "STUDENT") await attachGuestOrders(user.id, user.email);
           },
         },
       },
       session: {
         create: {
-          // Banned users, and anyone no longer in ADMIN_EMAILS, cannot start a session.
+          // Admin access keeps its allow-list; students are capped at two active sessions.
           before: async (session, ctx) => {
-            const user = (await ctx?.context.internalAdapter.findUserById(session.userId)) as { email?: string; banned?: boolean } | null;
-            if (!user || user.banned || !isAdminEmail(user.email, serverEnv().ADMIN_EMAILS)) return false;
+            const user = (await ctx?.context.internalAdapter.findUserById(session.userId)) as
+              | { email?: string; role?: string; banned?: boolean }
+              | null;
+            if (!user || user.banned) return false;
+            if (user.role === "ADMIN") return isAdminEmail(user.email, serverEnv().ADMIN_EMAILS) ? undefined : false;
+            if (user.role !== "STUDENT") return false;
+
+            const sessions = await db
+              .collection("session")
+              .find({ userId: session.userId, expiresAt: { $gt: new Date() } })
+              .sort({ createdAt: 1 })
+              .toArray();
+            while (sessions.length > 1) {
+              const oldest = sessions.shift();
+              if (oldest) await db.collection("session").deleteOne({ _id: oldest._id });
+            }
           },
           // Audit admin logins (docs/06-security.md §10).
           after: async (session, ctx) => {
@@ -151,12 +197,22 @@ function createAuth() {
                 ua: session.userAgent,
               });
             }
+            if ((user as { role?: string } | null)?.role === "STUDENT") {
+              await attachGuestOrders(session.userId, (user as { email: string }).email);
+              const sessions = await db
+                .collection("session")
+                .find({ userId: session.userId, expiresAt: { $gt: new Date() } })
+                .sort({ createdAt: -1 })
+                .toArray();
+              for (const old of sessions.slice(2)) await db.collection("session").deleteOne({ _id: old._id });
+            }
           },
         },
       },
     },
 
     plugins: [
+      bearer(),
       emailOTP({
         otpLength: OTP_LENGTH,
         expiresIn: OTP_EXPIRES_SECONDS,
@@ -164,8 +220,7 @@ function createAuth() {
         storeOTP: "hashed",
         disableSignUp: false, // first OTP login of an ADMIN_EMAILS address creates the account
         async sendVerificationOTP({ email, otp, type }) {
-          // The before-hook already answered non-admins; this is defence in depth.
-          if (type !== "sign-in" || !isAdminEmail(email, serverEnv().ADMIN_EMAILS)) return;
+          if (type !== "sign-in") return;
           // Dev without RESEND_API_KEY: sendEmail prints this to the server console only.
           await sendEmail({ to: email, subject: `e-book code: ${otp}`, text: otpEmailText(otp) });
         },

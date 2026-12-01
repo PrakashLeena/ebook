@@ -6,9 +6,9 @@ import { levelKeywords, medium } from "@/lib/seo/catalogText";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
 import { countsBySubject, getCatalog, getResourceStats, gradeSubjects, yearRangeBySubject } from "@/lib/db/queries";
-import { GRADE_LABEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { GRADES } from "@/lib/i18n/locales";
-import { t, tf } from "@/lib/i18n/ui";
+import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { GRADES } from "@/shared/i18n/locales";
+import { t, tf } from "@/shared/i18n/ui";
 
 import { gradeParam, langParam } from "../../params";
 

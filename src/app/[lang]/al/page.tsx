@@ -9,9 +9,9 @@ import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { STREAM_ICON } from "@/components/ui/icons";
 import { getCatalog, streamSubjects } from "@/lib/db/queries";
-import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
-import { STREAMS } from "@/lib/i18n/locales";
-import { t, tf } from "@/lib/i18n/ui";
+import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
+import { STREAMS } from "@/shared/i18n/locales";
+import { t, tf } from "@/shared/i18n/ui";
 
 import { langParam } from "../params";
 

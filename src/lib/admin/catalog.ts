@@ -6,8 +6,8 @@ import type { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { Category, DictionaryTerm, PackagePreset, Resource, Source, Subject } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { subjectKey } from "@/lib/i18n/dictionary";
-import { type Grade, isLevel, type L3, type Level } from "@/lib/i18n/locales";
+import { subjectKey } from "@/shared/i18n/dictionary";
+import { type Grade, isLevel, type L3, type Level } from "@/shared/i18n/locales";
 import { audit } from "@/lib/security/audit";
 import type { CatalogEntity, categorySchema, presetSchema, sourceSchema, subjectSchema } from "@/lib/validation/admin.schema";
 

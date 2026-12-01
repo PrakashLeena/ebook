@@ -5,9 +5,9 @@
 import type { CatalogCategory, CatalogSource, CatalogSubject } from "@/lib/db/queries/catalog";
 import type { RelatedResources, ResourceDetail } from "@/lib/db/queries/resourcePage";
 import { formatBytes, formatPrice } from "@/lib/format";
-import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART, TERM } from "@/lib/i18n/dictionary";
-import type { Lang } from "@/lib/i18n/locales";
-import { pageCount, t, tf } from "@/lib/i18n/ui";
+import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART, TERM } from "@/shared/i18n/dictionary";
+import type { Lang } from "@/shared/i18n/locales";
+import { pageCount, t, tf } from "@/shared/i18n/ui";
 
 export type ResourceNames = {
   subject: CatalogSubject;

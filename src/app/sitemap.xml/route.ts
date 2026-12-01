@@ -1,6 +1,6 @@
 import { siteConfig } from "@/config/site";
 import { getSitemapData, sitemapEntries, sitemapIds } from "@/lib/seo/sitemap";
-import { absoluteUrl } from "@/lib/urls";
+import { absoluteUrl } from "@/shared/urls";
 
 /** Sitemap index → the per-language chunks served by src/app/sitemap.ts (docs/09 §B8). */
 export const revalidate = 3600;

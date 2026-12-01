@@ -5,7 +5,7 @@ import { type LoginStrings, LoginForm } from "@/components/auth/LoginForm";
 import { googleEnabled } from "@/lib/auth/auth";
 import { safeAdminNext } from "@/lib/auth/redirect";
 import { getSession } from "@/lib/auth/session";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 
 export const dynamic = "force-dynamic";
@@ -48,6 +48,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
       <LoginForm
         next={next}
         lang="en"
+        audience="admin"
         googleEnabled={googleEnabled()}
         siteKey={turnstileSiteKey()}
         strings={strings}

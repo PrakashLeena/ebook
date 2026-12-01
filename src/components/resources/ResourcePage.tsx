@@ -10,10 +10,10 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { publicEnv } from "@/lib/env.public";
 import { formatPrice } from "@/lib/format";
-import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART } from "@/lib/i18n/dictionary";
-import { LANGS, type Lang } from "@/lib/i18n/locales";
+import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART } from "@/shared/i18n/dictionary";
+import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { packageStatusStrings, rowStrings } from "@/lib/i18n/strings";
-import { LANG_NATIVE_NAME, t, tf } from "@/lib/i18n/ui";
+import { LANG_NATIVE_NAME, t, tf } from "@/shared/i18n/ui";
 import { publicObjectUrl } from "@/lib/r2/keys";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 import { book, learningResource, learningResourceType } from "@/lib/seo/jsonld";
@@ -27,7 +27,7 @@ import {
   resourceHreflang,
   resourceTitle,
 } from "@/lib/seo/resource";
-import { absoluteUrl, resourceUrl } from "@/lib/urls";
+import { absoluteUrl, resourceUrl } from "@/shared/urls";
 
 import { DownloadButton } from "./DownloadButton";
 import { PaperCover } from "./PaperCover";

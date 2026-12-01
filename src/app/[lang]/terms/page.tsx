@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LegalPage } from "@/components/legal/LegalPage";
 import { TERMS } from "@/content/legal";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 
 import { langParam } from "../params";
 

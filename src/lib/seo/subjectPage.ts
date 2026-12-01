@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
 import type { CatalogCategory, CatalogSubject } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
-import { LANGS, type Lang, type Stream } from "@/lib/i18n/locales";
-import { resourceUrl, subjectUrl } from "@/lib/urls";
+import { LANGS, type Lang, type Stream } from "@/shared/i18n/locales";
+import { resourceUrl, subjectUrl } from "@/shared/urls";
 
 import { subjectSeo } from "./catalogText";
 import { collectionPage, type JsonLdNode } from "./jsonld";

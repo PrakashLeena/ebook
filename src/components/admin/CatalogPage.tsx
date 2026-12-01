@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { STREAM } from "@/lib/i18n/dictionary";
+import { STREAM } from "@/shared/i18n/dictionary";
 import type { CatalogEntity } from "@/lib/validation/admin.schema";
 
 import { emptyEntity } from "./catalogDefaults";

@@ -3,8 +3,8 @@ import "server-only";
 import { connectDb } from "@/lib/db/connect";
 import { DictionaryTerm } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { DEFAULT_LABEL_DICTIONARY, type LabelDictionary } from "@/lib/i18n/labels";
-import { isLevel, isPart, type L3, type Level, type Part, type Term } from "@/lib/i18n/locales";
+import { DEFAULT_LABEL_DICTIONARY, type LabelDictionary } from "@/shared/i18n/labels";
+import { isLevel, isPart, type L3, type Level, type Part, type Term } from "@/shared/i18n/locales";
 
 const l3 = (v: { ta?: string | null; en?: string | null; si?: string | null }): L3 => ({
   ta: v.ta ?? "",

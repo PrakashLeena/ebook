@@ -94,7 +94,13 @@ describe("origins from env (tunnel support)", () => {
   const tunnel = "https://quiet-river-1234.trycloudflare.com";
 
   it("trusts the site URL, AUTH_URL and localhost in dev", () => {
-    expect(configuredOrigins({ NEXT_PUBLIC_SITE_URL: tunnel, AUTH_URL: tunnel }, true)).toEqual([tunnel, "http://localhost:3000", "http://127.0.0.1:3000"]);
+    expect(configuredOrigins({ NEXT_PUBLIC_SITE_URL: tunnel, AUTH_URL: tunnel }, true)).toEqual([
+      tunnel,
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "exp://",
+      "exp://**",
+    ]);
     expect(configuredOrigins({ NEXT_PUBLIC_SITE_URL: "https://example.lk" }, false)).toEqual(["https://example.lk"]);
   });
 

@@ -9,15 +9,16 @@ import { useForm, useWatch } from "react-hook-form";
 
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { STREAM } from "@/lib/i18n/dictionary";
-import { generateLabels, type LabelDictionary } from "@/lib/i18n/labels";
-import { LANGS, type L3, type Level, LEVELS, PARTS, STREAMS, type Stream, type Term } from "@/lib/i18n/locales";
+import { STREAM } from "@/shared/i18n/dictionary";
+import { generateLabels, type LabelDictionary } from "@/shared/i18n/labels";
+import { LANGS, type L3, type Level, LEVELS, PARTS, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
 import { type ResourceMetaInput, resourceMetaSchema } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";
 import { LabelPreview } from "./LabelPreview";
 import { buttonClass, Field, inputClass, secondaryButtonClass } from "./ui";
 import { uploadThumbnail } from "./thumbnail";
+import { finalizePaidPages, uploadPaidPages } from "./paidPages";
 import { findDuplicates, formatMb, sha256File, type UploadRef, uploadPdf } from "./upload";
 
 const MEDIUM_LABEL = { ta: "Tamil", en: "English", si: "Sinhala" } as const;
@@ -171,21 +172,47 @@ export function ResourceForm({
     handleSubmit(async (meta) => {
       setError(null);
       if (!editing && !upload) return setError("Upload the PDF first.");
+      if (file && !upload) return setError("Wait for the PDF upload to finish, or select the file again.");
       const customTitle = override ? meta.customTitle : undefined;
       if (override && !(customTitle?.en && customTitle.si && customTitle.ta)) return setError("Fill all three override titles, or untick override.");
       const payload = { ...meta, customTitle, ...(meta.isPaid ? {} : { priceCents: undefined }) };
+      const publishWhenReady = status === "published" || (status === null && initial?.status === "published");
+      const saveStatus = meta.isPaid && upload ? "draft" : status;
       setBusy(true);
       const res = editing
         ? await adminApi<{ id: string }>("PATCH", `/api/admin/resources/${initial!.id}`, {
             ...payload,
             customTitle: override ? customTitle : initial?.customTitle ? null : undefined,
             ...(upload ? { upload } : {}),
-            ...(status ? { status } : {}),
+            ...(saveStatus ? { status: saveStatus } : {}),
           })
-        : await adminApi<{ id: string }>("POST", "/api/admin/resources", { ...payload, upload, status });
+        : await adminApi<{ id: string }>("POST", "/api/admin/resources", { ...payload, upload, status: saveStatus ?? "draft" });
       if (!res.ok) {
         setBusy(false);
         return setError(describeError(res));
+      }
+      if (meta.isPaid && file && upload) {
+        try {
+          setFileStatus("Rendering and uploading protected pages…");
+          const pageCount = await uploadPaidPages(file, res.data.id, (completed, total) => {
+            setProgress(total === 0 ? 1 : completed / total);
+            setFileStatus(`Rendering and uploading protected pages… ${completed}/${total}`);
+          });
+          await finalizePaidPages(res.data.id, pageCount);
+          if (publishWhenReady) {
+            const published = await adminApi<{ id: string }>("PATCH", `/api/admin/resources/${res.data.id}`, {
+              ...payload,
+              customTitle: override ? customTitle : initial?.customTitle ? null : undefined,
+              status: "published",
+            });
+            if (!published.ok) throw new Error(describeError(published));
+          }
+        } catch (pageError) {
+          setBusy(false);
+          setError(pageError instanceof Error ? pageError.message : "Protected page rendering failed.");
+          if (!editing) router.push(`/admin/resources/${res.data.id}?created=1`);
+          return;
+        }
       }
       const selectedCategory = catalog.categories.find((item) => item.id === meta.categoryId);
       const needsPagePreview = meta.isPaid || selectedCategory?.slug !== "past-papers";

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { DownloadEvent, Resource } from "@/lib/db/models";
 import { publicEnv } from "@/lib/env";
-import { LANGS, type Lang } from "@/lib/i18n/locales";
+import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { publicObjectUrl } from "@/lib/r2/keys";
 import { clientIp, hashIp } from "@/lib/security/ip";
 import { rateLimit, tooManyRequests } from "@/lib/security/ratelimit";
@@ -19,10 +19,6 @@ const querySchema = z.object({ lang: z.enum(LANGS).optional() });
 
 const noStore = { "Cache-Control": "no-store" };
 const json = (body: unknown, status: number) => Response.json(body, { status, headers: noStore });
-
-/** A plain <a href> navigation (not fetch) → send people to pages instead of JSON errors. */
-const isNavigation = (request: Request) =>
-  request.headers.get("sec-fetch-mode") === "navigate" || (request.headers.get("accept") ?? "").includes("text/html");
 
 /**
  * GET /api/download/[id] (docs/04-downloads.md §3)
@@ -65,10 +61,6 @@ export async function GET(request: Request, ctx: RouteContext<"/api/download/[id
     return NextResponse.redirect(publicObjectUrl(base, resource.r2Key), { status: 302, headers: noStore });
   }
 
-  // ── Paid: never served here. Buyers download through their emailed link
-  // (/[lang]/download/[orderId]?t=… → POST /api/orders/[orderId]/download).
-  if (isNavigation(request)) {
-    return NextResponse.redirect(new URL(`/${lang}/checkout/${resourceId}`, request.url), { status: 302, headers: noStore });
-  }
-  return json({ error: "Forbidden" }, 403);
+  // Retired paid endpoint: do not redirect to checkout or expose a PDF URL.
+  return json({ error: "Paid downloads are no longer available. Open your Library." }, 410);
 }

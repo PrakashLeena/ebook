@@ -8,11 +8,11 @@ import { packageProps } from "@/components/package/packageData";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
 import { countsBySubject, getCatalog, getResourceStats, olSubjects, presetsFor, yearRangeBySubject } from "@/lib/db/queries";
-import { LEVEL, LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { SUBJECT_GROUPS } from "@/lib/i18n/locales";
+import { LEVEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { SUBJECT_GROUPS } from "@/shared/i18n/locales";
 import { packageStrings } from "@/lib/i18n/strings";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
-import { t, tf, type UiKey } from "@/lib/i18n/ui";
+import { t, tf, type UiKey } from "@/shared/i18n/ui";
 
 import { langParam } from "../params";
 

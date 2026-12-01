@@ -1,7 +1,7 @@
 import { getImageProps } from "next/image";
 
 import { LEVEL_IMAGE_FILES } from "@/config/levelImages.generated";
-import type { Level } from "@/lib/i18n/locales";
+import type { Level } from "@/shared/i18n/locales";
 
 /** docs/09 §A4: phones get ~92vw, desktop cards are ~340px wide. */
 const SIZES = "(max-width:640px) 92vw, 340px";

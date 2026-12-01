@@ -34,3 +34,13 @@ export function rejectCrossSite(request: Request): Response | null {
   );
   return ok ? null : Response.json({ error: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
 }
+
+/**
+ * Allow native clients with a non-ambient bearer credential to omit Origin. The route must still
+ * validate that token with Better Auth before performing any operation.
+ */
+export function rejectCrossSiteOrBearer(request: Request): Response | null {
+  const authorization = request.headers.get("authorization") ?? "";
+  if (/^Bearer\s+\S+$/i.test(authorization)) return null;
+  return rejectCrossSite(request);
+}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LANGS } from "@/lib/i18n/locales";
+import { LANGS } from "@/shared/i18n/locales";
 
 /** POST /api/contact body. `.strict()` rejects unknown keys. */
 export const contactSchema = z

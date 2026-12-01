@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 
-import { LANGS, type Lang } from "@/lib/i18n/locales";
-import { LANG_NATIVE_NAME, t } from "@/lib/i18n/ui";
+import { LANGS, type Lang } from "@/shared/i18n/locales";
+import { LANG_NATIVE_NAME, t } from "@/shared/i18n/ui";
 
 const LEVELS = ["al", "ol"] as const;
 type ShortcutLevel = (typeof LEVELS)[number];

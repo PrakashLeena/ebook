@@ -556,3 +556,18 @@ body:has(.landing-surface) .site-background__overlay {
     animation: none !important;
   }
 }
+
+@media print {
+  body * {
+    display: none !important;
+  }
+  body::after {
+    position: fixed;
+    inset: 45% 0 auto;
+    display: block !important;
+    color: #1b2a4a;
+    content: "Printing is disabled";
+    font: 700 24px/1.4 system-ui, sans-serif;
+    text-align: center;
+  }
+}

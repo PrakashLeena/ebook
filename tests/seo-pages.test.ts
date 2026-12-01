@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Catalog, CatalogCategory, CatalogSource, CatalogSubject } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
 import { relatedFrom, type ResourceDetail } from "@/lib/db/queries/resourcePage";
-import { slugBase } from "@/lib/i18n/labels";
+import { slugBase } from "@/shared/i18n/labels";
 import { decide } from "@/lib/security/proxy-rules";
 import {
   book,
@@ -23,7 +23,7 @@ import {
   resourceTitle,
 } from "@/lib/seo/resource";
 import { parseSitemapId, SITEMAP_CHUNK, sitemapChunk, sitemapEntries, sitemapIds } from "@/lib/seo/sitemap";
-import { canonicalStream, resourceUrl, subjectUrl } from "@/lib/urls";
+import { canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
 // ── fixtures ────────────────────────────────────────────────────────────────────────────────
 

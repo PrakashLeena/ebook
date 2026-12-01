@@ -1,5 +1,5 @@
 import { trusted } from "@/lib/db/trusted";
-import type { OrderStatus } from "@/lib/i18n/locales";
+import type { OrderStatus } from "@/shared/i18n/locales";
 
 /**
  * Order expiry that does not depend on the cron. The daily cron (vercel.json) only tidies the

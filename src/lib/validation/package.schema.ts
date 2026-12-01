@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LANGS, STREAMS } from "@/lib/i18n/locales";
+import { LANGS, STREAMS } from "@/shared/i18n/locales";
 
 import { objectId, year } from "./common";
 

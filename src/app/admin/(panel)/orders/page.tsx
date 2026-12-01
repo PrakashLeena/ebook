@@ -6,8 +6,8 @@ import { buttonClass, Card, formatDateTime, formatLkr, inputClass, PageTitle, Pa
 import { PAGE_SIZE, pageParam } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
-import { Entitlement, Order, Resource } from "@/lib/db/models";
-import { ORDER_STATUSES } from "@/lib/i18n/locales";
+import { Entitlement, Order } from "@/lib/db/models";
+import { ORDER_STATUSES } from "@/shared/i18n/locales";
 import { effectiveStatus, effectiveStatusFilter, isExpiredPending } from "@/lib/payments/expiry";
 import { buyerEmail, orderIdSchema } from "@/lib/validation/checkout.schema";
 
@@ -23,7 +23,7 @@ function searchFilter(q: string | undefined): Record<string, string> {
 /**
  * /admin/orders — guest orders: buyer name / email / phone, items, status, PayHere data, notify
  * log, access (downloads used / revoked). Per-order actions (audited server-side):
- * refund · revoke · grant (restore + reset counter) · resend link (rotates the token).
+ * refund · revoke · grant · resend library receipt.
  */
 export default async function AdminOrders({ searchParams }: PageProps<"/admin/orders">) {
   await requireAdminPage();
@@ -39,15 +39,10 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
   const filter = { ...effectiveStatusFilter(status, now), ...searchFilter(q) } as Parameters<typeof Order.find>[0];
   const [total, orders, detail] = await Promise.all([
     Order.countDocuments(filter),
-    Order.find(filter, { checkoutNonceHash: 0, downloadTokenHash: 0, returnLinkSealed: 0 }).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
-    selected ? Order.findOne({ orderId: selected }, { checkoutNonceHash: 0, downloadTokenHash: 0, returnLinkSealed: 0 }).lean() : Promise.resolve(null),
+    Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
+    selected ? Order.findOne({ orderId: selected }).lean() : Promise.resolve(null),
   ]);
-  const [access, resource] = detail
-    ? await Promise.all([
-        Entitlement.findOne({ orderId: detail.orderId }).lean(),
-        Resource.findById(detail.items[0].resourceId, { maxDownloadsPerPurchase: 1 }).lean(),
-      ])
-    : [null, null];
+  const access = detail ? await Entitlement.findOne({ orderId: detail.orderId }).lean() : null;
 
   const url = detail ? `/api/admin/orders/${detail.orderId}` : "";
   const paid = detail?.status === "PAID";
@@ -76,12 +71,12 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
             <p>Language: {detail.lang ?? "—"}</p>
             <p>Created: {formatDateTime(detail.createdAt)}</p>
             {detail.paidAt ? <p>Paid: {formatDateTime(detail.paidAt)}</p> : null}
-            <p>Link issued: {detail.downloadTokenIssuedAt ? formatDateTime(detail.downloadTokenIssuedAt) : "—"}</p>
+            <p>Student account: {detail.userId ? "linked" : "not linked"}</p>
             <p>
               Access:{" "}
               {access ? (
                 <>
-                  {access.revoked ? <StatusBadge status="REVOKED" /> : <StatusBadge status="ACTIVE" />} · downloads {access.downloadsUsed}/{resource?.maxDownloadsPerPurchase ?? "?"}
+                  {access.revoked ? <StatusBadge status="REVOKED" /> : <StatusBadge status="ACTIVE" />}
                 </>
               ) : (
                 "none"
@@ -114,8 +109,8 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
             ) : null}
             {paid ? (
               <ConfirmButton
-                label={active ? "Reset download counter" : "Grant access again"}
-                confirm={`Restore access for ${detail.buyer.email} and reset the download counter?`}
+                label={active ? "Restore library access" : "Grant access again"}
+                confirm={`Restore library access for ${detail.buyer.email}?`}
                 method="POST"
                 url={url}
                 body={{ action: "grant" }}
@@ -123,11 +118,11 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
             ) : null}
             {paid && active ? (
               <ConfirmButton
-                label="Email a new link"
-                confirm={`Email a NEW download link to ${detail.buyer.email}? Older links stop working.`}
+                label="Email library receipt"
+                confirm={`Email a Library link to ${detail.buyer.email}?`}
                 method="POST"
                 url={url}
-                body={{ action: "resend-link" }}
+                body={{ action: "resend-receipt" }}
               />
             ) : null}
           </div>

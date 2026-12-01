@@ -1,7 +1,7 @@
 "use client";
 
 import { SlidingIndicator } from "@/components/ui/SlidingIndicator";
-import type { Term } from "@/lib/i18n/locales";
+import type { Term } from "@/shared/i18n/locales";
 
 /** Three equal segmented tabs, always visible; the active pill slides between them. */
 export function TermTabs({

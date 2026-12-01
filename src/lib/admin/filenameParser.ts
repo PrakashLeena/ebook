@@ -1,4 +1,4 @@
-import type { Part, Term } from "@/lib/i18n/locales";
+import type { Part, Term } from "@/shared/i18n/locales";
 
 /**
  * Bulk-upload filename parser (docs/07-admin.md §3) — pure, unit-tested.

@@ -1,5 +1,5 @@
 import { ADMIN_LOGIN_PATH } from "@/lib/auth/redirect";
-import { isLang } from "@/lib/i18n/locales";
+import { isLang } from "@/shared/i18n/locales";
 
 /**
  * Pure routing decisions for src/proxy.ts (unit-tested in tests/proxy-rules.test.ts).

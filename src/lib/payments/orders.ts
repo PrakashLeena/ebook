@@ -6,17 +6,15 @@ import { nanoid } from "nanoid";
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order, ORDER_TTL_MS, Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { publicEnv, serverEnv } from "@/lib/env";
-import type { L3, Lang, OrderStatus } from "@/lib/i18n/locales";
+import { publicEnv } from "@/lib/env";
+import type { L3, Lang, OrderStatus } from "@/shared/i18n/locales";
 import { payhereCheckoutUrl, payhereMerchant } from "@/lib/payhere/config";
 import { decideNotify, evaluateNotify, type NotifyChecks } from "@/lib/payhere/decide";
 import { checkoutHash, formatAmount } from "@/lib/payhere/hash";
 import { maskCard, type NotifyPayload } from "@/lib/payhere/verify";
-import { allowDevFallbacks } from "@/lib/runtime";
 import { audit } from "@/lib/security/audit";
 import type { BuyerInput } from "@/lib/validation/checkout.schema";
 
-import { hashSecret, newSecret, sealToken, unsealToken } from "./tokens";
 
 const oid = (id: string) => new Types.ObjectId(id);
 const l3 = (v: { ta?: string | null; en?: string | null; si?: string | null } | null | undefined): L3 => ({
@@ -35,40 +33,24 @@ export class CheckoutError extends Error {
 }
 
 /** Key for sealing the one-time return-page copy of the download token (AUTH_SECRET in production). */
-function sealSecret(): string {
-  const secret = serverEnv().AUTH_SECRET;
-  if (secret) return secret;
-  if (!allowDevFallbacks()) throw new Error("AUTH_SECRET is required");
-  return "dev-only-return-link-key";
-}
-
-/** The public page an emailed link opens (it shows a Download button; GETs never spend a download). */
-export function downloadPageUrl(lang: Lang, orderId: string, token: string): string {
-  const site = publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/+$/, "");
-  return `${site}/${lang}/download/${orderId}?t=${token}`;
-}
-
 // ── Checkout (guest) ────────────────────────────────────────────────────────────────────────
 
 /**
- * Create a PENDING order for a guest buyer. The price ALWAYS comes from the database
- * (docs/05-payments.md §4.1). Returns the checkout nonce for the HttpOnly cookie — only its
- * hash is stored. Every checkout is a fresh order (no accounts to reuse one by).
+ * Create a PENDING order for a verified student. Price and resource data come from the database.
  */
-export async function createGuestOrder(buyer: BuyerInput, resourceId: string, lang: Lang) {
+export async function createStudentOrder(userId: string, buyer: BuyerInput, resourceId: string, lang: Lang) {
   await connectDb();
   const resource = await Resource.findOne(
-    { _id: oid(resourceId), status: "published", isPaid: true },
+    { _id: oid(resourceId), status: "published", isPaid: true, pagesReady: true },
     { title: 1, customTitle: 1, priceCents: 1 },
   ).lean();
   if (!resource || !resource.priceCents) throw new CheckoutError(404, "not-for-sale");
 
   const title = resource.customTitle?.en ? { ...l3(resource.title), ...l3(resource.customTitle) } : l3(resource.title);
-  const nonce = newSecret();
   const order = await Order.create({
     orderId: `EB-${nanoid(16)}`,
+    userId,
     buyer,
-    checkoutNonceHash: hashSecret(nonce),
     items: [{ resourceId: resource._id, titleSnapshot: title, priceCents: resource.priceCents }],
     amountCents: resource.priceCents,
     currency: "LKR",
@@ -76,7 +58,7 @@ export async function createGuestOrder(buyer: BuyerInput, resourceId: string, la
     lang,
     expiresAt: new Date(Date.now() + ORDER_TTL_MS),
   });
-  return { order, nonce };
+  return { order };
 }
 
 type Buyer = { firstName: string; lastName: string; email: string; phone: string };
@@ -118,13 +100,12 @@ export type NotifyOutcome = {
   checks?: NotifyChecks;
   action: string;
   orderId: string;
-  /** Only on the call that actually flipped the order to PAID: the plaintext token to email (never stored). */
-  paidNow?: { token: string };
+  paidNow?: { userId: string };
 };
 
 /**
  * Apply one notify call: append to notifyLog (always), then — only if authentic — change status.
- * PAID + download token hash + Entitlement happen in ONE transaction and are idempotent:
+ * PAID + user entitlement happen in ONE transaction and are idempotent:
  *   - the order update only matches while status != PAID (a retry changes nothing, no new token)
  *   - the Entitlement is an upsert on the unique orderId index.
  */
@@ -152,7 +133,6 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
   const resourceId = order.items[0].resourceId;
 
   if (decision.action === "pay") {
-    const token = newSecret();
     const session = await conn.startSession();
     let paidNow = false;
     try {
@@ -165,20 +145,22 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
               status: "PAID",
               paidAt: now,
               payhere,
-              downloadTokenHash: hashSecret(token),
-              downloadTokenIssuedAt: now,
-              returnLinkSealed: sealToken(token, order.orderId, sealSecret()),
             },
             $unset: { statusNote: 1 },
           },
           { session },
         );
         if (res.modifiedCount === 0) return; // a concurrent retry got here first
-        await Entitlement.updateOne(
-          { orderId: order.orderId },
-          { $setOnInsert: { resourceId, downloadsUsed: 0 }, $set: { revoked: false } },
-          { upsert: true, session },
-        );
+        if (order.userId) {
+          await Entitlement.updateOne(
+            { orderId: order.orderId },
+            {
+              $setOnInsert: { userId: order.userId, resourceId, downloadsUsed: 0, lastReadPage: 1 },
+              $set: { userId: order.userId, revoked: false },
+            },
+            { upsert: true, session },
+          );
+        }
         paidNow = true;
       });
     } finally {
@@ -186,7 +168,7 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
     }
     if (paidNow) {
       await audit({ action: "order.paid", targetType: "order", targetId: order.orderId, after: { amountCents: order.amountCents, resourceId: String(resourceId) }, ipHash });
-      return { found: true, checks, action: "paid", orderId: order.orderId, paidNow: { token } };
+      return { found: true, checks, action: "paid", orderId: order.orderId, paidNow: order.userId ? { userId: order.userId } : undefined };
     }
     return { found: true, checks, action: "already paid", orderId: order.orderId };
   }
@@ -199,7 +181,7 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
   if (decision.action === "chargeback") {
     await Order.updateOne(
       { _id: order._id, status: "PAID" },
-      { $set: { status: "CHARGEDBACK", payhere, statusNote: "chargeback" }, $unset: { returnLinkSealed: 1 } },
+      { $set: { status: "CHARGEDBACK", payhere, statusNote: "chargeback" } },
     );
     await Entitlement.updateOne({ orderId: order.orderId }, { $set: { revoked: true } });
     await audit({ action: "order.chargeback", targetType: "order", targetId: order.orderId, after: { revoked: true }, ipHash });
@@ -215,35 +197,6 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
  * Atomically take (and delete) the sealed copy of the token. The first caller gets the link;
  * every later call gets null — the buyer then uses the emailed link.
  */
-export async function takeReturnLink(orderId: string, lang: Lang): Promise<string | null> {
-  await connectDb();
-  const before = await Order.findOneAndUpdate(
-    { orderId, status: "PAID", returnLinkSealed: trusted({ $exists: true }) },
-    { $unset: { returnLinkSealed: 1 } },
-    { projection: { returnLinkSealed: 1 } },
-  ).lean();
-  const token = unsealToken(before?.returnLinkSealed, orderId, sealSecret());
-  return token ? downloadPageUrl(lang, orderId, token) : null;
-}
-
-// ── Token rotation (resend-link page + admin) ───────────────────────────────────────────────
-
-/**
- * Issue a NEW token for a PAID order with active access (old links stop working) and return it
- * (plaintext, to email). null when the order is not eligible. Also drops any unrevealed return copy.
- */
-export async function rotateDownloadToken(orderId: string): Promise<string | null> {
-  await connectDb();
-  const active = await Entitlement.exists({ orderId, revoked: false });
-  if (!active) return null;
-  const token = newSecret();
-  const res = await Order.updateOne(
-    { orderId, status: "PAID" },
-    { $set: { downloadTokenHash: hashSecret(token), downloadTokenIssuedAt: new Date() }, $unset: { returnLinkSealed: 1 } },
-  );
-  return res.modifiedCount === 1 ? token : null;
-}
-
 // ── Cron: expire stale PENDING orders ───────────────────────────────────────────────────────
 
 /**
@@ -262,7 +215,7 @@ export async function expirePendingOrders(now = new Date()) {
   return { expired: res.modifiedCount };
 }
 
-// ── Admin: refund / revoke / grant / resend-link — all per order ────────────────────────────
+// ── Admin: refund / revoke / grant — all per order ──────────────────────────────────────────
 
 type Actor = { id: string; ipHash?: string; ua?: string | null };
 type AdminResult = { ok: true; message: string } | { ok: false; status: 400 | 404 | 409; error: string };
@@ -274,7 +227,7 @@ export async function refundOrder(orderId: string, actor: Actor): Promise<AdminR
   await connectDb();
   const res = await Order.updateOne(
     { orderId, status: "PAID" },
-    { $set: { status: "REFUNDED", statusNote: "refunded by admin" }, $unset: { returnLinkSealed: 1 } },
+    { $set: { status: "REFUNDED", statusNote: "refunded by admin" } },
   );
   if (res.matchedCount === 0) return notPaid(orderId);
   const ent = await Entitlement.updateOne({ orderId }, { $set: { revoked: true } });
@@ -287,21 +240,21 @@ export async function revokeOrderAccess(orderId: string, actor: Actor): Promise<
   await connectDb();
   const res = await Entitlement.updateOne({ orderId, revoked: false }, { $set: { revoked: true } });
   if (res.matchedCount === 0) return { ok: false, status: 404, error: "No active access for this order" };
-  await Order.updateOne({ orderId }, { $unset: { returnLinkSealed: 1 } });
   await audit({ ...auditBase(orderId, actor), action: "order.revoke", after: { revoked: true } });
   return { ok: true, message: "Access revoked. Existing links now return 403." };
 }
 
-/** Restore access for a PAID order and reset its download counter (audited). Links keep their token. */
+/** Restore access for a PAID order (audited). */
 export async function grantOrderAccess(orderId: string, actor: Actor): Promise<AdminResult> {
   await connectDb();
-  const order = await Order.findOne({ orderId }, { status: 1, items: 1 }).lean();
+  const order = await Order.findOne({ orderId }, { status: 1, items: 1, userId: 1 }).lean();
   if (!order) return { ok: false, status: 404, error: "Order not found" };
   if (order.status !== "PAID") return notPaid(orderId, order.status);
+  if (!order.userId) return { ok: false, status: 409, error: "Link this order to a student account before granting access" };
   const before = await Entitlement.findOne({ orderId }).lean();
   await Entitlement.updateOne(
     { orderId },
-    { $set: { revoked: false, downloadsUsed: 0 }, $setOnInsert: { resourceId: order.items[0].resourceId } },
+    { $set: { userId: order.userId, revoked: false }, $setOnInsert: { resourceId: order.items[0].resourceId } },
     { upsert: true },
   );
   await audit({
@@ -314,17 +267,6 @@ export async function grantOrderAccess(orderId: string, actor: Actor): Promise<A
 }
 
 /** Rotate the token and email a fresh link to the buyer (audited). */
-export async function adminResendLink(orderId: string, actor: Actor): Promise<AdminResult & { token?: string; lang?: Lang }> {
-  await connectDb();
-  const order = await Order.findOne({ orderId }, { status: 1, lang: 1 }).lean();
-  if (!order) return { ok: false, status: 404, error: "Order not found" };
-  if (order.status !== "PAID") return notPaid(orderId, order.status);
-  const token = await rotateDownloadToken(orderId);
-  if (!token) return { ok: false, status: 409, error: "Access is revoked — grant it first" };
-  await audit({ ...auditBase(orderId, actor), action: "order.resend-link", after: { rotated: true } });
-  return { ok: true, message: "New link emailed. Older links stop working.", token };
-}
-
 function notPaid(orderId: string, status?: string): AdminResult {
   return { ok: false, status: status ? 400 : 404, error: status ? `Only PAID orders (this one is ${status})` : `Order ${orderId} is not PAID or not found` };
 }

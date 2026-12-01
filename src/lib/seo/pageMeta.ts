@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { LEVEL_IMAGE_FILES } from "@/config/levelImages.generated";
 import { siteConfig } from "@/config/site";
-import { LANGS, type Lang, type Level } from "@/lib/i18n/locales";
+import { LANGS, type Lang, type Level } from "@/shared/i18n/locales";
 
 import { HREFLANG, MAX_TITLE, OG_LOCALE } from "./resource";
 

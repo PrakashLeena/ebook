@@ -1,7 +1,7 @@
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { LEGAL_IS_DRAFT, LEGAL_LAST_UPDATED, type LegalDoc } from "@/content/legal";
-import type { Lang } from "@/lib/i18n/locales";
-import { t, type UiKey } from "@/lib/i18n/ui";
+import type { Lang } from "@/shared/i18n/locales";
+import { t, type UiKey } from "@/shared/i18n/ui";
 
 /** Terms / Privacy / Refund: localized title + English body (see src/content/legal.ts). */
 export function LegalPage({ lang, slug, titleKey, doc }: { lang: Lang; slug: string; titleKey: UiKey; doc: LegalDoc }) {

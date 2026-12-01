@@ -2,8 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
-import type { Lang } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import type { Lang } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 
 const links = (lang: Lang) =>
   [

@@ -2,7 +2,7 @@ import "server-only";
 
 import { connectDb } from "@/lib/db/connect";
 import { Category, PackagePreset, Source, Subject } from "@/lib/db/models";
-import type { L3, Lang, Level, SourceType, Stream } from "@/lib/i18n/locales";
+import type { L3, Lang, Level, SourceType, Stream } from "@/shared/i18n/locales";
 
 type Names = { ta?: string | null; en?: string | null; si?: string | null } | null | undefined;
 const l3 = (v: Names): L3 => ({ ta: v?.ta ?? "", en: v?.en ?? "", si: v?.si ?? "" });

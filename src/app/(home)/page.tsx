@@ -5,8 +5,8 @@ import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { Hero } from "@/components/nav/Hero";
 import { HomePastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
 import { MiniFooter } from "@/components/ui/Footer";
-import { type Lang, LANGS } from "@/lib/i18n/locales";
-import { LANG_NATIVE_NAME, MEDIUM_CARD_SUBTITLE, MEDIUM_PROMPT, t } from "@/lib/i18n/ui";
+import { type Lang, LANGS } from "@/shared/i18n/locales";
+import { LANG_NATIVE_NAME, MEDIUM_CARD_SUBTITLE, MEDIUM_PROMPT, t } from "@/shared/i18n/ui";
 import { levelKeywords } from "@/lib/seo/catalogText";
 import { allLangPaths, pageMetadata } from "@/lib/seo/pageMeta";
 

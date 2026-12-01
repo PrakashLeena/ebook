@@ -6,8 +6,8 @@
 // the real value is in titles/descriptions/H1/body). Tanglish/Singlish go into meta keywords and the
 // one-line "Also searched as" on subject pages. Never keyword-stuff hidden text.
 // ─────────────────────────────────────────────────────────────
-import { LEVEL_SHORT, MEDIUM_LABEL } from "@/lib/i18n/dictionary";
-import type { L3, Lang, Level, Stream, Term } from "@/lib/i18n/locales";
+import { LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary";
+import type { L3, Lang, Level, Stream, Term } from "@/shared/i18n/locales";
 
 import { type KeywordBlock, KEYWORD_BLOCKS, type KeywordTag } from "./seoKeywords.generated";
 

@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 
 import { LevelPicture } from "@/components/ui/LevelPicture";
-import type { Level } from "@/lib/i18n/locales";
+import type { Level } from "@/shared/i18n/locales";
 
 export type Tint = "al" | "ol" | "grade";
 

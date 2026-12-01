@@ -1,6 +1,6 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
-import { DOWNLOAD_KINDS } from "@/lib/i18n/locales";
+import { DOWNLOAD_KINDS } from "@/shared/i18n/locales";
 
 /** Analytics + abuse detection. Auto-deleted after 180 days. */
 export const DOWNLOAD_EVENT_TTL_SECONDS = 180 * 24 * 60 * 60;

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import type { Lang } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import type { Lang } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 
 import { BackButton } from "./BackButton";
 import { Wordmark } from "./Hero";

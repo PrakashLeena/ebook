@@ -9,9 +9,9 @@ import { StoreGrid, StoreGridView, type StoreCard } from "@/components/store/Sto
 import { getStore } from "@/lib/db/queries/store";
 import { publicEnv } from "@/lib/env";
 import { formatBytes, formatPrice } from "@/lib/format";
-import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { LEVELS } from "@/lib/i18n/locales";
-import { pageCount, t, tf } from "@/lib/i18n/ui";
+import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { LEVELS } from "@/shared/i18n/locales";
+import { pageCount, t, tf } from "@/shared/i18n/ui";
 import { publicObjectUrl } from "@/lib/r2/keys";
 
 import { langParam } from "../params";

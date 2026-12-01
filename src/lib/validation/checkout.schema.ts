@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LANGS } from "@/lib/i18n/locales";
+import { LANGS } from "@/shared/i18n/locales";
 import { TOKEN_RE } from "@/lib/payments/tokens";
 
 import { objectId } from "./common";
@@ -53,5 +53,5 @@ export const resendLinkSchema = z
   .strict();
 
 /** Admin: per-order actions. */
-export const adminOrderActionSchema = z.object({ action: z.enum(["refund", "revoke", "grant", "resend-link"]) }).strict();
+export const adminOrderActionSchema = z.object({ action: z.enum(["refund", "revoke", "grant", "resend-receipt"]) }).strict();
 export type AdminOrderAction = z.infer<typeof adminOrderActionSchema>["action"];

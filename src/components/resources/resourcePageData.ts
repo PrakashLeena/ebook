@@ -15,11 +15,11 @@ import {
   type RelatedResources,
   type ResourceDetail,
 } from "@/lib/db/queries";
-import { GRADE_LABEL, LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
-import type { Lang } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { GRADE_LABEL, LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
+import type { Lang } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 import type { ResourceNames } from "@/lib/seo/resource";
-import { canonicalStream, resourceUrl, subjectUrl } from "@/lib/urls";
+import { canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
 export type ResourcePageData = {
   lang: Lang;

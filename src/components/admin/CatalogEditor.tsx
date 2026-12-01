@@ -4,8 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { STREAM } from "@/lib/i18n/dictionary";
-import { GRADES, LANGS, type L3, LEVELS, SOURCE_TYPES, STREAMS, SUBJECT_GROUPS } from "@/lib/i18n/locales";
+import { STREAM } from "@/shared/i18n/dictionary";
+import { GRADES, LANGS, type L3, LEVELS, SOURCE_TYPES, STREAMS, SUBJECT_GROUPS } from "@/shared/i18n/locales";
 import { type CatalogEntity, catalogSchemas } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";

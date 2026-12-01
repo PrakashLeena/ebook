@@ -7,9 +7,9 @@ import { GradeTile } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
-import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { GRADES } from "@/lib/i18n/locales";
-import { t, tf } from "@/lib/i18n/ui";
+import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { GRADES } from "@/shared/i18n/locales";
+import { t, tf } from "@/shared/i18n/ui";
 
 import { langParam } from "../params";
 

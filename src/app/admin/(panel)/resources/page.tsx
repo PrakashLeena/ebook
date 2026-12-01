@@ -9,8 +9,8 @@ import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { STREAM } from "@/lib/i18n/dictionary";
-import { LANGS, LEVELS, RESOURCE_STATUSES, STREAMS } from "@/lib/i18n/locales";
+import { STREAM } from "@/shared/i18n/dictionary";
+import { LANGS, LEVELS, RESOURCE_STATUSES, STREAMS } from "@/shared/i18n/locales";
 import { objectId } from "@/lib/validation/common";
 
 const filtersSchema = z.object({

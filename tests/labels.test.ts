@@ -10,7 +10,7 @@ import {
   type CategoryDef,
   type SourceDef,
   type SubjectDef,
-} from "@/lib/i18n/dictionary";
+} from "@/shared/i18n/dictionary";
 import {
   MEDIUM_SLUG_WORD,
   buildFileName,
@@ -19,8 +19,8 @@ import {
   toAsciiSlug,
   uniqueSlug,
   type LabelInput,
-} from "@/lib/i18n/labels";
-import { LANGS, OL_GRADE, PARTS, TERMS, type Lang, type Part } from "@/lib/i18n/locales";
+} from "@/shared/i18n/labels";
+import { LANGS, OL_GRADE, PARTS, TERMS, type Lang, type Part } from "@/shared/i18n/locales";
 
 const subj = (level: SubjectDef["level"], slug: string) => {
   const s = findSubject(level, slug);

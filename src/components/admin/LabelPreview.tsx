@@ -1,8 +1,8 @@
 "use client";
 
-import { STREAM } from "@/lib/i18n/dictionary";
-import type { Labels } from "@/lib/i18n/labels";
-import type { L3, Stream } from "@/lib/i18n/locales";
+import { STREAM } from "@/shared/i18n/dictionary";
+import type { Labels } from "@/shared/i18n/labels";
+import type { L3, Stream } from "@/shared/i18n/locales";
 
 /** Live trilingual preview of the generated titles (mockup screen 8, right panel). */
 export function LabelPreview({

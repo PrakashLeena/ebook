@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { GRADES, isLang, isStream, type Grade, type Lang, type Stream } from "@/lib/i18n/locales";
+import { GRADES, isLang, isStream, type Grade, type Lang, type Stream } from "@/shared/i18n/locales";
 
 /** Validate route params; anything unexpected is a 404 (never passed to a query as-is). */
 export function langParam(value: string): Lang {

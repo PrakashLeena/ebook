@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import type { L3 } from "@/lib/i18n/locales";
+import type { L3 } from "@/shared/i18n/locales";
 
 import { adminApi, describeError } from "./adminApi";
 import { buttonClass, inputClass } from "./ui";

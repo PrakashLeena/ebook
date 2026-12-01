@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { LANGS } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { LANGS } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 
 import { allFontsClass } from "./fonts";
 import "./globals.css";

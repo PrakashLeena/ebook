@@ -2,8 +2,8 @@
  * schema.org JSON-LD builders (docs/08-seo.md §5, docs/09 §B6). Pure — unit-tested for the
  * structure Google's Rich Results Test expects (tests/jsonld.test.ts).
  */
-import type { Lang, Level } from "@/lib/i18n/locales";
-import { absoluteUrl } from "@/lib/urls";
+import type { Lang, Level } from "@/shared/i18n/locales";
+import { absoluteUrl } from "@/shared/urls";
 
 export type JsonLdNode = Record<string, unknown>;
 

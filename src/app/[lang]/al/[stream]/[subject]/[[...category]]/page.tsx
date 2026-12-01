@@ -13,9 +13,9 @@ import {
   inMedium,
   streamSubjects,
 } from "@/lib/db/queries";
-import { LEVEL_SHORT, STREAM } from "@/lib/i18n/dictionary";
-import { LANGS, type Lang, STREAMS } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
+import { LANGS, type Lang, STREAMS } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
 
 import { categoryParam, langParam, slugParam, streamParam } from "../../../../params";

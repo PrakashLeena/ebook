@@ -10,7 +10,7 @@
  *          bundles/{packageHash}.zip        (lifecycle: 30 days)
  *          uploads/tmp/{uuid}.{ext}         (lifecycle: 1 day)
  */
-import type { Lang, Level, Part } from "@/lib/i18n/locales";
+import type { Lang, Level, Part } from "@/shared/i18n/locales";
 
 const SHA_RE = /^[a-f0-9]{64}$/;
 const OBJECT_ID_RE = /^[a-f0-9]{24}$/;
@@ -44,6 +44,15 @@ export function freeKey(input: {
 }
 
 export const paidKey = (resourceId: string, sha256: string) => `paid/${assertId(resourceId)}/${sha8(sha256)}.pdf`;
+
+export const paidPagePrefix = (resourceId: string, sha256: string) =>
+  `pages/${assertId(resourceId)}/${sha8(sha256)}/`;
+
+export const paidPageKey = (prefix: string, page: number, width: 800 | 1400) => {
+  if (!/^pages\/[a-f\d]{24}\/[a-f0-9]{8}\/$/.test(prefix)) throw new Error("bad page prefix");
+  if (!Number.isInteger(page) || page < 1 || page > 100_000) throw new Error("bad page number");
+  return `${prefix}${page}-${width}.webp`;
+};
 
 export const coverKey = (resourceId: string, sha256: string) => `covers/${assertId(resourceId)}-${sha8(sha256)}.webp`;
 

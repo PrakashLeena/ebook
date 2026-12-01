@@ -13,9 +13,9 @@ import {
   inMedium,
   olSubjects,
 } from "@/lib/db/queries";
-import { LEVEL_SHORT } from "@/lib/i18n/dictionary";
-import { LANGS, type Lang } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { LANGS, type Lang } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
 
 import { categoryParam, langParam, slugParam } from "../../../params";

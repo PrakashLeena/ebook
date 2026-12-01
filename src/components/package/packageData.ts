@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Catalog, CatalogPreset, CatalogSubject, ResourceStatRow } from "@/lib/db/queries";
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 
 import type { PackageStat } from "./PackageBuilder";
 import type { PresetOption } from "./PresetChips";

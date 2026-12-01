@@ -2,7 +2,7 @@ import "server-only";
 
 import { serverEnv } from "@/lib/env";
 import { publicEnv } from "@/lib/env.public";
-import { absoluteUrl } from "@/lib/urls";
+import { absoluteUrl } from "@/shared/urls";
 
 /** Where the key is published for verification (src/app/indexnow-key.txt/route.ts). */
 export const INDEXNOW_KEY_PATH = "/indexnow-key.txt";

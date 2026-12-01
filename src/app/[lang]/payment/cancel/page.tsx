@@ -3,10 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
+import { getSession } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Order } from "@/lib/db/models";
-import { t } from "@/lib/i18n/ui";
-import { hasCheckoutCookie } from "@/lib/payments/checkout-cookie";
+import { t } from "@/shared/i18n/ui";
 import { orderIdSchema } from "@/lib/validation/checkout.schema";
 
 import { langParam } from "../../params";
@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/payment/ca
   return { title: t(lang, "paymentCancelled"), robots: { index: false, follow: false } };
 }
 
-/** "/[lang]/payment/cancel" — nothing changes on our side; "Try again" for this browser's own order (checkout cookie). */
+/** A cancel URL only offers a retry to the authenticated order owner. */
 export default async function PaymentCancelPage({ params, searchParams }: PageProps<"/[lang]/payment/cancel">) {
   const lang = langParam((await params).lang);
   const raw = (await searchParams).order_id;
@@ -27,8 +27,11 @@ export default async function PaymentCancelPage({ params, searchParams }: PagePr
   let retryHref = `/${lang}/books`;
   if (orderId.success) {
     await connectDb();
-    const order = await Order.findOne({ orderId: orderId.data }, { items: 1, checkoutNonceHash: 1 }).lean();
-    if (order && (await hasCheckoutCookie(orderId.data, order.checkoutNonceHash))) {
+    const [order, session] = await Promise.all([
+      Order.findOne({ orderId: orderId.data }, { items: 1, userId: 1 }).lean(),
+      getSession(),
+    ]);
+    if (order && session && order.userId === session.user.id) {
       retryHref = `/${lang}/checkout/${String(order.items[0].resourceId)}`;
     }
   }

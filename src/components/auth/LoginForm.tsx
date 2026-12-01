@@ -41,15 +41,13 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
 }
 
 /**
- * Admin login only (/admin/login — public users never log in). Two big options: Continue with
- * Google, or Email me a code (OTP). The server allows only ADMIN_EMAILS and answers every other
- * email with the same generic response, so the "code sent" text never confirms an address.
- * Talks to Better Auth's endpoints with plain fetch (no auth-client bundle). Turnstile is
- * required before an OTP is sent; the server re-checks it.
+ * Shared student/admin sign-in form. The admin page marks its OTP audience explicitly; the
+ * server applies the allow-list there. Student OTP sends are independently Turnstile/rate limited.
  */
 export function LoginForm({
   next,
   lang,
+  audience = "student",
   googleEnabled,
   siteKey,
   strings,
@@ -57,6 +55,7 @@ export function LoginForm({
 }: {
   next: string;
   lang: string;
+  audience?: "admin" | "student";
   googleEnabled: boolean;
   siteKey: string | undefined;
   strings: LoginStrings;
@@ -76,7 +75,11 @@ export function LoginForm({
   async function google() {
     setBusy(true);
     setError(null);
-    const { res, data } = await postJson("/api/auth/sign-in/social", { provider: "google", callbackURL: next, errorCallbackURL: "/admin/login?error=denied" });
+    const { res, data } = await postJson("/api/auth/sign-in/social", {
+      provider: "google",
+      callbackURL: next,
+      errorCallbackURL: `/${lang}/login?error=denied`,
+    });
     if (res.ok && data?.url) {
       window.location.href = data.url;
       return;
@@ -95,7 +98,7 @@ export function LoginForm({
     const { res } = await postJson(
       "/api/auth/email-otp/send-verification-otp",
       { email: value, type: "sign-in" },
-      { [TURNSTILE_HEADER]: token },
+      { [TURNSTILE_HEADER]: token, ...(audience === "admin" ? { "X-Auth-Audience": "admin" } : {}) },
     );
     // Tokens are single-use: always get a fresh widget for the next attempt.
     setToken(null);

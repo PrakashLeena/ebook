@@ -6,8 +6,8 @@ import { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { AuditLog, Category, Resource, Source, Subject } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, slugBase, uniqueSlug } from "@/lib/i18n/labels";
-import type { L3, Lang, Level, Part, Term } from "@/lib/i18n/locales";
+import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, slugBase, uniqueSlug } from "@/shared/i18n/labels";
+import type { L3, Lang, Level, Part, Term } from "@/shared/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
 import { finaliseUpload, UploadError } from "@/lib/r2/finalise";
 import { freeKey, paidKey, thumbKey } from "@/lib/r2/keys";
@@ -181,6 +181,7 @@ async function createOne(
     throw err;
   }
 
+  const actualStatus = meta.isPaid && status === "published" ? "draft" : status;
   try {
     await Resource.create({
       _id: id,
@@ -204,12 +205,15 @@ async function createOne(
       mime: "application/pdf",
       sha256: upload.sha256.toLowerCase(),
       ...(file.pages ? { pages: file.pages } : {}),
+      ...(meta.isPaid
+        ? { pagesPrefix: `pages/${String(id)}/${upload.sha256.slice(0, 8)}/`, pagesReady: false, pageWidths: [800, 1400] }
+        : {}),
       isPaid: meta.isPaid,
       ...(meta.isPaid ? { priceCents: meta.priceCents } : {}),
       watermark: meta.isPaid ? meta.watermark : false,
       maxDownloadsPerPurchase: meta.maxDownloadsPerPurchase,
-      status,
-      ...(status === "published" ? { publishedAt: new Date() } : {}),
+      status: actualStatus,
+      ...(actualStatus === "published" ? { publishedAt: new Date() } : {}),
       createdBy: oid(actor.id),
     });
   } catch (err) {
@@ -217,9 +221,9 @@ async function createOne(
     throw err;
   }
 
-  const after = { slug, title: labels.title.en, isPaid: meta.isPaid, priceCents: meta.priceCents, status, bucket: target.bucket };
+  const after = { slug, title: labels.title.en, isPaid: meta.isPaid, priceCents: meta.priceCents, status: actualStatus, bucket: target.bucket };
   await audit({ actorId: actor.id, action: "resource.create", targetType: "resource", targetId: String(id), after, ipHash: actor.ipHash, ua: actor.ua });
-  if (status === "published") {
+  if (actualStatus === "published") {
     await audit({ actorId: actor.id, action: "resource.publish", targetType: "resource", targetId: String(id), ipHash: actor.ipHash, ua: actor.ua });
   }
   return {
@@ -227,7 +231,7 @@ async function createOne(
     slug,
     title: labels.title,
     subjectId: String(refs.subject._id),
-    page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status } },
+    page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status: actualStatus } },
   };
 }
 
@@ -341,6 +345,9 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     isPaid: patch.isPaid ?? doc.isPaid,
     priceCents: patch.isPaid === false ? undefined : (patch.priceCents ?? doc.priceCents ?? undefined),
   };
+  if (patch.status === "published" && meta.isPaid && !doc.pagesReady && !patch.upload) {
+    throw new AdminError(400, "Render paid pages before publishing");
+  }
   assertMeta(meta);
   const refs = await loadRefs(meta);
   const dict = await getLabelDictionary();
@@ -393,6 +400,16 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     r2Key: newLocation.key,
     sha256,
   });
+  if (!meta.isPaid) {
+    doc.set({ pagesPrefix: undefined, pageCount: undefined, pagesReady: false, pageWidths: [800, 1400] });
+  } else if (patch.upload || !before.isPaid) {
+    doc.set({
+      pagesPrefix: `pages/${id}/${sha256.slice(0, 8)}/`,
+      pageCount: undefined,
+      pagesReady: false,
+      pageWidths: [800, 1400],
+    });
+  }
   if (patch.syllabus !== undefined) doc.set("syllabus", patch.syllabus);
   if (patch.maxDownloadsPerPurchase !== undefined) doc.set("maxDownloadsPerPurchase", patch.maxDownloadsPerPurchase);
   if (patch.customTitle === null) doc.set("customTitle", undefined);
@@ -485,8 +502,12 @@ export async function bulkResourceAction(
   const ids = [...new Set(input.ids)].map(oid);
   const docs = await Resource.find(
     { _id: trusted({ $in: ids }) },
-    { subjectId: 1, status: 1, isPaid: 1, priceCents: 1, slug: 1, medium: 1 },
+    { subjectId: 1, status: 1, isPaid: 1, pagesReady: 1, priceCents: 1, slug: 1, medium: 1 },
   ).lean();
+  if (input.action === "publish") {
+    const blocked = docs.find((doc) => doc.isPaid && !doc.pagesReady);
+    if (blocked) throw new AdminError(400, `Render paid pages before publishing resource ${String(blocked._id)}`);
+  }
   const pages: Parameters<typeof revalidateResourcePages>[0] = [];
   let changed = 0;
   const audits: Record<string, unknown>[] = [];

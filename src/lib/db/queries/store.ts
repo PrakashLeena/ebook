@@ -5,7 +5,7 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource, Subject } from "@/lib/db/models";
-import type { L3, Lang, Level } from "@/lib/i18n/locales";
+import type { L3, Lang, Level } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 
 import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG } from "./tags";

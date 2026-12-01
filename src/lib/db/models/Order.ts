@@ -1,6 +1,6 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
-import { LANGS, ORDER_STATUSES } from "@/lib/i18n/locales";
+import { LANGS, ORDER_STATUSES } from "@/shared/i18n/locales";
 
 import { MIN_PRICE_CENTS } from "./Resource";
 import { baseOptions, intMin, L3Schema } from "./shared";
@@ -32,7 +32,7 @@ const PayhereSchema = new Schema(
   { _id: false, strict: "throw" },
 );
 
-/** Guest buyer (no accounts). Sent to PayHere and used for the emailed link + watermark. */
+/** Payment snapshot, retained for receipts and transaction records. */
 const BuyerSchema = new Schema(
   {
     firstName: { type: String, required: true, trim: true, maxlength: 50 },
@@ -42,8 +42,6 @@ const BuyerSchema = new Schema(
   },
   { _id: false, strict: "throw" },
 );
-
-const SHA256_HEX = [/^[a-f0-9]{64}$/, "must be a sha256 hex digest"] as [RegExp, string];
 
 const NotifyLogSchema = new Schema(
   {
@@ -58,14 +56,8 @@ const NotifyLogSchema = new Schema(
 const OrderSchema = new Schema(
   {
     orderId: { type: String, required: true, match: [ORDER_ID_RE, "invalid orderId"] },
+    userId: { type: String, trim: true, maxlength: 128, index: true },
     buyer: { type: BuyerSchema, required: true },
-    // sha256 of the 32-byte checkout nonce kept in the buyer's HttpOnly cookie (return page binding).
-    checkoutNonceHash: { type: String, required: true, match: SHA256_HEX },
-    // sha256 of the 32-byte download token (set on PAID, rotated by resend-link). The token itself is never stored.
-    downloadTokenHash: { type: String, match: SHA256_HEX },
-    downloadTokenIssuedAt: { type: Date },
-    // AES-GCM sealed copy of the current token for the ONE return-page reveal; $unset when shown.
-    returnLinkSealed: { type: String, maxlength: 200 },
     items: {
       type: [OrderItemSchema],
       // v1: exactly one item (buy-now)

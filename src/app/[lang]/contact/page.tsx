@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ContactForm } from "@/components/contact/ContactForm";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { siteConfig } from "@/config/site";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 
 import { langParam } from "../params";

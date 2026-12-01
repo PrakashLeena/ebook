@@ -14,10 +14,10 @@ import {
   type ResourceItem,
   sourceMap,
 } from "@/lib/db/queries";
-import type { Lang, Term } from "@/lib/i18n/locales";
+import type { Lang, Term } from "@/shared/i18n/locales";
 import { type RowView, toRowView } from "@/lib/i18n/rowLabel";
 import { gradeBrowserStrings, rowStrings, yearRangeStrings } from "@/lib/i18n/strings";
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 
 import { CategoryTabs } from "./CategoryTabs";

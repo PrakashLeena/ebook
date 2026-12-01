@@ -12,6 +12,16 @@ import { isGoneSlug } from "@/lib/seo/gone";
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  if (/^\/(?:ta|en|si)\/(?:download|resend-link)(?:\/|$)/.test(pathname) || pathname === "/api/resend-link") {
+    return new NextResponse(LEGACY_LIBRARY_HTML, {
+      status: 410,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
   if (
     pathname.startsWith("/images/bg/") &&
     request.headers.get("save-data")?.toLowerCase() === "on"
@@ -78,6 +88,8 @@ function withRememberedLang(request: NextRequest, response: NextResponse): NextR
 
 /** Minimal trilingual 410 page for archived papers (no app shell: it is answered here). */
 const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Removed · e-book</title><style>body{font-family:system-ui,sans-serif;background:#faf7f0;color:#1b2a4a;margin:0;display:grid;place-items:center;min-height:100dvh;padding:16px;text-align:center}a{color:#1b2a4a;font-weight:700}</style></head><body><main><h1>This paper was removed</h1><p lang="ta">இந்த வினாத்தாள் நீக்கப்பட்டது</p><p lang="si">මෙම ප්‍රශ්න පත්‍රය ඉවත් කර ඇත</p><p><a href="/">e-book</a></p></main></body></html>`;
+
+const LEGACY_LIBRARY_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Paid downloads retired · e-book</title></head><body><main><h1>Paid downloads are no longer available</h1><p>Sign in and open your Library to read purchased books.</p><p><a href="/en/login">Student sign in</a></p></main></body></html>`;
 
 export const config = {
   // Everything except Next's static asset pipeline; finer decisions happen in decide().

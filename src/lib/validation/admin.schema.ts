@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { GRADES, LANGS, LEVELS, OL_GRADE, PARTS, SOURCE_TYPES, STREAMS, SUBJECT_GROUPS, SYLLABI } from "@/lib/i18n/locales";
+import { GRADES, LANGS, LEVELS, OL_GRADE, PARTS, SOURCE_TYPES, STREAMS, SUBJECT_GROUPS, SYLLABI } from "@/shared/i18n/locales";
 
 import { objectId, sha256Hex, slug, year } from "./common";
 

@@ -3,7 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback } from "react";
 
-import type { Lang, Term } from "@/lib/i18n/locales";
+import type { Lang, Term } from "@/shared/i18n/locales";
 import type { RowView } from "@/lib/i18n/rowLabel";
 
 import { EmptyState } from "./EmptyState";

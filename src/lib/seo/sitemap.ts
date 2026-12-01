@@ -8,9 +8,9 @@ import { Resource } from "@/lib/db/models";
 import { type Catalog, getCatalog } from "@/lib/db/queries/catalog";
 import { defaultCategoryFor, categoriesFor } from "@/lib/db/queries/catalog";
 import { SITEMAP_TAG } from "@/lib/db/queries/tags";
-import { GRADES, type Lang, LANGS, STREAMS } from "@/lib/i18n/locales";
+import { GRADES, type Lang, LANGS, STREAMS } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
-import { absoluteUrl, canonicalStream, resourceUrl, subjectUrl } from "@/lib/urls";
+import { absoluteUrl, canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
 import { HREFLANG } from "./resource";
 

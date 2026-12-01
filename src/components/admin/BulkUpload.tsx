@@ -7,9 +7,9 @@ import { useMemo, useState } from "react";
 import { parseFileName } from "@/lib/admin/filenameParser";
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { STREAM } from "@/lib/i18n/dictionary";
-import { generateLabels } from "@/lib/i18n/labels";
-import { LANGS, type Lang, type Level, LEVELS, PARTS, type Part, STREAMS, type Stream, type Term } from "@/lib/i18n/locales";
+import { STREAM } from "@/shared/i18n/dictionary";
+import { generateLabels } from "@/shared/i18n/labels";
+import { LANGS, type Lang, type Level, LEVELS, PARTS, type Part, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
 import { BULK_MAX } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";

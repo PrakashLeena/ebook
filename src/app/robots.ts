@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 
 import { siteConfig } from "@/config/site";
-import { absoluteUrl } from "@/lib/urls";
+import { absoluteUrl } from "@/shared/urls";
 
 /** docs/08-seo.md §4. Private flows are also `noindex` on the pages themselves. */
 export default function robots(): MetadataRoute.Robots {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/Badge";
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 import type { RowView } from "@/lib/i18n/rowLabel";
 
 import { DownloadButton } from "./DownloadButton";

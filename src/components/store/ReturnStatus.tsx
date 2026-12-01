@@ -4,15 +4,15 @@ import { CircleCheck, Clock, Mail, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-type Status = { status: string; resourceId: string; downloadUrl: string | null };
+type Status = { status: string; resourceId: string; libraryUrl: string | null };
 
 export type ReturnStrings = {
   success: string;
   pending: string;
   pendingHint: string;
   failed: string;
-  download: string;
-  saveLinkOnce: string;
+  openLibrary: string;
+  receiptHint: string;
   checkEmail: string;
   lostLink: string;
   tryAgain: string;
@@ -24,7 +24,7 @@ const POLL_MAX_MS = 60_000;
 /**
  * Return page body (the page already verified this browser's checkout cookie). If not PAID yet,
  * poll GET /api/orders/[orderId]/status every 2 s for up to 60 s. The return URL never unlocks
- * anything — only the notify webhook does; the link it reveals is shown once (then: check email).
+ * anything — only the verified notify webhook records payment and access.
  */
 export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: string; lang: string; initial: Status; strings: ReturnStrings }) {
   const [s, setS] = useState<Status>(initial);
@@ -51,8 +51,8 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
     return () => clearInterval(timer);
   }, [orderId, lang, s.status]);
 
-  const lost = (
-    <Link href={`/${lang}/resend-link`} className="text-sm underline">
+  const account = (
+    <Link href={`/${lang}/account`} className="text-sm underline">
       {strings.lostLink}
     </Link>
   );
@@ -62,12 +62,12 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
       <div className="flex flex-col items-center gap-3 text-center" data-status="PAID">
         <CircleCheck aria-hidden size={40} className="text-free" />
         <p className="text-lg font-bold">{strings.success}</p>
-        {s.downloadUrl ? (
+        {s.libraryUrl ? (
           <>
-            <a href={s.downloadUrl} rel="nofollow" className="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-free px-4 font-bold text-white">
-              {strings.download}
+            <a href={s.libraryUrl} rel="nofollow" className="flex min-h-12 w-full items-center justify-center rounded-[10px] bg-free px-4 font-bold text-white">
+              {strings.openLibrary}
             </a>
-            <p className="text-xs text-ink-2">{strings.saveLinkOnce}</p>
+            <p className="text-xs text-ink-2">{strings.receiptHint}</p>
           </>
         ) : (
           <p className="flex items-center gap-2 text-sm">
@@ -75,7 +75,7 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
             {strings.checkEmail}
           </p>
         )}
-        {lost}
+        {account}
       </div>
     );
   }
@@ -86,7 +86,7 @@ export function ReturnStatus({ orderId, lang, initial, strings }: { orderId: str
         <Clock aria-hidden size={40} className={timedOut ? "text-ink-2" : "animate-pulse text-paid"} />
         <p className="text-lg font-bold">{strings.pending}</p>
         <p className="text-sm text-ink-2">{strings.pendingHint}</p>
-        {timedOut ? lost : null}
+        {timedOut ? account : null}
       </div>
     );
   }

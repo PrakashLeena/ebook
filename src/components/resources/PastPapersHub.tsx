@@ -9,12 +9,12 @@ import {
   getResourceStats,
   type ResourceStatRow,
 } from "@/lib/db/queries";
-import { LEVEL_SHORT, MEDIUM_LABEL } from "@/lib/i18n/dictionary";
-import type { Lang } from "@/lib/i18n/locales";
-import { t, tf } from "@/lib/i18n/ui";
+import { LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary";
+import type { Lang } from "@/shared/i18n/locales";
+import { t, tf } from "@/shared/i18n/ui";
 import { levelKeywords } from "@/lib/seo/catalogText";
 import { pageMetadata } from "@/lib/seo/pageMeta";
-import { canonicalStream, resourceUrl, subjectUrl } from "@/lib/urls";
+import { canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
 function countsForCategory(rows: ResourceStatRow[], categoryId: string) {
   const papers = rows.filter((row) => row.categoryId === categoryId && !row.isPaid);

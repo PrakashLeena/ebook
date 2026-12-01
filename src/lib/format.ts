@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 
 /** 1_234_567 → "1.2 MB"; under 1 MB shows KB. */
 export function formatBytes(bytes: number): string {

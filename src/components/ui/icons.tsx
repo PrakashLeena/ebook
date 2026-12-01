@@ -30,7 +30,7 @@ import {
   Users,
 } from "lucide-react";
 
-import type { Level, Stream } from "@/lib/i18n/locales";
+import type { Level, Stream } from "@/shared/i18n/locales";
 
 export const LEVEL_ICON: Record<Level, LucideIcon> = { al: GraduationCap, ol: BookOpen, grade: Pencil };
 

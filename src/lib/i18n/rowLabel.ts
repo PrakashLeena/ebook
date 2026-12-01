@@ -3,7 +3,7 @@ import "server-only";
 import type { CatalogCategory, CatalogSource } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
 import { formatBytes, formatPrice } from "@/lib/format";
-import { resourceUrl } from "@/lib/urls";
+import { resourceUrl } from "@/shared/urls";
 
 import { MEDIUM_LABEL, PART, TERM } from "./dictionary";
 import type { Lang, Term } from "./locales";

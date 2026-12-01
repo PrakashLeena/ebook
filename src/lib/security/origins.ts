@@ -4,7 +4,10 @@
  * plus http://localhost:3000 / 127.0.0.1:3000 in development.
  * Plain module (no server-only) so next.config.mjs-equivalent logic and tests can share it.
  */
-export function configuredOrigins(env: { NEXT_PUBLIC_SITE_URL?: string; AUTH_URL?: string }, dev: boolean): string[] {
+export function configuredOrigins(
+  env: { NEXT_PUBLIC_SITE_URL?: string; AUTH_URL?: string; AUTH_MOBILE_ORIGIN?: string },
+  dev: boolean,
+): string[] {
   const out = new Set<string>();
   for (const raw of [env.NEXT_PUBLIC_SITE_URL, env.AUTH_URL]) {
     if (!raw) continue;
@@ -14,14 +17,19 @@ export function configuredOrigins(env: { NEXT_PUBLIC_SITE_URL?: string; AUTH_URL
       /* invalid URLs are rejected by env validation */
     }
   }
+  if (env.AUTH_MOBILE_ORIGIN) out.add(env.AUTH_MOBILE_ORIGIN);
   if (dev) {
     out.add("http://localhost:3000");
     out.add("http://127.0.0.1:3000");
+    out.add("exp://");
+    out.add("exp://**");
   }
   return [...out];
 }
 
 /** Hostnames from those origins that are not localhost (for Next's allowedDevOrigins). */
 export function externalDevHosts(origins: string[]): string[] {
-  return origins.map((o) => new URL(o).hostname).filter((h) => h !== "localhost" && h !== "127.0.0.1");
+  return origins
+    .map((origin) => new URL(origin).hostname)
+    .filter((host) => host && !host.includes("*") && host !== "localhost" && host !== "127.0.0.1");
 }

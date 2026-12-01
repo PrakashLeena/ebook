@@ -15,9 +15,9 @@ import {
   subjectKeywords,
 } from "@/config/seo";
 import type { CatalogCategory, CatalogSubject } from "@/lib/db/queries/catalog";
-import { LEVEL_SHORT, MEDIUM_LABEL, STREAM } from "@/lib/i18n/dictionary";
-import type { Lang, Stream } from "@/lib/i18n/locales";
-import { t, tf } from "@/lib/i18n/ui";
+import { LEVEL_SHORT, MEDIUM_LABEL, STREAM } from "@/shared/i18n/dictionary";
+import type { Lang, Stream } from "@/shared/i18n/locales";
+import { t, tf } from "@/shared/i18n/ui";
 
 type Item = { year?: number; part: string };
 

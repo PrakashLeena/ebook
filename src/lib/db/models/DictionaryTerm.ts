@@ -1,6 +1,6 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
-import { DICTIONARY_GROUPS } from "@/lib/i18n/locales";
+import { DICTIONARY_GROUPS } from "@/shared/i18n/locales";
 
 import { baseOptions, L3Schema } from "./shared";
 

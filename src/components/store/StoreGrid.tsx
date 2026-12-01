@@ -7,8 +7,8 @@ import type { CSSProperties } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { Badge } from "@/components/ui/Badge";
-import type { Lang } from "@/lib/i18n/locales";
-import { resourceUrl } from "@/lib/urls";
+import type { Lang } from "@/shared/i18n/locales";
+import { resourceUrl } from "@/shared/urls";
 
 export type StoreCard = {
   id: string;

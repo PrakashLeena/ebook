@@ -10,7 +10,7 @@ import {
   RESOURCE_STATUSES,
   SYLLABI,
   TERMS,
-} from "@/lib/i18n/locales";
+} from "@/shared/i18n/locales";
 
 import { baseOptions, intMin, L3Schema, PartialL3Schema, slugField } from "./shared";
 
@@ -63,6 +63,15 @@ const ResourceSchema = new Schema(
       match: [/^[a-f0-9]{64}$/, "sha256 must be 64 hex chars"],
     },
     pages: { type: Number, validate: intMin(1) },
+    pageCount: { type: Number, validate: intMin(1) },
+    pagesPrefix: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      match: [/^pages\/[a-f\d]{24}\/[a-f0-9]{8}\/$/, "pagesPrefix must be a resource page prefix"],
+    },
+    pagesReady: { type: Boolean, default: false, required: true },
+    pageWidths: { type: [Number], default: [800, 1400] },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
     // Page-1 preview (docs/09 §B4): public bucket thumbs/{resourceId}-{sha8}.webp, ~600px wide.
     thumbKey: { type: String, trim: true, maxlength: 512 },
@@ -95,6 +104,9 @@ ResourceSchema.pre("validate", function () {
     if (this.bucket !== "private") this.invalidate("bucket", "paid resources must be in the private bucket");
     if (this.priceCents == null || this.priceCents < MIN_PRICE_CENTS) {
       this.invalidate("priceCents", `paid resources need priceCents ≥ ${MIN_PRICE_CENTS}`);
+    }
+    if (this.status === "published" && !this.pagesReady) {
+      this.invalidate("pagesReady", "paid resources must have rendered pages before publishing");
     }
   } else {
     if (this.bucket !== "public") this.invalidate("bucket", "free resources must be in the public bucket");

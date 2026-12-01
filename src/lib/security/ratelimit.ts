@@ -1,8 +1,8 @@
 import "server-only";
 
 import { connectDb } from "@/lib/db/connect";
-import type { Lang } from "@/lib/i18n/locales";
-import { t } from "@/lib/i18n/ui";
+import type { Lang } from "@/shared/i18n/locales";
+import { t } from "@/shared/i18n/ui";
 
 /** "30 s" / "10 m" / "1 h" / "1 d". */
 export type Duration = `${number} ${"s" | "m" | "h" | "d"}`;
@@ -35,6 +35,16 @@ export const RATE_LIMITS = {
   otpSend: [{ limit: 3, window: "15 m" }], // admin login: per email + IP
   otpSendIp: [{ limit: 10, window: "1 h" }], // admin login: per IP
   otpVerify: [{ limit: 5, window: "15 m" }], // per email
+  otpStudentSend: [{ limit: 3, window: "15 m" }], // student email + IP
+  otpStudentSendIp: [{ limit: 10, window: "1 h" }], // student OTP per IP
+  libraryPageUser5m: [{ limit: 60, window: "5 m" }], // pages per student
+  libraryPageIp5m: [{ limit: 60, window: "5 m" }], // pages per IP
+  libraryPageUserDay: [{ limit: 600, window: "1 d" }], // pages per student
+  libraryPageIpDay: [{ limit: 600, window: "1 d" }], // pages per IP
+  mobileApiRead: [
+    { limit: 120, window: "1 m" },
+    { limit: 1200, window: "1 d" },
+  ], // public mobile catalog reads per IP
   contact: [{ limit: 3, window: "1 h" }], // per IP
   adminApi: [{ limit: 120, window: "1 m" }], // per admin
   notify: [{ limit: 60, window: "1 m" }], // per IP

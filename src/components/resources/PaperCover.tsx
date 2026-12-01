@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 
 export type PaperCoverProps = {
   subject: string;

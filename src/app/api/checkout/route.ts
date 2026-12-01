@@ -1,12 +1,14 @@
-import { t } from "@/lib/i18n/ui";
+import { t } from "@/shared/i18n/ui";
 import { isPayhereConfigured } from "@/lib/payhere/config";
-import { setCheckoutCookie } from "@/lib/payments/checkout-cookie";
-import { CheckoutError, createGuestOrder, payhereFields } from "@/lib/payments/orders";
+import { CheckoutError, createStudentOrder, payhereFields } from "@/lib/payments/orders";
+import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
+import { connectDb } from "@/lib/db/connect";
 import { clientIp, hashIp } from "@/lib/security/ip";
 import { rejectCrossSite } from "@/lib/security/origin";
 import { rateLimit, tooManyRequests } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { checkoutSchema } from "@/lib/validation/checkout.schema";
+import { Types } from "mongoose";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,10 +17,17 @@ const json = (body: unknown, status = 200) => Response.json(body, { status, head
 
 /**
  * POST /api/checkout (docs/05-payments.md §4.1) — guest checkout, no login:
- * Origin · rate limit (per IP) · Zod (buyer name/email/phone) · Turnstile → new PENDING order
- * (price from the DB) + HttpOnly checkout cookie → server-signed PayHere form.
+ * Origin · student session · rate limit · Zod · Turnstile → PENDING order and signed PayHere form.
  */
 export async function POST(request: Request) {
+  let user;
+  try {
+    ({ user } = await requireLibraryUser());
+    if (user.role !== "STUDENT") return json({ error: "Student account required" }, 403);
+  } catch (err) {
+    return authErrorResponse(err);
+  }
+
   const crossSite = rejectCrossSite(request);
   if (crossSite) return crossSite;
 
@@ -48,8 +57,23 @@ export async function POST(request: Request) {
   if (!isPayhereConfigured()) return json({ error: "Payments are not configured" }, 503);
 
   try {
-    const { order, nonce } = await createGuestOrder(buyer, resourceId, lang);
-    await setCheckoutCookie(order.orderId, nonce);
+    const profile = user as typeof user & { phone?: string | null };
+    const phone = profile.phone?.trim() || buyer.phone;
+    if (!profile.phone?.trim()) {
+      const conn = await connectDb();
+      await conn.connection.db!.collection("user").updateOne(
+        { _id: user.id as unknown as Types.ObjectId },
+        { $set: { phone } },
+      );
+    }
+    const parts = user.name.trim().split(/\s+/);
+    const studentBuyer = {
+      firstName: parts[0]?.slice(0, 50) || "Student",
+      lastName: parts.slice(1).join(" ").slice(0, 50) || "Account",
+      email: user.email.trim().toLowerCase(),
+      phone,
+    };
+    const { order } = await createStudentOrder(user.id, studentBuyer, resourceId, lang);
     return json({ orderId: order.orderId, ...payhereFields(order, lang) });
   } catch (err) {
     if (err instanceof CheckoutError) return json({ error: "Not for sale" }, err.status);

@@ -13,9 +13,9 @@ import { LocalizedPastPaperShortcuts } from "@/components/nav/PastPaperShortcuts
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_ICON } from "@/components/ui/icons";
-import { LEVEL } from "@/lib/i18n/dictionary";
-import { type Lang, LEVELS } from "@/lib/i18n/locales";
-import { t, tf, type UiKey } from "@/lib/i18n/ui";
+import { LEVEL } from "@/shared/i18n/dictionary";
+import { type Lang, LEVELS } from "@/shared/i18n/locales";
+import { t, tf, type UiKey } from "@/shared/i18n/ui";
 
 import { langParam } from "./params";
 

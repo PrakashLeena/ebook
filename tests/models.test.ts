@@ -42,6 +42,30 @@ describe("Resource invariant isPaid ⇔ bucket ⇔ price", () => {
     expect(doc.watermark).toBe(true);
   });
 
+  it("blocks publishing paid resources until both page variants are ready", async () => {
+    const pending = new Resource({
+      ...baseResource,
+      isPaid: true,
+      bucket: "private",
+      priceCents: 50_000,
+      status: "published",
+    });
+    expect(await invalidPaths(pending)).toContain("pagesReady");
+
+    const ready = new Resource({
+      ...baseResource,
+      isPaid: true,
+      bucket: "private",
+      priceCents: 50_000,
+      status: "published",
+      pageCount: 12,
+      pagesPrefix: `pages/${new Types.ObjectId()}/abcdef01/`,
+      pagesReady: true,
+      pageWidths: [800, 1400],
+    });
+    expect(await invalidPaths(ready)).toEqual([]);
+  });
+
   it("rejects a paid resource in the public bucket", async () => {
     expect(
       await invalidPaths(new Resource({ ...baseResource, isPaid: true, bucket: "public", priceCents: 50_000 })),
@@ -102,8 +126,8 @@ describe("Subject", () => {
 describe("Order", () => {
   const order = {
     orderId: "EB-abcdefgh12345678",
+    userId: "student-account-id",
     buyer: { firstName: "Kavya", lastName: "Perera", email: "Kavya@Example.lk", phone: "0771234567" },
-    checkoutNonceHash: "b".repeat(64),
     items: [{ resourceId: new Types.ObjectId(), titleSnapshot: L3, priceCents: 50_000 }],
     amountCents: 50_000,
   };
@@ -119,16 +143,10 @@ describe("Order", () => {
     expect(await invalidPaths(new Order({ ...order, amountCents: 100 }))).toEqual(["amountCents"]);
   });
 
-  it("needs a guest buyer and a checkout nonce hash (no user id)", async () => {
-    expect(await invalidPaths(new Order({ ...order, buyer: undefined, checkoutNonceHash: undefined }))).toEqual(["buyer", "checkoutNonceHash"]);
+  it("keeps the payment buyer snapshot and student owner", async () => {
+    expect(await invalidPaths(new Order({ ...order, buyer: undefined }))).toEqual(["buyer"]);
     expect(new Order(order).buyer.email).toBe("kavya@example.lk");
-    expect(() => new Order({ ...order, userId: new Types.ObjectId() })).toThrow(); // strict: unknown field
-  });
-
-  it("stores only sha256 hex digests for the token and nonce", async () => {
-    expect(await invalidPaths(new Order({ ...order, downloadTokenHash: "c".repeat(64) }))).toEqual([]);
-    expect(await invalidPaths(new Order({ ...order, downloadTokenHash: "not-a-hash" }))).toEqual(["downloadTokenHash"]);
-    expect(await invalidPaths(new Order({ ...order, checkoutNonceHash: "x".repeat(43) }))).toEqual(["checkoutNonceHash"]);
+    expect(new Order(order).userId).toBe("student-account-id");
   });
 
   it("rejects guessable order ids", async () => {
@@ -137,9 +155,10 @@ describe("Order", () => {
 });
 
 describe("Entitlement", () => {
-  it("is keyed by orderId (unique), not by a user", () => {
+  it("is keyed by user, resource and unique order id", () => {
     const indexes = Entitlement.schema.indexes();
     expect(indexes).toContainEqual([{ orderId: 1 }, expect.objectContaining({ unique: true })]);
-    expect(Entitlement.schema.path("userId")).toBeUndefined();
+    expect(Entitlement.schema.path("userId")).toBeDefined();
+    expect(Entitlement.schema.path("lastReadPage")).toBeDefined();
   });
 });

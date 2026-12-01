@@ -94,6 +94,10 @@ Grade filter chips = `Source` docs flagged `showAsGradeChip: true` (+ the "Model
   mime: "application/pdf" | "application/zip",
   sha256: string,               // integrity + dedupe
   pages?: number,
+  pageCount?: number,           // paid reader page count
+  pagesPrefix?: string,         // private rendered pages/{resourceId}/{sha8}/
+  pagesReady: boolean,          // paid publication requires true
+  pageWidths: [800, 1400],
   coverKey?: string,            // public bucket thumbnail for books
   // ── commerce
   isPaid: boolean,
@@ -114,7 +118,8 @@ indexes:
   { isPaid:1, status:1, level:1 }                                   // store
   text index on title.en/title.si/title.ta (search, later)
 ```
-Invariant (enforce in Zod + pre-save): `isPaid ⇒ bucket="private" && priceCents ≥ 100`; `!isPaid ⇒ bucket="public"`.
+Invariant (enforce in Zod + pre-save): `isPaid ⇒ bucket="private" && priceCents ≥ 100`; a paid
+resource cannot be published until `pagesReady`; `!isPaid ⇒ bucket="public"`.
 Toggling paid↔free in admin must **move the object between buckets** (copy + delete) — see `04-downloads.md`.
 
 ### 1.5 `PackagePreset`
@@ -129,7 +134,8 @@ Commerce Trio (Acc+BS+Econ), O/L Core (Maths+Science+English+History+First Lang+
 ```ts
 {
   orderId: string,              // public, unguessable: "EB-" + nanoid(16). Sent to PayHere as order_id
-  userId: ObjectId,
+  userId?: string,              // Better Auth student id; legacy guest orders are attached by email
+  buyer: { firstName, lastName, email, phone }, // PayHere/receipt snapshot from the student profile
   items: [{ resourceId, titleSnapshot: L3, priceCents }],   // v1: exactly one item (buy-now)
   amountCents: number,
   currency: "LKR",
@@ -144,14 +150,16 @@ indexes: { orderId:1 } unique; { userId:1, createdAt:-1 }; { status:1, createdAt
 
 ### 1.7 `Entitlement` (fast "does user own this?")
 ```ts
-{ userId, resourceId, orderId, downloadsUsed: number, revoked: boolean, createdAt }
-indexes: { userId:1, resourceId:1 } unique
+{ userId: string, resourceId, orderId, downloadsUsed: number, lastReadPage: number, revoked: boolean, createdAt }
+indexes: { orderId:1 } unique; { userId:1, revoked:1, updatedAt:-1 }
 ```
 Created only by the notify webhook (or admin "grant"). Revoked on chargeback/refund.
 
 ### 1.8 `User` (Better Auth owns the base collection — extend it)
-Fields added: `role: "USER" | "ADMIN"` (default USER), `preferredLang`, `banned: boolean`.
-Never accept `role` from any client payload. Promote via `scripts/make-admin.ts` or admin UI (ADMIN only, audited).
+Fields added: `role: "STUDENT" | "ADMIN"` (public default STUDENT), `preferredLang`,
+`preferredMedium`, `level`, `grade`, `phone`, and `banned: boolean`.
+Never accept role/profile ownership fields from arbitrary auth payloads. Admins remain allow-listed;
+profile changes go through the authenticated account API.
 
 ### 1.9 `AuditLog`
 ```ts

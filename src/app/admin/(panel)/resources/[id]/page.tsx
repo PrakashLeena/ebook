@@ -12,7 +12,7 @@ import { connectDb } from "@/lib/db/connect";
 import { DownloadEvent, Resource } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
 import { publicEnv } from "@/lib/env";
-import type { Term } from "@/lib/i18n/locales";
+import type { Term } from "@/shared/i18n/locales";
 import { publicObjectUrl } from "@/lib/r2/keys";
 import { objectId } from "@/lib/validation/common";
 

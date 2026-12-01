@@ -34,22 +34,24 @@ function invalidFields(v: Record<Field, string>): Field[] {
 }
 
 /**
- * Guest checkout — no account. Name / email / mobile + Turnstile → POST /api/checkout → the
+ * Student checkout. Verified account details + phone (if missing) + Turnstile → POST /api/checkout → the
  * server sets the HttpOnly checkout cookie and returns a signed PayHere form, which we submit
  * (the hash is never computed in the browser).
  */
 export function CheckoutForm({
   resourceId,
   lang,
+  profile,
   siteKey,
   strings,
 }: {
   resourceId: string;
   lang: string;
+  profile: Record<"firstName" | "lastName" | "email" | "phone", string>;
   siteKey: string | undefined;
   strings: CheckoutStrings;
 }) {
-  const [values, setValues] = useState<Record<Field, string>>({ firstName: "", lastName: "", email: "", phone: "" });
+  const [values, setValues] = useState<Record<Field, string>>(profile);
   const [bad, setBad] = useState<Field[]>([]);
   const [token, setToken] = useState<string | null>(null);
   const [widgetKey, setWidgetKey] = useState(0);
@@ -110,16 +112,16 @@ export function CheckoutForm({
       <div className="grid grid-cols-2 gap-2">
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {strings.firstName}
-          <input autoComplete="given-name" maxLength={50} value={values.firstName} onChange={set("firstName")} aria-invalid={bad.includes("firstName")} className={input("firstName")} />
+          <input autoComplete="given-name" maxLength={50} value={values.firstName} readOnly aria-invalid={bad.includes("firstName")} className={input("firstName")} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">
           {strings.lastName}
-          <input autoComplete="family-name" maxLength={50} value={values.lastName} onChange={set("lastName")} aria-invalid={bad.includes("lastName")} className={input("lastName")} />
+          <input autoComplete="family-name" maxLength={50} value={values.lastName} readOnly aria-invalid={bad.includes("lastName")} className={input("lastName")} />
         </label>
       </div>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {strings.email}
-        <input type="email" inputMode="email" autoComplete="email" maxLength={200} value={values.email} onChange={set("email")} aria-invalid={bad.includes("email")} className={input("email")} />
+        <input type="email" inputMode="email" autoComplete="email" maxLength={200} value={values.email} readOnly aria-invalid={bad.includes("email")} className={input("email")} />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
         {strings.phone}

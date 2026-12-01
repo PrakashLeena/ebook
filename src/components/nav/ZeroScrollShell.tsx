@@ -1,6 +1,6 @@
 import { type ReactNode, ViewTransition } from "react";
 
-import type { Lang } from "@/lib/i18n/locales";
+import type { Lang } from "@/shared/i18n/locales";
 import { MiniFooter } from "@/components/ui/Footer";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
