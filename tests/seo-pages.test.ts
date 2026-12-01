@@ -284,6 +284,14 @@ describe("sitemap", () => {
     expect(paths).toContain("/ta/paper/ict-ta");
   });
 
+  it("includes the A/L and O/L past-paper hubs for every language", () => {
+    const paths = entries.map((e) => e.path);
+    for (const lang of ["ta", "en", "si"]) {
+      expect(paths).toContain(`/${lang}/al/past-papers`);
+      expect(paths).toContain(`/${lang}/ol/past-papers`);
+    }
+  });
+
   it("gives hreflang alternates only for equivalents that exist", () => {
     const ta = sitemapChunk(entries, "ta", 0, "https://example.lk");
     const page = ta.find((e) => e.url.endsWith("/ta/paper/ict-ta"));

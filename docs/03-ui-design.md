@@ -7,7 +7,7 @@ Visual reference: **`docs/design/mockup.html`** (open in a browser). Match its l
 >
 > **Phase 10A update:** `docs/10-ui-library-accounts-mobile.md` §0 and Phase 10A supersede the visual and
 > content-card rules below where they conflict. The site now uses the optimized Jaffna Public Library background,
-> language-aware A/L and O/L past-paper shortcuts and hubs, responsive subject/paper card grids, CSS `PaperCover`
+> language-aware A/L and O/L past-paper shortcuts and sitemap-indexed hubs, responsive subject/paper card grids, CSS `PaperCover`
 > previews for free papers, and a branded dark footer with ANNEK attribution. Books retain their real cover images.
 > The existing zero-scroll layouts and stream-selection layout remain in force.
 

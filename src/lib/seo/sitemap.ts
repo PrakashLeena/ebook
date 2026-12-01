@@ -89,8 +89,10 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
 
     page("", 1);
     page("/al", 0.9);
+    page("/al/past-papers", 0.85);
     for (const s of STREAMS) page(`/al/${s}`, 0.8);
     page("/ol", 0.9);
+    page("/ol/past-papers", 0.85);
     page("/grade", 0.9);
     for (const g of GRADES) page(`/grade/${g}`, 0.7);
     if (mine.some((r) => r.isPaid)) page("/books", 0.6);
