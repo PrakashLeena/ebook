@@ -33,7 +33,7 @@ export default function Home() {
     <div className="zs-shell landing-surface">
       <Hero tagline={t("en", "heroTagline")} lang="en" />
       <main id="main" className="zs-main">
-        <h1 className="mb-3 shrink-0 text-center text-sm font-semibold text-ink-2">{MEDIUM_PROMPT}</h1>
+        <h1 className="mb-3 shrink-0 text-center text-sm font-semibold text-ink">{MEDIUM_PROMPT}</h1>
         <ChoiceGrid layout="cards">
           {LANGS.map((lang, i) => (
             <MediumCard
