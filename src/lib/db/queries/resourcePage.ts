@@ -40,9 +40,13 @@ async function loadSlugHit(slug: string): Promise<SlugHit | null> {
   };
 }
 
-/** Cached per slug; admin changes revalidate resourceSlugTag(old) + resourceSlugTag(new). */
+/**
+ * Cached per slug; admin changes revalidate resourceSlugTag(old) + resourceSlugTag(new).
+ * This cache survives deploys: after a bulk slug change made outside the app (scripts/migrate-slugs.ts)
+ * bump the key version so old slugs stop resolving to their cached "current" hit.
+ */
 export const findResourceBySlug = cache((slug: string): Promise<SlugHit | null> =>
-  unstable_cache(() => loadSlugHit(slug), ["resource-slug-v1", slug], {
+  unstable_cache(() => loadSlugHit(slug), ["resource-slug-v2", slug], {
     tags: [resourceSlugTag(slug)],
     revalidate: RESOURCE_PAGE_REVALIDATE,
   })(),

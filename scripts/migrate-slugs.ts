@@ -98,7 +98,9 @@ async function main() {
       });
     }
     console.log(`${changed} slug(s) ${DRY_RUN ? "would change" : "changed"}, ${skipped} skipped, ${docs.length} resources checked.`);
-    if (changed && !DRY_RUN) console.log("Deploy (or revalidate the `sitemap` tag) so pages and the sitemap pick up the new URLs.");
+    if (changed && !DRY_RUN) console.log(
+        "Bump the `resource-slug-vN` cache key in src/lib/db/queries/resourcePage.ts and deploy: cached slug lookups survive deploys, so old URLs would not redirect until they expire (24 h).",
+      );
   } finally {
     await disconnectDb();
   }
