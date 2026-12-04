@@ -1,21 +1,40 @@
+/**
+ * Render page images for paid resources that are missing them (pagesReady !== true).
+ *
+ *   npm run pages:backfill -- --dry-run   # list what would be rendered
+ *   npm run pages:backfill                # render + upload to the private bucket
+ */
 import { createCanvas, type Canvas, type SKRSContext2D } from "@napi-rs/canvas";
+import { loadEnvConfig } from "@next/env";
 
-import { connectDb } from "@/lib/db/connect";
-import { Resource } from "@/lib/db/models";
-import { paidPageKey, paidPagePrefix } from "@/lib/r2/keys";
-import { getObjectBytes, headObject, putObject } from "@/lib/r2/objects";
+loadEnvConfig(process.cwd());
+
+const DRY_RUN = process.argv.includes("--dry-run");
 
 type CanvasAndContext = { canvas: Canvas; context: SKRSContext2D };
 
 async function main() {
-  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-  await connectDb();
-  const resources = await Resource.find({ isPaid: true, pagesReady: { $ne: true } }).select({
+  const { connectDb } = await import("@/lib/db/connect");
+  const { Resource } = await import("@/lib/db/models");
+  const { trusted } = await import("@/lib/db/trusted");
+  const { paidPageKey, paidPagePrefix } = await import("@/lib/r2/keys");
+  const { getObjectBytes, headObject, putObject } = await import("@/lib/r2/objects");
+
+  const conn = await connectDb();
+  console.info(`Connected to database "${conn.connection.name}"${DRY_RUN ? " (dry run)" : ""}`);
+  const resources = await Resource.find({ isPaid: true, pagesReady: trusted({ $ne: true }) }).select({
     _id: 1,
+    slug: 1,
     r2Key: 1,
     sha256: 1,
     status: 1,
   });
+  if (DRY_RUN) {
+    for (const r of resources) console.info("would backfill", { resourceId: String(r._id), slug: r.slug, status: r.status });
+    console.info(`${resources.length} paid resource(s) would be backfilled.`);
+    return;
+  }
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   let failures = 0;
   for (const resource of resources) {
     const id = String(resource._id);
@@ -79,7 +98,12 @@ async function main() {
   console.info("pages backfill complete", { resources: resources.length });
 }
 
-main().catch((error: unknown) => {
-  console.error("pages backfill stopped", error instanceof Error ? error.message : String(error));
-  process.exitCode = 1;
-});
+main()
+  .catch((error: unknown) => {
+    console.error("pages backfill stopped", error instanceof Error ? error.message : String(error));
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    const { disconnectDb } = await import("@/lib/db/connect");
+    await disconnectDb();
+  });

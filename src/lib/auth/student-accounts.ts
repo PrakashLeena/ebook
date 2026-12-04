@@ -2,6 +2,7 @@ import "server-only";
 
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order } from "@/lib/db/models";
+import { trusted } from "@/lib/db/trusted";
 
 export const normalizeAccountEmail = (email: string) => email.trim().toLowerCase();
 const emailPattern = (email: string) => new RegExp(`^${email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i");
@@ -13,7 +14,7 @@ export async function attachGuestOrders(userId: string, email: string): Promise<
 
   await connectDb();
   await Order.updateMany(
-    { userId: { $exists: false }, "buyer.email": emailPattern(normalizedEmail) },
+    { userId: trusted({ $exists: false }), "buyer.email": emailPattern(normalizedEmail) },
     { $set: { userId } },
   );
   const paidOrders = await Order.find(
