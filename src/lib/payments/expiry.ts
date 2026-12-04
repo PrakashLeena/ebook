@@ -33,7 +33,9 @@ export function effectiveStatusFilter(status: OrderStatus | undefined, now: Date
   if (!status) return {};
   if (status === "PENDING") return activePendingFilter(now);
   if (status === "CANCELLED") {
-    return trusted({ $or: [{ status: "CANCELLED" }, { status: "PENDING", expiresAt: { $lt: now } }] });
+    // trusted() must wrap each operator object: sanitizeFilter recurses into $or and does not
+    // look at a trusted() around the whole filter.
+    return { $or: [{ status: "CANCELLED" as const }, { status: "PENDING" as const, expiresAt: trusted({ $lt: now }) }] };
   }
   return { status };
 }

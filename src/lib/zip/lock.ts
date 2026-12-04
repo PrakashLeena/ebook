@@ -23,6 +23,7 @@ export async function acquireBuildLock(hash: string): Promise<boolean> {
     if ((err as { code?: number }).code !== 11000) throw err;
     // Held — take it over only if it has expired (builder crashed / timed out).
     const res = await col.findOneAndUpdate(
+      // trusted-check-ignore: raw driver (packagelocks collection), not sanitized
       { _id: hash, lockedUntil: { $lt: now } },
       { $set: { lockedUntil: new Date(now.getTime() + LOCK_MS) } },
     );

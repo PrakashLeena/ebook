@@ -9,6 +9,7 @@ import { Entitlement, Resource } from "@/lib/db/models";
 import { getSession } from "@/lib/auth/session";
 import { tf, t } from "@/shared/i18n/ui";
 import { langParam } from "../params";
+import { trusted } from "@/lib/db/trusted";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function LibraryPage({ params }: PageProps<"/[lang]/library
   const entitlements = await Entitlement.find({ userId: session.user.id, revoked: false }, { resourceId: 1, orderId: 1, lastReadPage: 1 }).lean();
   const ids = [...new Set(entitlements.map((entitlement) => String(entitlement.resourceId)))].map((id) => new Types.ObjectId(id));
   const resources = await Resource.find(
-    { _id: { $in: ids }, status: "published", isPaid: true, pagesReady: true },
+    { _id: trusted({ $in: ids }), status: "published", isPaid: true, pagesReady: true },
     { title: 1, customTitle: 1, pageCount: 1, slug: 1 },
   ).lean();
   const byResource = new Map<string, (typeof entitlements)[number]>();

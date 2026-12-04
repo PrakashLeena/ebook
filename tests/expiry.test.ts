@@ -45,6 +45,11 @@ describe("order expiry without the cron", () => {
 
   it("the operators survive sanitizeFilter (they are marked trusted)", () => {
     expect(mongoose.sanitizeFilter(activePendingFilter(NOW))).toMatchObject({ expiresAt: { $gte: NOW } });
-    expect(mongoose.sanitizeFilter(effectiveStatusFilter("CANCELLED", NOW))).toHaveProperty("$or");
+    // Copy first, as Query.merge() does — a trusted() on the outer object would not survive that.
+    const cancelled = mongoose.sanitizeFilter({ ...effectiveStatusFilter("CANCELLED", NOW) }) as {
+      $or: [unknown, { expiresAt: Record<string, unknown> }];
+    };
+    expect(Object.keys(cancelled.$or[1].expiresAt)).toEqual(["$lt"]); // not rewritten to { $eq: { $lt } }
+    expect(cancelled.$or[1].expiresAt.$lt).toBe(NOW);
   });
 });

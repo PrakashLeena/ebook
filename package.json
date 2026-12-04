@@ -15,6 +15,7 @@
     "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts",
     "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
+    "check:trusted": "tsx scripts/check-trusted.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",
     "seo:keywords": "tsx scripts/build-seo-keywords.ts",
     "slugs:migrate": "tsx --conditions=react-server scripts/migrate-slugs.ts",

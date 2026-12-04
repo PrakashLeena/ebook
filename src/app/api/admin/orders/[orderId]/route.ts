@@ -10,6 +10,7 @@ import { sendLibraryReceipt } from "@/lib/payments/receipt";
 import { audit } from "@/lib/security/audit";
 import { rejectCrossSite } from "@/lib/security/origin";
 import { adminOrderActionSchema, orderIdSchema } from "@/lib/validation/checkout.schema";
+import { trusted } from "@/lib/db/trusted";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ export const POST = withAdmin<RouteContext<"/api/admin/orders/[orderId]">>(async
     }
     case "resend-receipt": {
       await connectDb();
-      const order = await Order.findOne({ orderId: id, status: "PAID", userId: { $exists: true } }, { userId: 1 }).lean();
+      const order = await Order.findOne({ orderId: id, status: "PAID", userId: trusted({ $exists: true }) }, { userId: 1 }).lean();
       if (!order) return fail(409, "Paid order is not linked to a student account");
       await audit({ ...actor, action: "order.resend-receipt", targetType: "order", targetId: id, after: { sent: true } });
       after(() => sendLibraryReceipt(id));

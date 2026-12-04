@@ -5,6 +5,8 @@
  *   npm run pages:backfill                # render + upload to the private bucket
  */
 import { createCanvas, type Canvas, type SKRSContext2D } from "@napi-rs/canvas";
+import path from "node:path";
+
 import { loadEnvConfig } from "@next/env";
 
 loadEnvConfig(process.cwd());
@@ -35,13 +37,15 @@ async function main() {
     return;
   }
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  // Standard-14 fonts (Helvetica, Times…) come from pdfjs-dist's own font data in Node.
+  const standardFontDataUrl = `${path.join(process.cwd(), "node_modules", "pdfjs-dist", "standard_fonts").split(path.sep).join("/")}/`;
   let failures = 0;
   for (const resource of resources) {
     const id = String(resource._id);
     const prefix = paidPagePrefix(id, resource.sha256);
     try {
       const data = await getObjectBytes("private", resource.r2Key);
-      const loadingTask = pdfjs.getDocument({ data });
+      const loadingTask = pdfjs.getDocument({ data, useSystemFonts: false, standardFontDataUrl });
       const document = await loadingTask.promise;
       const factory = {
         create(width: number, height: number): CanvasAndContext {

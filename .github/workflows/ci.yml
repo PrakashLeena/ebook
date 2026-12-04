@@ -1,0 +1,23 @@
+name: CI
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+jobs:
+  checks:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+        cache: npm
+    - run: npm ci
+    - name: Lint
+      run: npm run lint
+    - name: Query operators wrapped in trusted() (sanitizeFilter guard)
+      run: npm run check:trusted
+    - name: Unit tests
+      run: npm test

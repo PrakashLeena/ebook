@@ -6,13 +6,14 @@ import { Order } from "@/lib/db/models";
 import { sendEmail } from "@/lib/email/send";
 import { formatPrice } from "@/lib/format";
 import { isLang, type Lang } from "@/shared/i18n/locales";
+import { trusted } from "@/lib/db/trusted";
 
 /** Send a non-secret payment receipt directing the verified buyer to their owned library. */
 export async function sendLibraryReceipt(orderId: string): Promise<void> {
   try {
     await connectDb();
     const order = await Order.findOne(
-      { orderId, status: "PAID", userId: { $exists: true } },
+      { orderId, status: "PAID", userId: trusted({ $exists: true }) },
       { buyer: 1, lang: 1, items: 1, amountCents: 1, paidAt: 1 },
     ).lean();
     if (!order?.buyer?.email) return;

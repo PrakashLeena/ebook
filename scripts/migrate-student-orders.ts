@@ -34,6 +34,7 @@ async function main() {
       attachedUsers += 1;
       if (DRY_RUN) {
         unlinkedOrders += await orders.countDocuments({
+          // trusted-check-ignore: raw driver collection, not sanitized
           userId: { $exists: false },
           "buyer.email": new RegExp(`^${escapeRe(email)}$`, "i"),
         });
@@ -42,6 +43,7 @@ async function main() {
       await attachGuestOrders(userId, email);
     }
     const legacyFilter = {
+      // trusted-check-ignore: raw driver collection, not sanitized
       $or: [{ downloadTokenHash: { $exists: true } }, { checkoutNonceHash: { $exists: true } }, { returnLinkSealed: { $exists: true } }],
     };
     if (DRY_RUN) {

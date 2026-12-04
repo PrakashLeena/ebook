@@ -4,12 +4,13 @@ import { Types } from "mongoose";
 
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order, Resource } from "@/lib/db/models";
+import { trusted } from "@/lib/db/trusted";
 
 export async function ownedLibraryItem(userId: string, resourceId: string) {
   await connectDb();
   const resourceObjectId = new Types.ObjectId(resourceId);
   const resource = await Resource.findOne(
-    { _id: resourceObjectId, status: "published", isPaid: true, pagesReady: true, pageCount: { $gte: 1 } },
+    { _id: resourceObjectId, status: "published", isPaid: true, pagesReady: true, pageCount: trusted({ $gte: 1 }) },
     { title: 1, customTitle: 1, pageCount: 1, pagesPrefix: 1, pageWidths: 1, medium: 1 },
   ).lean();
   if (!resource) return null;

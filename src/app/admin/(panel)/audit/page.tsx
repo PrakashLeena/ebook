@@ -33,6 +33,7 @@ export default async function AdminAudit({ searchParams }: PageProps<"/admin/aud
 
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter(Boolean).map(String))];
   const users = await usersCollection();
+  // trusted-check-ignore: raw driver (Better Auth user collection), not sanitized
   const actors = await users.find({ _id: { $in: actorIds.map((id) => new Types.ObjectId(id)) } }, { projection: { email: 1 } }).toArray();
   const email = new Map(actors.map((a) => [String(a._id), a.email]));
   const prefixes = [...new Set(actions.map((a) => a.split(".")[0]))];

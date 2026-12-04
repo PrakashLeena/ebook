@@ -19,6 +19,7 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
   const page = pageParam(sp.page);
 
   const users = await usersCollection();
+  // trusted-check-ignore: raw driver (Better Auth user collection), not sanitized
   const filter = q ? { email: { $regex: escapeRegex(q.toLowerCase()) } } : {};
   const [total, rows] = await Promise.all([
     users.countDocuments(filter),
