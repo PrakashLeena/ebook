@@ -142,7 +142,7 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
   const showZip = !r.isPaid && r.year != null && freeSiblings.length > 0;
 
   return (
-    <PageShell lang={lang} langPaths={langPaths} crumbs={d.crumbs} crumbsEndAtParent>
+    <PageShell lang={lang} langPaths={langPaths} crumbs={d.crumbs} crumbsEndAtParent paymentBanner={r.isPaid}>
       <JsonLd data={jsonLd} />
       <article className="flex flex-col gap-3">
         <h1 className="text-[21px] leading-snug font-extrabold text-balance sm:text-2xl">{title}</h1>

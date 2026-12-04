@@ -47,7 +47,8 @@ const csp = [
   // 'unsafe-eval' only in dev (React dev tooling). Drop 'unsafe-inline' if moving to nonce CSP.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${turnstile} ${payhere}`,
   "style-src 'self' 'unsafe-inline'",
-  `img-src 'self' data: blob:${r2Origin ? ` ${r2Origin}` : ""}`,
+  // www.payhere.lk: PayHere's official payment-methods banner (required on store/checkout pages).
+  `img-src 'self' data: blob: https://www.payhere.lk${r2Origin ? ` ${r2Origin}` : ""}`,
   "font-src 'self'",
   `connect-src 'self' https://*.r2.cloudflarestorage.com ${turnstile}`,
   `frame-src ${turnstile} ${payhere}`,

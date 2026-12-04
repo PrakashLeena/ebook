@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { siteConfig } from "@/config/site";
+import { LEGAL_CONTACT } from "@/content/legal";
 import type { Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 
@@ -12,6 +13,12 @@ const links = (lang: Lang) =>
     { href: `/${lang}/privacy`, label: t(lang, "privacy") },
     { href: `/${lang}/refund-policy`, label: t(lang, "refundTitle") },
   ] as const;
+
+/** "0701269689" → "+94701269689" for tel: links. */
+export const telHref = (phone: string) => `tel:+94${phone.replace(/\D/g, "").replace(/^0/, "")}`;
+
+/** PayHere's official payment-methods banner (hosted by PayHere; img-src allows www.payhere.lk). */
+export const PAYHERE_BANNER = { src: "https://www.payhere.lk/downloads/images/payhere_long_banner.png", width: 1122, height: 100 } as const;
 
 function DevelopedBy({ lang }: { lang: Lang }) {
   return (
@@ -26,10 +33,50 @@ function DevelopedBy({ lang }: { lang: Lang }) {
   );
 }
 
+/** Business name, postal address, phone and email — shown on every page (PayHere / bank review). */
+function BusinessLine({ lang, className }: { lang: Lang; className: string }) {
+  const { business, address, phone } = LEGAL_CONTACT;
+  return (
+    <address aria-label={t(lang, "businessDetails")} className={`not-italic ${className}`}>
+      <span className="font-semibold">{business}</span>
+      <span aria-hidden> · </span>
+      <span>{address}</span>
+      <span aria-hidden> · </span>
+      <a href={telHref(phone)} className="hover:underline" aria-label={`${t(lang, "phoneShort")} ${phone}`}>
+        {phone}
+      </a>
+      <span aria-hidden> · </span>
+      <a href={`mailto:${siteConfig.contactEmail}`} className="hover:underline">
+        {siteConfig.contactEmail}
+      </a>
+    </address>
+  );
+}
+
+export function PayHereBanner({ lang, className = "" }: { lang: Lang; className?: string }) {
+  return (
+    // Plain <img>: an external, already-optimized banner — next/image would proxy it through our server.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={PAYHERE_BANNER.src}
+      width={PAYHERE_BANNER.width}
+      height={PAYHERE_BANNER.height}
+      alt={t(lang, "payhereBannerAlt")}
+      loading="lazy"
+      decoding="async"
+      className={`h-auto w-full max-w-[560px] rounded bg-white ${className}`}
+    />
+  );
+}
+
 export function MiniFooter({ lang }: { lang: Lang }) {
   return (
     <footer className="shrink-0 bg-ink px-3 py-1 text-center text-paper">
-      <nav aria-label={t(lang, "footerNavigation")} className="flex h-5 items-center justify-center gap-x-2 text-[10px]">
+      {/* Wraps to a second line in ta/si (long legal titles) instead of clipping links at 360px. */}
+      <nav
+        aria-label={t(lang, "footerNavigation")}
+        className="flex min-h-5 flex-wrap items-center justify-center gap-x-2 text-[10px] leading-[16px]"
+      >
         {links(lang).map((l, i) => (
           <span key={l.href} className="flex items-center gap-1.5 whitespace-nowrap">
             {i > 0 ? <span aria-hidden>·</span> : null}
@@ -39,29 +86,29 @@ export function MiniFooter({ lang }: { lang: Lang }) {
           </span>
         ))}
       </nav>
+      <BusinessLine lang={lang} className="mx-auto max-w-xl text-[9px] leading-tight text-paper/90" />
       <p className="mx-auto max-w-xl text-[9px] leading-tight text-paper/85">{t(lang, "notAffiliated")}</p>
       <DevelopedBy lang={lang} />
     </footer>
   );
 }
 
-/** Full footer for content pages. */
-export function Footer({ lang }: { lang: Lang }) {
+/** Full footer for content pages. `paymentBanner` shows PayHere's banner (store, book, checkout). */
+export function Footer({ lang, paymentBanner = false }: { lang: Lang; paymentBanner?: boolean }) {
   return (
     <footer className="mt-10 bg-ink px-4 py-5 text-sm text-paper">
       <div className="mx-auto flex max-w-[1536px] flex-col items-center gap-3 text-center">
-        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap gap-x-4 gap-y-2">
+        {paymentBanner ? <PayHereBanner lang={lang} /> : null}
+        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap justify-center gap-x-4 gap-y-2">
           {links(lang).map((l) => (
             <Link key={l.href} href={l.href} className="text-paper/90 hover:underline">
               {l.label}
             </Link>
           ))}
         </nav>
-        <p>
-          <a href={`mailto:${siteConfig.contactEmail}`} className="hover:underline">
-            {siteConfig.contactEmail}
-          </a>
-          <span aria-hidden> · </span>© {new Date().getFullYear()} {siteConfig.name}
+        <BusinessLine lang={lang} className="max-w-3xl text-xs leading-relaxed text-paper/90" />
+        <p className="text-xs text-paper/85">
+          © {new Date().getFullYear()} {siteConfig.name}
         </p>
         <p className="max-w-3xl text-xs text-paper/85">{t(lang, "notAffiliated")}</p>
         <DevelopedBy lang={lang} />

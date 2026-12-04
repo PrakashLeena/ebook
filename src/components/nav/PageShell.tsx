@@ -17,11 +17,13 @@ type PageShellProps = {
   crumbsEndAtParent?: boolean;
   /** Full-width catalog and paper grids (not the paper-detail reading column). */
   wide?: boolean;
+  /** Store, book and checkout pages: PayHere payment-methods banner in the footer. */
+  paymentBanner?: boolean;
   children: ReactNode;
 };
 
 /** Scrollable content page: header, breadcrumbs, content (max 768px), full footer. */
-export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, wide = false, children }: PageShellProps) {
+export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, wide = false, paymentBanner = false, children }: PageShellProps) {
   const parent = crumbsEndAtParent ? crumbs.at(-1) : crumbs.at(-2);
   const backHref = parent?.href ?? `/${lang}`;
   return (
@@ -33,7 +35,7 @@ export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, 
         {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
         <ViewTransition>{children}</ViewTransition>
       </main>
-      <Footer lang={lang} />
+      <Footer lang={lang} paymentBanner={paymentBanner} />
     </div>
   );
 }

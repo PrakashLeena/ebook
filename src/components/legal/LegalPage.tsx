@@ -1,10 +1,27 @@
+import type { Metadata } from "next";
+
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { LEGAL_IS_DRAFT, LEGAL_LAST_UPDATED, type LegalDoc } from "@/content/legal";
 import type { Lang } from "@/shared/i18n/locales";
-import { t, type UiKey } from "@/shared/i18n/ui";
+import { allLangPaths, pageMetadata } from "@/lib/seo/pageMeta";
+import { t, tf, type UiKey } from "@/shared/i18n/ui";
+
+export type LegalSlug = "terms" | "privacy" | "refund-policy";
+
+/** Public, indexable (canonical + hreflang + index,follow); same path in every language. */
+export function legalMetadata(lang: Lang, slug: LegalSlug, titleKey: UiKey): Metadata {
+  const title = t(lang, titleKey);
+  return pageMetadata({
+    lang,
+    title,
+    description: tf(lang, "legalDesc", { title }),
+    path: `/${lang}/${slug}`,
+    langPaths: allLangPaths(`/${slug}`),
+  });
+}
 
 /** Terms / Privacy / Refund: localized title + English body (see src/content/legal.ts). */
-export function LegalPage({ lang, slug, titleKey, doc }: { lang: Lang; slug: string; titleKey: UiKey; doc: LegalDoc }) {
+export function LegalPage({ lang, slug, titleKey, doc }: { lang: Lang; slug: LegalSlug; titleKey: UiKey; doc: LegalDoc }) {
   const title = t(lang, titleKey);
   const englishOnly = t(lang, "legalEnglishOnly");
   return (

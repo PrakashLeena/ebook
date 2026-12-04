@@ -43,6 +43,7 @@ export default async function CheckoutPage({ params }: PageProps<"/[lang]/checko
 
   return (
     <PageShell
+      paymentBanner
       lang={lang}
       langPaths={samePathAllLangs(`/checkout/${id.data}`)}
       crumbs={[

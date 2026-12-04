@@ -3,6 +3,7 @@ import "server-only";
 import type { MetadataRoute } from "next";
 import { unstable_cache } from "next/cache";
 
+import { LEGAL_LAST_UPDATED } from "@/content/legal";
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
 import { type Catalog, getCatalog } from "@/lib/db/queries/catalog";
@@ -96,6 +97,8 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
     page("/grade", 0.9);
     for (const g of GRADES) page(`/grade/${g}`, 0.7);
     if (mine.some((r) => r.isPaid)) page("/books", 0.6);
+    page("/contact", 0.3);
+    for (const legal of ["/terms", "/privacy", "/refund-policy"]) page(legal, 0.2, `${LEGAL_LAST_UPDATED}T00:00:00.000Z`);
 
     // Subject tabs with content (A/L canonical stream, O/L) and grade × subject pages.
     for (const subject of catalog.subjects) {

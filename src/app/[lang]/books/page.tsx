@@ -52,6 +52,7 @@ export default async function StorePage({ params }: PageProps<"/[lang]/books">) 
 
   return (
     <PageShell
+      paymentBanner
       lang={lang}
       langPaths={samePathAllLangs("/books")}
       crumbs={[

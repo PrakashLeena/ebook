@@ -104,7 +104,15 @@ export const ui = {
   terms: { en: "Terms", si: "නියමයන්", ta: "நிபந்தனைகள்" },
   privacy: { en: "Privacy", si: "රහස්‍යතාව", ta: "தனியுரிமை" },
   footerNavigation: { en: "Footer", si: "පාදක සබැඳි", ta: "அடிப்பகுதி இணைப்புகள்" },
-  developedBy: { en: "Developed by ANNEK", si: "ANNEK உருவாக்கியது", ta: "ANNEK உருவாக்கியது" },
+  developedBy: { en: "Developed by ANNEK", si: "ANNEK විසින් නිර්මාණය කරන ලදී", ta: "ANNEK உருவாக்கியது" },
+  businessDetails: { en: "Business details", si: "ව්‍යාපාර විස්තර", ta: "வணிக விவரங்கள்" },
+  addressLabel: { en: "Address", si: "ලිපිනය", ta: "முகவரி" },
+  phoneShort: { en: "Phone", si: "දුරකථනය", ta: "தொலைபேசி" },
+  payhereBannerAlt: {
+    en: "Payments are processed securely by PayHere: cards, mobile wallets and internet banking",
+    si: "ගෙවීම් PayHere මගින් ආරක්ෂිතව සකසනු ලැබේ: කාඩ්පත්, ජංගම පසුම්බි සහ අන්තර්ජාල බැංකුකරණය",
+    ta: "கொடுப்பனவுகள் PayHere மூலம் பாதுகாப்பாகச் செயலாக்கப்படுகின்றன: அட்டைகள், கைபேசி பணப்பைகள் மற்றும் இணைய வங்கி",
+  },
   breadcrumb: { en: "Breadcrumb", si: "මාර්ගය", ta: "வழிச்சுவடு" },
   language: { en: "Language", si: "භාෂාව", ta: "மொழி" },
   notFoundTitle: { en: "Page not found", si: "පිටුව හමු නොවීය", ta: "பக்கம் கிடைக்கவில்லை" },
@@ -186,7 +194,11 @@ export const ui = {
   },
   termsTitle: { en: "Terms of use", si: "භාවිත නියමයන්", ta: "பயன்பாட்டு நிபந்தனைகள்" },
   privacyTitle: { en: "Privacy policy", si: "රහස්‍යතා ප්‍රතිපත්තිය", ta: "தனியுரிமைக் கொள்கை" },
-  refundTitle: { en: "Refund policy", si: "ආපසු ගෙවීමේ ප්‍රතිපත්තිය", ta: "பணத்திருப்பக் கொள்கை" },
+  refundTitle: {
+    en: "Refund & Return Policy",
+    si: "මුදල් ආපසු ගෙවීම් සහ ආපසු භාරදීමේ ප්‍රතිපත්තිය",
+    ta: "பணத்திருப்பம் மற்றும் திருப்பி அனுப்புதல் கொள்கை",
+  },
   legalEnglishOnly: {
     en: "",
     si: "මෙම පිටුව දැනට ඉංග්‍රීසියෙන් පමණි.",
@@ -382,6 +394,11 @@ export const ui = {
     en: "A/L, O/L & Grade 6–10 Past Papers PDF – {medium}",
     si: "උසස් පෙළ, සාමාන්‍ය පෙළ, 6–10 ශ්‍රේණි ප්‍රශ්න පත්‍ර PDF – {medium}",
     ta: "உயர் தரம், சாதாரண தரம், தரம் 6–10 வினாத்தாள்கள் PDF – {medium}",
+  },
+  legalDesc: {
+    en: "{title} — e-book, Sri Lanka's trilingual past papers and e-book Library.",
+    si: "{title} — e-book, ශ්‍රී ලංකාවේ ත්‍රෛභාෂා පසුගිය ප්‍රශ්න පත්‍ර සහ e-book පුස්තකාලය.",
+    ta: "{title} — e-book, இலங்கையின் மும்மொழி கடந்தகால வினாத்தாள்கள் மற்றும் e-book நூலகம்.",
   },
   seoDescLang: {
     en: "Free Sri Lankan past papers, marking schemes, model papers and term test papers in {medium}, plus paid e-books. Fast downloads, no account needed.",
