@@ -77,18 +77,19 @@ export function MiniFooter({ lang }: { lang: Lang }) {
       {/* Wraps to a second line in ta/si (long legal titles) instead of clipping links at 360px. */}
       <nav
         aria-label={t(lang, "footerNavigation")}
-        className="flex min-h-5 flex-wrap items-center justify-center gap-x-2 text-[10px] leading-[16px]"
+        className="flex flex-wrap items-center justify-center gap-x-2 text-[10px] leading-[16px]"
       >
         {links(lang).map((l, i) => (
           <span key={l.href} className="flex items-center gap-1.5 whitespace-nowrap">
             {i > 0 ? <span aria-hidden>·</span> : null}
-            <Link href={l.href} className="text-paper/90 hover:underline">
+            {/* 24px-tall tap target (WCAG 2.5.8) around 10px text. */}
+            <Link href={l.href} className="inline-flex min-h-6 items-center text-paper/90 hover:underline">
               {l.label}
             </Link>
           </span>
         ))}
       </nav>
-      <BusinessLine lang={lang} className="mx-auto max-w-xl text-[9px] leading-tight text-paper/90" />
+      <BusinessLine lang={lang} className="mx-auto max-w-xl pt-1.5 text-[9px] leading-tight text-paper/90" />
       <p className="mx-auto max-w-xl text-[9px] leading-tight text-paper/85">{t(lang, "notAffiliated")}</p>
       <DevelopedBy lang={lang} />
     </footer>

@@ -24,7 +24,7 @@ export function Header({ lang, backHref, langPaths }: HeaderProps) {
       <div className="mx-auto flex h-14 w-full max-w-[1536px] items-center gap-2 px-4 lg:h-16 lg:px-8">
         {lang && backHref ? <BackButton href={backHref} label={t(lang, "back")} /> : null}
         <Link href={lang ? `/${lang}` : "/"} className="flex min-w-0 flex-1 items-center gap-3">
-          <Wordmark priority className="h-[34px] shrink-0 lg:h-11" />
+          <Wordmark className="h-[34px] shrink-0 lg:h-11" />
           <span aria-hidden className="hidden h-7 w-px shrink-0 bg-line md:block" />
           <span lang={taglineLang} className="hidden min-w-0 truncate text-[15px] leading-tight font-semibold text-ink-2 md:block lg:text-base">
             {t(taglineLang, "heroTagline")}

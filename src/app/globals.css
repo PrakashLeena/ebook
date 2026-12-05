@@ -9,7 +9,7 @@
   --color-line: #e4ded0; /* borders, dividers */
   --color-margin: #c8372d; /* red margin-line accent, used sparingly */
   --color-free: #1f7a4d; /* "Free" badge */
-  --color-paid: #b7791f; /* "Paid" / price badge */
+  --color-paid: #975a16; /* "Paid" / price badge — 5.5:1 with white (Lighthouse a11y) */
   --color-focus: #2f6fed;
   /* level tints (card left border + icon bg) */
   --color-al: #1b2a4a;
