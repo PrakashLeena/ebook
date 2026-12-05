@@ -20,16 +20,15 @@ export const telHref = (phone: string) => `tel:+94${phone.replace(/\D/g, "").rep
 /** PayHere's official payment-methods banner (hosted by PayHere; img-src allows www.payhere.lk). */
 export const PAYHERE_BANNER = { src: "https://www.payhere.lk/downloads/images/payhere_long_banner.png", width: 1122, height: 100 } as const;
 
+/** "Developed by" + the ANNEK logo (16px tall), on the text baseline (docs/11 §5). */
 function DevelopedBy({ lang }: { lang: Lang }) {
   return (
-    <a
-      href="https://annek.tech"
-      rel="noopener"
-      className="inline-flex min-h-8 items-center justify-center gap-2 text-xs font-semibold text-paper hover:underline"
-    >
-      <span>{t(lang, "developedBy")}</span>
-      <Image src="/brand/annek.webp" alt="ANNEK" width={68} height={32} unoptimized className="h-8 w-auto" />
-    </a>
+    <p className="flex items-baseline justify-center gap-1.5 text-[11px] leading-4 text-paper/85">
+      <span lang="en">{t(lang, "developedBy")}</span>
+      <a href="https://annek.tech" rel="noopener" aria-label="ANNEK" className="inline-flex self-center rounded-sm hover:opacity-90">
+        <Image src="/brand/annek.webp" alt="" width={35} height={16} unoptimized className="h-4 w-auto" />
+      </a>
+    </p>
   );
 }
 
@@ -99,10 +98,10 @@ export function MiniFooter({ lang }: { lang: Lang }) {
 /** Full footer for content pages. `paymentBanner` shows PayHere's banner (store, book, checkout). */
 export function Footer({ lang, paymentBanner = false }: { lang: Lang; paymentBanner?: boolean }) {
   return (
-    <footer className="mt-10 bg-ink px-4 py-5 text-sm text-paper">
-      <div className="mx-auto flex max-w-[1536px] flex-col items-center gap-3 text-center">
+    <footer className="mt-8 bg-ink px-4 py-4 text-sm text-paper">
+      <div className="mx-auto flex max-w-[1536px] flex-col items-center gap-2 text-center">
         {paymentBanner ? <PayHereBanner lang={lang} /> : null}
-        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap justify-center gap-x-4 gap-y-2">
+        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
           {links(lang).map((l) => (
             <Link key={l.href} href={l.href} className="text-paper/90 hover:underline">
               {l.label}

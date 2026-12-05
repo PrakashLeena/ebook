@@ -106,7 +106,8 @@ export const ui = {
   terms: { en: "Terms", si: "නියමයන්", ta: "நிபந்தனைகள்" },
   privacy: { en: "Privacy", si: "රහස්‍යතාව", ta: "தனியுரிமை" },
   footerNavigation: { en: "Footer", si: "පාදක සබැඳි", ta: "அடிப்பகுதி இணைப்புகள்" },
-  developedBy: { en: "Developed by ANNEK", si: "ANNEK විසින් නිර්මාණය කරන ලදී", ta: "ANNEK உருவாக்கியது" },
+  /** English in every language (docs/11 §5); the ANNEK logo follows it. */
+  developedBy: { en: "Developed by", si: "Developed by", ta: "Developed by" },
   businessDetails: { en: "Business details", si: "ව්‍යාපාර විස්තර", ta: "வணிக விவரங்கள்" },
   addressLabel: { en: "Address", si: "ලිපිනය", ta: "முகவரி" },
   phoneShort: { en: "Phone", si: "දුරකථනය", ta: "தொலைபேசி" },
