@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import { MediumCard, type Tint } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
-import { Hero } from "@/components/nav/Hero";
+import { Header } from "@/components/nav/Header";
 import { HomePastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
 import { MiniFooter } from "@/components/ui/Footer";
 import { type Lang, LANGS } from "@/shared/i18n/locales";
@@ -32,7 +32,7 @@ const TINT: Record<Lang, Tint> = { ta: "ol", en: "al", si: "grade" };
 export default function Home() {
   return (
     <div className="zs-shell landing-surface">
-      <Hero tagline={t("en", "heroTagline")} lang="en" />
+      <Header />
       <main id="main" className="zs-main">
         <h1 className="mb-3 shrink-0 text-center text-sm font-semibold text-ink">{MEDIUM_PROMPT}</h1>
         <ChoiceGrid layout="cards">

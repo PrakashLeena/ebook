@@ -8,7 +8,6 @@ import type { CSSProperties } from "react";
 
 import { LevelCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
-import { Hero } from "@/components/nav/Hero";
 import { LocalizedPastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
@@ -45,7 +44,6 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
       lang={lang}
       backHref="/"
       langPaths={samePathAllLangs("")}
-      hero={<Hero tagline={t(lang, "heroTagline")} />}
       below={
         <Link
           href={`/${lang}/books`}

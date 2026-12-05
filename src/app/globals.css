@@ -357,12 +357,17 @@ body:has(.landing-surface) .site-background__overlay {
     }
   }
 
-  /* Hero strip: a faint ruled-paper pattern, zero image bytes. */
-  .hero-pattern {
-    background-color: rgb(255 255 255 / 0.85);
-    background-image:
-      linear-gradient(to right, transparent 22px, color-mix(in srgb, var(--color-margin) 30%, transparent) 22px 23px, transparent 23px),
-      repeating-linear-gradient(to bottom, transparent 0 15px, color-mix(in srgb, var(--color-ink) 7%, transparent) 15px 16px);
+  /* Decorative red margin line at the viewport edge (docs/11 §2) — ≥ 24px clear of the logo,
+     whose container starts at 32px (lg:px-8) at every width ≥ 1024. */
+  @media (min-width: 64rem) {
+    .site-header::before {
+      position: absolute;
+      inset: 0 auto 0 6px;
+      width: 1px;
+      background: color-mix(in srgb, var(--color-margin) 55%, transparent);
+      pointer-events: none;
+      content: "";
+    }
   }
 
   /* ── Choice layouts ─────────────────────────────────────────────────────── */

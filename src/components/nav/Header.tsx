@@ -8,25 +8,30 @@ import { Wordmark } from "./Hero";
 import { LangSwitch } from "./LangSwitch";
 
 type HeaderProps =
-  | { lang?: undefined; backHref?: undefined; langPaths?: undefined; brand?: boolean }
-  | { lang: Lang; backHref?: string; langPaths: Record<Lang, string>; brand?: boolean };
+  | { lang?: undefined; backHref?: undefined; langPaths?: undefined }
+  | { lang: Lang; backHref?: string; langPaths: Record<Lang, string> };
 
 /**
- * 56px sticky header: [←] e-book [த|EN|සි]. Back + switch are hidden on "/".
- * `brand={false}` on screens whose hero strip already shows the wordmark.
+ * One sticky header bar on every page (docs/11 §2), inside the same container as the content
+ * (max 1536px, px-4 / lg:px-8) so the logo lines up with the page and clears the margin line:
+ *   [←] [SL Book logo] │ tagline (md+)            [த|EN|සි]
+ * Back and the language switch are absent on "/" (no `lang`).
  */
-export function Header({ lang, backHref, langPaths, brand = true }: HeaderProps) {
+export function Header({ lang, backHref, langPaths }: HeaderProps) {
+  const taglineLang = lang ?? "en";
   return (
-    <header className="sticky top-0 z-20 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-paper/85 px-3 backdrop-blur-md">
-      {lang && backHref ? <BackButton href={backHref} label={t(lang, "back")} /> : null}
-      {brand ? (
-        <Link href={lang ? `/${lang}` : "/"} className="flex-1 text-lg">
-          <Wordmark />
+    <header className="site-header sticky top-0 z-20 shrink-0 border-b border-line bg-paper/85 backdrop-blur-md">
+      <div className="mx-auto flex h-14 w-full max-w-[1536px] items-center gap-2 px-4 lg:h-16 lg:px-8">
+        {lang && backHref ? <BackButton href={backHref} label={t(lang, "back")} /> : null}
+        <Link href={lang ? `/${lang}` : "/"} className="flex min-w-0 flex-1 items-center gap-3">
+          <Wordmark priority className="h-[34px] shrink-0 lg:h-11" />
+          <span aria-hidden className="hidden h-7 w-px shrink-0 bg-line md:block" />
+          <span lang={taglineLang} className="hidden min-w-0 truncate text-[15px] leading-tight font-semibold text-ink-2 md:block lg:text-base">
+            {t(taglineLang, "heroTagline")}
+          </span>
         </Link>
-      ) : (
-        <span className="flex-1" />
-      )}
-      {lang && langPaths ? <LangSwitch lang={lang} paths={langPaths} /> : null}
+        {lang && langPaths ? <LangSwitch lang={lang} paths={langPaths} /> : null}
+      </div>
     </header>
   );
 }
