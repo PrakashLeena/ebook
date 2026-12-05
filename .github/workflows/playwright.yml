@@ -22,6 +22,9 @@ jobs:
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       AUTH_URL: http://127.0.0.1:3000
       NEXT_TELEMETRY_DISABLED: "1"
+      # `next start` without payment/mail/R2 secrets: dev fallbacks, only honoured on a localhost
+      # site URL (src/lib/runtime.ts allowDevFallbacks) — never on the real site.
+      LOCAL_PROD_TEST: "1"
     steps:
     - uses: actions/checkout@v4
     - uses: actions/setup-node@v4
