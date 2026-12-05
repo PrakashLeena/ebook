@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { ElaborationsSection } from "@/components/elaborations/ElaborationsSection";
 import { PageShell } from "@/components/nav/PageShell";
 import { findCatalogSubject, getCatalog, getSubjectResources, inMedium } from "@/lib/db/queries";
-import { requireStudentPage } from "@/lib/auth/session";
+import { type AppUser, requireStudentPage } from "@/lib/auth/session";
+import { profileView } from "@/lib/library/profile";
+import { WithProfileAside } from "@/components/account/ProfileAside";
 import { sectionPath, sectionQuery, splitSections } from "@/lib/elaborations/section";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
@@ -36,7 +38,7 @@ export default async function GradeElaborationsPage(props: Props) {
   const gradeName = GRADE_LABEL(grade)[lang];
   const { type, year } = sectionQuery(await props.searchParams);
   // docs/14 R2: signed-out visitors never see the list — straight to Sign in / Sign up.
-  await requireStudentPage(lang, sectionPath(sectionHref, { type, year }));
+  const session = await requireStudentPage(lang, sectionPath(sectionHref, { type, year }));
   const all = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
   const { elaborations } = splitSections(catalog, all);
   const langPaths = Object.fromEntries(
@@ -56,17 +58,19 @@ export default async function GradeElaborationsPage(props: Props) {
         { label: t(lang, "sectionElaborations"), href: sectionHref },
       ]}
     >
-      <ElaborationsSection
-        lang={lang}
-        catalog={catalog}
-        title={`${gradeName} · ${subject.names[lang]}`}
-        subjectName={subject.names[lang]}
-        papersHref={basePath}
-        sectionHref={sectionHref}
-        items={elaborations}
-        type={type}
-        year={year}
-      />
+      <WithProfileAside lang={lang} profile={await profileView(session.user as AppUser)}>
+        <ElaborationsSection
+          lang={lang}
+          catalog={catalog}
+          title={`${gradeName} · ${subject.names[lang]}`}
+          subjectName={subject.names[lang]}
+          papersHref={basePath}
+          sectionHref={sectionHref}
+          items={elaborations}
+          type={type}
+          year={year}
+        />
+      </WithProfileAside>
     </PageShell>
   );
 }

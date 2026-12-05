@@ -200,6 +200,22 @@ export const ui = {
   // ── Sign in | Sign up (docs/13 B4, docs/14 R2)
   signInTab: { en: "Sign in", si: "පිවිසෙන්න", ta: "உள்நுழை" },
   signUpTab: { en: "Sign up", si: "ලියාපදිංචි වන්න", ta: "பதிவுசெய்" },
+  // ── Profile menu, profile card, Saved (docs/13 B5)
+  navSignIn: { en: "Sign in", si: "පුරන්න", ta: "உள்நுழை" },
+  navSignOut: { en: "Sign out", si: "ඉවත් වන්න", ta: "வெளியேறு" },
+  navSaved: { en: "Saved", si: "සුරැකි", ta: "சேமித்தவை" },
+  profileMenu: { en: "Your profile", si: "ඔබේ පැතිකඩ", ta: "உங்கள் சுயவிவரம்" },
+  savedEmpty: {
+    en: "Nothing saved yet. Tap the heart on an elaboration to keep it here.",
+    si: "තවම කිසිවක් සුරැක නැත. විවරණයක හදවත තට්ටු කර එය මෙහි තබාගන්න.",
+    ta: "இன்னும் எதுவும் சேமிக்கப்படவில்லை. ஒரு விளக்கத்தில் இதயத்தைத் தட்டி இங்கே வைத்திருங்கள்.",
+  },
+  saveItem: { en: "Save", si: "සුරකින්න", ta: "சேமி" },
+  savedState: { en: "Saved", si: "සුරැකිණි", ta: "சேமிக்கப்பட்டது" },
+  removeSaved: { en: "Remove", si: "ඉවත් කරන්න", ta: "நீக்கு" },
+  buyToSave: { en: "Buy to save", si: "සුරැකීමට මිලදී ගන්න", ta: "சேமிக்க வாங்கவும்" },
+  ownedCount: { en: "{n} in Library", si: "පුස්තකාලයේ {n}", ta: "நூலகத்தில் {n}" },
+  savedCount: { en: "{n} saved", si: "සුරැකි {n}", ta: "{n} சேமிப்பு" },
   authTabs: { en: "Sign in or sign up", si: "පිවිසීම හෝ ලියාපදිංචිය", ta: "உள்நுழைவு அல்லது பதிவு" },
   firstSignInNote: {
     en: "New here? Your first sign-in creates your account.",

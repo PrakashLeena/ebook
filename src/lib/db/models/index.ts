@@ -6,6 +6,7 @@ export { DownloadEvent, DOWNLOAD_EVENT_TTL_SECONDS, type DownloadEventAttrs } fr
 export { Entitlement, type EntitlementAttrs } from "./Entitlement";
 export { Order, ORDER_ID_RE, ORDER_TTL_MS, type OrderAttrs } from "./Order";
 export { ReadingProgress, type ReadingProgressAttrs } from "./ReadingProgress";
+export { SavedItem, type SavedItemAttrs } from "./SavedItem";
 export { PackagePreset, type PackagePresetAttrs } from "./PackagePreset";
 export { MIN_PRICE_CENTS, Resource, type ResourceAttrs } from "./Resource";
 export { Source, type SourceAttrs } from "./Source";

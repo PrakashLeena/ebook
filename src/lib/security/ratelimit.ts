@@ -37,6 +37,7 @@ export const RATE_LIMITS = {
   otpVerify: [{ limit: 5, window: "15 m" }], // per email
   otpStudentSend: [{ limit: 3, window: "15 m" }], // student email + IP
   otpStudentSendIp: [{ limit: 10, window: "1 h" }], // student OTP per IP
+  saved: [{ limit: 60, window: "1 m" }], // save / unsave per student
   libraryPageUser5m: [{ limit: 60, window: "5 m" }], // pages per student
   libraryPageIp5m: [{ limit: 60, window: "5 m" }], // pages per IP
   libraryPageUserDay: [{ limit: 600, window: "1 d" }], // pages per student

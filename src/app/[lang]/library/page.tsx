@@ -6,7 +6,9 @@ import { redirect } from "next/navigation";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Resource } from "@/lib/db/models";
-import { getSession } from "@/lib/auth/session";
+import { WithProfileAside } from "@/components/account/ProfileAside";
+import { type AppUser, getSession } from "@/lib/auth/session";
+import { profileView } from "@/lib/library/profile";
 import { tf, t } from "@/shared/i18n/ui";
 import { langParam } from "../params";
 import { trusted } from "@/lib/db/trusted";
@@ -33,7 +35,8 @@ export default async function LibraryPage({ params }: PageProps<"/[lang]/library
   for (const entitlement of entitlements) if (!byResource.has(String(entitlement.resourceId))) byResource.set(String(entitlement.resourceId), entitlement);
 
   return (
-    <PageShell lang={lang} langPaths={samePathAllLangs("/library")} crumbs={[]}>
+    <PageShell lang={lang} wide langPaths={samePathAllLangs("/library")} crumbs={[]}>
+      <WithProfileAside lang={lang} profile={await profileView(session.user as AppUser)}>
       <main className="mx-auto grid max-w-5xl gap-5 py-5">
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-2xl font-extrabold">{t(lang, "myLibrary")}</h1>
@@ -66,6 +69,7 @@ export default async function LibraryPage({ params }: PageProps<"/[lang]/library
           </ul>
         )}
       </main>
+      </WithProfileAside>
     </PageShell>
   );
 }

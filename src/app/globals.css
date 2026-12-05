@@ -757,3 +757,50 @@ html.pl-out .preloader {
     line-height: 1.3;
   }
 }
+
+/* ── Profile menu, Save button (docs/13 B5). */
+@layer components {
+  /* Same footprint as the signed-out "Sign in" pill while /api/me answers (no layout shift). */
+  .profile-slot {
+    display: block;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-shrink: 0;
+  }
+  .save-btn {
+    display: inline-grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 999px;
+    border: 1px solid var(--color-line);
+    background: var(--color-card);
+    color: var(--color-ink-2);
+    transition: color 0.15s ease, transform 0.15s ease;
+  }
+  .save-btn:hover {
+    color: var(--color-paid);
+  }
+  .save-btn--on {
+    color: var(--color-paid);
+  }
+  .save-btn--on svg {
+    animation: save-pop 0.25s ease-out;
+  }
+  .save-btn--locked {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+  @keyframes save-pop {
+    50% {
+      transform: scale(1.25);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .save-btn,
+    .save-btn--on svg {
+      transition: none;
+      animation: none;
+    }
+  }
+}

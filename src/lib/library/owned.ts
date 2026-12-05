@@ -39,6 +39,37 @@ export async function ownedLibraryItem(userId: string, resourceId: string) {
 }
 
 /**
+ * Which of `resourceIds` the student can open (docs/13 B5 Save): published FREE elaborations (any
+ * signed-in student), or paid items with an un-revoked entitlement whose order is PAID.
+ * Caller must have authenticated `userId`.
+ */
+export async function openableIds(userId: string, resourceIds: string[]): Promise<Set<string>> {
+  if (resourceIds.length === 0) return new Set();
+  await connectDb();
+  const ids = [...new Set(resourceIds)].map((id) => new Types.ObjectId(id));
+  const [elab, resources] = await Promise.all([
+    Category.findOne({ slug: ELABORATIONS }, { _id: 1 }).lean(),
+    Resource.find({ _id: trusted({ $in: ids }), status: "published" }, { isPaid: 1, categoryId: 1 }).lean(),
+  ]);
+  const out = new Set<string>();
+  const paid: Types.ObjectId[] = [];
+  for (const r of resources) {
+    if (r.isPaid) paid.push(r._id);
+    else if (elab && String(r.categoryId) === String(elab._id)) out.add(String(r._id));
+  }
+  if (paid.length > 0) {
+    const ents = await Entitlement.find({ userId, resourceId: trusted({ $in: paid }), revoked: false }, { resourceId: 1, orderId: 1 }).lean();
+    const orders = await Order.find(
+      { userId, orderId: trusted({ $in: [...new Set(ents.map((e) => e.orderId))] }), status: "PAID" },
+      { orderId: 1 },
+    ).lean();
+    const paidOrders = new Set(orders.map((o) => o.orderId));
+    for (const e of ents) if (paidOrders.has(e.orderId)) out.add(String(e.resourceId));
+  }
+  return out;
+}
+
+/**
  * What a student can open in their Library: un-revoked entitlements whose order is PAID, on
  * published paid resources with rendered pages. Shared by GET /api/library and GET /api/me/owned.
  * Caller must have connected to the DB and authenticated `userId`.
