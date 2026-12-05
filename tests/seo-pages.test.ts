@@ -250,7 +250,7 @@ describe("JSON-LD", () => {
     const s = serializeJsonLd({ name: "</script><script>alert(1)</script>" });
     expect(s).not.toContain("<");
     expect(JSON.parse(s).name).toBe("</script><script>alert(1)</script>");
-    expect(organization(site, "info@ank.tech")).toMatchObject({ "@type": "EducationalOrganization", areaServed: "LK" });
+    expect(organization(site, "info@annek.tech")).toMatchObject({ "@type": "EducationalOrganization", areaServed: "LK" });
   });
 });
 

@@ -52,7 +52,7 @@ Generated from DB (subjects × mediums × categories-with-content, grades, books
 ```
 
 ## 5. JSON-LD (`<script type="application/ld+json">` in Server Components)
-- Root layout: `EducationalOrganization` { name "e-book", url, email `info@ank.tech`, areaServed "LK", availableLanguage ["ta","en","si"] } + `WebSite` with `SearchAction` (when search exists).
+- Root layout: `EducationalOrganization` { name "e-book", url, email `info@annek.tech`, areaServed "LK", availableLanguage ["ta","en","si"] } + `WebSite` with `SearchAction` (when search exists).
 - Every sub-page: `BreadcrumbList` (matches visible breadcrumbs).
 - Subject/category pages: `CollectionPage` + `ItemList` of `LearningResource` / `DigitalDocument` (name, inLanguage, educationalLevel, datePublished, isAccessibleForFree, encodingFormat "application/pdf").
 - Books: `Book` { name, inLanguage, bookFormat "EBook", numberOfPages, offers { price, priceCurrency "LKR", availability InStock, url } }.

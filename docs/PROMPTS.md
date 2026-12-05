@@ -69,7 +69,7 @@ Read CLAUDE.md and docs/06-security.md fully.
 - /admin/login page per docs/03-ui-design.md §4.7 with Turnstile before OTP send.
 - src/lib/security: turnstile.ts (§6 incl. hostname+action check), ratelimit.ts (§5 MongoDB fixed window + TTL index, hashed ids), origin.ts (§4), audit.ts.
 - scripts/make-admin.ts <email>.
-- /[lang]/contact page + /api/contact (Zod, Turnstile, rate limit, sends to info@ank.tech via Resend).
+- /[lang]/contact page + /api/contact (Zod, Turnstile, rate limit, sends to info@annek.tech via Resend).
 - Static pages: terms, privacy, refund-policy (sensible digital-goods drafts, clearly marked "review before launch").
 - /admin layout shell with requireAdmin() (empty dashboard for now) and noindex.
 Write tests for requireAdmin behaviour (mock session) and non-admin OTP rejection. Lint/typecheck/build must pass.

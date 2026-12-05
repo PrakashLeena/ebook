@@ -8,12 +8,14 @@
  * Not legal advice — have it checked by a Sri Lankan lawyer when the business grows.
  * Written in English; the ta/si pages show a localized "English only" note above it.
  */
+import { siteConfig } from "@/config/site";
 import { SITE_NAME } from "@/shared/brand";
 export const LEGAL_IS_DRAFT = false;
 export const LEGAL_LAST_UPDATED = "2026-12-04";
 
 const SITE = "www.slbook.website";
-const CONTACT = "info@ank.tech";
+/** Single source: NEXT_PUBLIC_CONTACT_EMAIL, default info@annek.tech (src/lib/env.schema.ts). */
+const CONTACT = siteConfig.contactEmail;
 const BUSINESS = "Annek";
 const OWNER = "Ganaprakash Lenai Kiboxson";
 const ADDRESS = "Ward No 6, Vankalai, Mannar";

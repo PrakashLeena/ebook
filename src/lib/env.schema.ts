@@ -18,7 +18,7 @@ const withDefault = <T extends z.ZodType>(schema: T, fallback: z.input<T>) =>
 
 export const publicEnvSchema = z.object({
   NEXT_PUBLIC_SITE_URL: withDefault(z.url(), "http://localhost:3000"),
-  NEXT_PUBLIC_CONTACT_EMAIL: withDefault(z.email(), "info@ank.tech"),
+  NEXT_PUBLIC_CONTACT_EMAIL: withDefault(z.email(), "info@annek.tech"),
   NEXT_PUBLIC_R2_PUBLIC_BASE_URL: opt(z.url()),
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: opt(z.string().min(1)),
 });

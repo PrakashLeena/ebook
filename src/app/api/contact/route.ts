@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 const json = (body: unknown, status: number) =>
   Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-/** Contact form → email to info@ank.tech (Origin check, Zod, rate limit, Turnstile). */
+/** Contact form → email to siteConfig.contactEmail (info@annek.tech), reply-to = sender (Origin check, Zod, rate limit, Turnstile). */
 export async function POST(request: Request) {
   const crossSite = rejectCrossSite(request);
   if (crossSite) return crossSite;

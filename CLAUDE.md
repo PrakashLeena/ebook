@@ -57,6 +57,6 @@ npm test           # vitest (unit tests for hash/md5sig, label generator, entitl
 - Money is stored as **integer cents** (`amountCents`) and formatted to `"1000.00"` only for PayHere.
 - Slugs are lowercase kebab-case ASCII; they are stable forever (they are URLs).
 - Dates in UTC in DB; display in `Asia/Colombo`.
-- Contact email: `info@ank.tech`. Site URL from `NEXT_PUBLIC_SITE_URL`.
+- Contact email: `info@annek.tech`. Site URL from `NEXT_PUBLIC_SITE_URL`.
 - Rate limits live in MongoDB (`ratelimits`, TTL index) via `rateLimit()` — no Redis/Upstash.
 - Never commit real values in `.env.example`.

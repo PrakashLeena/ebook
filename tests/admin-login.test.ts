@@ -7,7 +7,7 @@ import { decideOtpSend, GENERIC_OTP_RESPONSE, isAdminEmail, type OtpSendDeps } f
  * sent, but with the same response an admin gets — and only after Turnstile and the rate limits.
  */
 
-const ADMINS = ["info@ank.tech", "ops@example.lk"];
+const ADMINS = ["info@annek.tech", "ops@example.lk"];
 
 function deps() {
   return {
@@ -21,12 +21,12 @@ const input = (email: string) => ({ email, ipHash: "iphash", turnstileToken: "t"
 
 describe("isAdminEmail", () => {
   it("matches the allow-list case- and space-insensitively", () => {
-    expect(isAdminEmail("  Info@Ank.Tech ", ADMINS)).toBe(true);
+    expect(isAdminEmail("  Info@Annek.Tech ", ADMINS)).toBe(true);
     expect(isAdminEmail("someone@gmail.com", ADMINS)).toBe(false);
     expect(isAdminEmail("", ADMINS)).toBe(false);
     expect(isAdminEmail(undefined, ADMINS)).toBe(false);
     expect(isAdminEmail({ $ne: null }, ADMINS)).toBe(false);
-    expect(isAdminEmail("info@ank.tech", [])).toBe(false); // empty ADMIN_EMAILS → nobody
+    expect(isAdminEmail("info@annek.tech", [])).toBe(false); // empty ADMIN_EMAILS → nobody
   });
 });
 
@@ -49,7 +49,7 @@ describe("decideOtpSend (admin OTP gate)", () => {
   });
 
   it("rejects a failed Turnstile before anything else, admin or not", async () => {
-    for (const email of ["info@ank.tech", "parent@gmail.com"]) {
+    for (const email of ["info@annek.tech", "parent@gmail.com"]) {
       const d = deps();
       d.verifyTurnstile.mockResolvedValue({ ok: false, reason: "x" });
       expect(await decideOtpSend(input(email), d)).toEqual({ kind: "reject", status: 403, code: "TURNSTILE_FAILED" });
@@ -58,7 +58,7 @@ describe("decideOtpSend (admin OTP gate)", () => {
   });
 
   it("rate limits admins and non-admins identically", async () => {
-    for (const email of ["info@ank.tech", "parent@gmail.com"]) {
+    for (const email of ["info@annek.tech", "parent@gmail.com"]) {
       const d = deps();
       d.rateLimit.mockResolvedValue({ ok: false, retryAfter: 42 });
       expect(await decideOtpSend(input(email), d)).toEqual({ kind: "reject", status: 429, code: "RATE_LIMITED", retryAfter: 42 });

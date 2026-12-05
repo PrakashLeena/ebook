@@ -125,7 +125,7 @@ website/
 ```bash
 # ── Site
 NEXT_PUBLIC_SITE_URL=https://example.lk
-NEXT_PUBLIC_CONTACT_EMAIL=info@ank.tech
+NEXT_PUBLIC_CONTACT_EMAIL=info@annek.tech
 
 # ── MongoDB
 MONGODB_URI=mongodb+srv://USER:PASS@cluster.mongodb.net/ebook?retryWrites=true&w=majority
@@ -137,7 +137,7 @@ GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
 RESEND_API_KEY=                   # admin OTP + buyer download-link emails
 EMAIL_FROM="e-book <no-reply@example.lk>"
-ADMIN_EMAILS=info@ank.tech        # comma list — the ONLY emails that can log in (created as ADMIN)
+ADMIN_EMAILS=info@annek.tech        # comma list — the ONLY emails that can log in (created as ADMIN)
 
 # ── Cloudflare R2
 R2_ACCOUNT_ID=

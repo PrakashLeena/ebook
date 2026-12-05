@@ -12,8 +12,8 @@ describe("env schema", () => {
   });
 
   it("parses ADMIN_EMAILS into a lowercase list", () => {
-    const env = parseEnv(serverEnvSchema, { ADMIN_EMAILS: " Info@ank.tech, b@x.lk ,," }, "server");
-    expect(env.ADMIN_EMAILS).toEqual(["info@ank.tech", "b@x.lk"]);
+    const env = parseEnv(serverEnvSchema, { ADMIN_EMAILS: " Info@annek.tech, b@x.lk ,," }, "server");
+    expect(env.ADMIN_EMAILS).toEqual(["info@annek.tech", "b@x.lk"]);
   });
 
   it("rejects presign TTL outside 60–120 s", () => {

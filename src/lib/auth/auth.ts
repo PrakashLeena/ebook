@@ -8,6 +8,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { bearer } from "better-auth/plugins/bearer";
 import { MongoClient } from "mongodb";
 
+import { siteConfig } from "@/config/site";
 import { DEFAULT_DB_NAME, hasDbName } from "@/lib/db/connect";
 import { sendEmail } from "@/lib/email/send";
 import { publicEnv, requireServerEnv, serverEnv } from "@/lib/env";
@@ -34,6 +35,8 @@ function otpEmailText(otp: string): string {
     `Your ${SITE_NAME} sign-in code: ${otp}`,
     "",
     `This code expires in ${minutes} minutes. If you did not ask for it, ignore this email.`,
+    "",
+    `Questions? ${siteConfig.contactEmail}`,
   ].join("\n");
 }
 
