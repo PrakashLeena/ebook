@@ -17,6 +17,7 @@ import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang, STREAMS } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
+import { splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam, streamParam } from "../../../../params";
 
@@ -45,7 +46,11 @@ async function load(props: Props) {
   const subject = findCatalogSubject(catalog, "al", subjectSlug);
   if (!subject || !subject.streams.includes(stream) || !inMedium(subject, lang)) notFound();
 
-  const resources = await getSubjectResources(subject.id, lang);
+  // Old "elaboration-books" tab and any category-style elaborations URL → the Elaborations section.
+  if (categorySlug === "elaboration-books" || categorySlug === "elaborations") {
+    permanentRedirect(`/${lang}/al/${stream}/${subject.slug}/elaborations`);
+  }
+  const { papers: resources } = splitSections(catalog, await getSubjectResources(subject.id, lang));
   const candidates = categoriesFor(catalog, subject, stream);
   const defaultCat = defaultCategoryFor(candidates, "al");
   const tabs = visibleTabs(candidates, defaultCat, resources);
@@ -104,6 +109,7 @@ export default async function AlSubjectPage(props: Props) {
         defaultCat={defaultCat}
         resources={resources}
         basePath={basePath}
+        elaborationsHref={`${basePath}/elaborations`}
         seo={seoOf(data)}
       />
     </PageShell>

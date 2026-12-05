@@ -23,6 +23,32 @@ export const ui = {
     ta: "சாதாரண தர கடந்தகால வினாத்தாள்கள்",
   },
   pastPapers: { en: "Past papers", si: "පසුගිය ප්‍රශ්න පත්‍ර", ta: "கடந்தகால வினாத்தாள்கள்" },
+  // ── Subject sections (docs/14 R1). "விளக்கங்கள்" REVIEW (docs/13 B2).
+  sectionPastPapers: { en: "Past Papers", si: "පසුගිය ප්‍රශ්න පත්‍ර", ta: "கடந்தகால வினாத்தாள்கள்" },
+  sectionElaborations: { en: "Elaborations", si: "විවරණ", ta: "விளக்கங்கள்" },
+  subjectSections: { en: "Sections", si: "කොටස්", ta: "பகுதிகள்" },
+  elabNotes: { en: "Notes", si: "සටහන්", ta: "குறிப்புகள்" },
+  elabVideo: { en: "Video", si: "වීඩියෝ", ta: "காணொளி" },
+  elabTypes: { en: "Elaboration type", si: "විවරණ වර්ගය", ta: "விளக்க வகை" },
+  elabMcqs: { en: "{n} MCQs", si: "MCQ {n}", ta: "{n} MCQ" },
+  elabMinutes: { en: "{n} min", si: "මිනි. {n}", ta: "{n} நிமி." },
+  elabYears: { en: "Year", si: "වසර", ta: "ஆண்டு" },
+  elabCount: { en: "{n} elaborations", si: "විවරණ {n}", ta: "{n} விளக்கங்கள்" },
+  elabEmpty: {
+    en: "Elaborations for this subject are coming soon.",
+    si: "මෙම විෂයට විවරණ ඉක්මනින් එකතු වේ.",
+    ta: "இந்தப் பாடத்துக்கான விளக்கங்கள் விரைவில் வரும்.",
+  },
+  elabNotesEmpty: {
+    en: "Elaboration notes for this subject are coming soon.",
+    si: "මෙම විෂයට විවරණ සටහන් ඉක්මනින් එකතු වේ.",
+    ta: "இந்தப் பாடத்துக்கான விளக்கக் குறிப்புகள் விரைவில் வரும்.",
+  },
+  elabVideoEmpty: {
+    en: "Elaboration videos for this subject are coming soon.",
+    si: "මෙම විෂයට විවරණ වීඩියෝ ඉක්මනින් එකතු වේ.",
+    ta: "இந்தப் பாடத்துக்கான விளக்கக் காணொளிகள் விரைவில் வரும்.",
+  },
   chooseMediumShort: { en: "Choose medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழிமூலத்தைத் தெரிவுசெய்க" },
   back: { en: "Back", si: "ආපසු", ta: "பின்செல்" },
   skipIntro: { en: "Skip ›", si: "මඟ හරින්න ›", ta: "தவிர் ›" },
@@ -554,6 +580,8 @@ export const tf = (lang: Lang, key: UiKey, vars: Record<string, string | number>
   ui[key][lang].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? ""));
 
 /** "1 page" / "12 pages" (each language's own singular/plural form). */
+export const mcqCount = (lang: Lang, n: number): string => tf(lang, "elabMcqs", { n });
+export const minutes = (lang: Lang, sec: number): string => tf(lang, "elabMinutes", { n: Math.max(1, Math.round(sec / 60)) });
 export const pageCount = (lang: Lang, n: number): string => tf(lang, n === 1 ? "pageCountOne" : "pageCountMany", { n });
 
 /** "/" shows all three scripts at once (docs/03-ui-design.md §3). */

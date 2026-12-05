@@ -5,7 +5,7 @@
 import type { Lang, Level, Stream } from "./i18n/locales";
 
 /** What a resource URL needs. The page language is always the resource's medium. */
-export type ResourceUrlInput = { slug: string; medium: Lang; isPaid: boolean };
+export type ResourceUrlInput = { slug: string; medium: Lang; isPaid: boolean; elaboration?: boolean };
 
 /**
  * Paid items live in the store (`/books/…`, guest checkout); everything else is a free paper
@@ -13,6 +13,8 @@ export type ResourceUrlInput = { slug: string; medium: Lang; isPaid: boolean };
  * catalog edits never change it.
  */
 export function resourceUrl(r: ResourceUrlInput): string {
+  // Elaborations (free or paid) have their own public teaser page (docs/13 B4, docs/14 R2).
+  if (r.elaboration) return `/${r.medium}/elaboration/${r.slug}`;
   return `/${r.medium}/${r.isPaid ? "books" : "paper"}/${r.slug}`;
 }
 

@@ -705,3 +705,55 @@ html.pl-out .preloader {
     text-align: center;
   }
 }
+
+/* ── Compact card grid (docs/14 R5.1): paper + elaboration cards.
+   ≤ 112px wide on phones: 3 per row at 320–479px, 4 at 480–767, 5 ≥ 768, 6 ≥ 1024, 7 ≥ 1280,
+   8 ≥ 1440 (within the 1536px container). */
+@layer components {
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 112px));
+    gap: 0.6rem;
+  }
+  @media (min-width: 480px) {
+    .card-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 768px) {
+    .card-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+  }
+  @media (min-width: 1024px) {
+    .card-grid {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1280px) {
+    .card-grid {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 1440px) {
+    .card-grid {
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+    }
+  }
+  .elab-card__badge {
+    position: absolute;
+    right: 0.3rem;
+    bottom: 0.3rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 0.1rem 0.4rem;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+}

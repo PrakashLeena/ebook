@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { PageShell } from "@/components/nav/PageShell";
+import { SectionTabs } from "@/components/resources/SectionTabs";
 import { AlsoSearchedAs, GradeList } from "@/components/resources/SubjectPapers";
+import { splitSections } from "@/lib/elaborations/section";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { gradeSubjectSeo } from "@/lib/seo/catalogText";
@@ -45,7 +47,8 @@ async function load(props: Props) {
   const catalog = await getCatalog();
   const subject = findCatalogSubject(catalog, "grade", slugParam(p.subject));
   if (!subject || !subject.grades.includes(grade) || !inMedium(subject, lang)) notFound();
-  const resources = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
+  const all = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
+  const { papers: resources } = splitSections(catalog, all);
   const sources = sourceMap(catalog);
   const used = [...new Set(resources.map((r) => r.sourceId).filter(Boolean))].map((id) => sources.get(id!)).filter((s) => s && s.type !== "doe");
   const seo = gradeSubjectSeo({
@@ -101,6 +104,7 @@ export default async function GradeSubjectPage(props: Props) {
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">
         {gradeName} · {subject.names[lang]}
       </h1>
+      <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={`${basePath}/elaborations`} />
       <GradeList rows={rows} catalog={catalog} lang={lang} showTerms />
       <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} />
       <JsonLd

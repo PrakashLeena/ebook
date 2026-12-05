@@ -6,7 +6,7 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
-import { LANGS, type L3, type Lang, type Level, type Part, type ResourceMime, type Term } from "@/shared/i18n/locales";
+import { LANGS, type L3, type Lang, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 
 import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag } from "./tags";
@@ -29,6 +29,11 @@ export type ResourceItem = {
   pages?: number;
   coverKey?: string;
   mime: ResourceMime;
+  /** Elaborations (docs/13 B2): how it opens, length and the paper(s) it explains. */
+  format: ResourceFormat;
+  durationSec?: number;
+  questionCount?: number;
+  relatedPaperIds?: string[];
 };
 
 const PART_ORDER: Record<Part, number> = {
@@ -64,6 +69,10 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
       pages: 1,
       coverKey: 1,
       mime: 1,
+      format: 1,
+      durationSec: 1,
+      questionCount: 1,
+      relatedPaperIds: 1,
     },
   ).lean();
 
@@ -86,6 +95,10 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
     pages: d.pages ?? undefined,
     coverKey: d.coverKey ?? undefined,
     mime: d.mime,
+    format: d.format ?? "pdf",
+    durationSec: d.durationSec ?? undefined,
+    questionCount: d.questionCount ?? undefined,
+    relatedPaperIds: d.relatedPaperIds?.length ? d.relatedPaperIds.map(String) : undefined,
   }));
   return items.sort(compareResources);
 }
@@ -93,7 +106,7 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v2", subjectId, medium], {
+  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v3", subjectId, medium], {
     tags: [resourcesTag(subjectId)],
     revalidate: PUBLIC_REVALIDATE,
   })();

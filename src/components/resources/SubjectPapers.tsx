@@ -19,9 +19,11 @@ import { type RowView, toRowView } from "@/lib/i18n/rowLabel";
 import { gradeBrowserStrings, rowStrings, yearRangeStrings } from "@/lib/i18n/strings";
 import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
+import { isElaborations } from "@/shared/categories";
 
 import { CategoryTabs } from "./CategoryTabs";
 import { EmptyState } from "./EmptyState";
+import { SectionTabs } from "./SectionTabs";
 import type { Chip } from "./FilterChips";
 import { GradeBrowser } from "./GradeBrowser";
 import { FlatResourceList, ResourceList } from "./ResourceList";
@@ -40,7 +42,8 @@ export function visibleTabs(
   resources: ResourceItem[],
 ) {
   const used = new Set(resources.map((r) => r.categoryId));
-  return candidates.filter((c) => c.id === defaultCat?.id || used.has(c.id));
+  // Elaborations are their own section (docs/14 R1), never a chip inside Past Papers.
+  return candidates.filter((c) => !isElaborations(c.slug) && (c.id === defaultCat?.id || used.has(c.id)));
 }
 
 /** Chips for grade-style lists: "All" + sources and non-term categories that actually have papers. */
@@ -102,6 +105,8 @@ type SubjectPapersProps = {
   resources: ResourceItem[];
   /** Subject URL without a category, e.g. /ta/al/bio-maths/physics */
   basePath: string;
+  /** The subject's Elaborations section (docs/14 R1). */
+  elaborationsHref: string;
   /** Intro paragraph, "Also searched as" line and CollectionPage JSON-LD. */
   seo?: Pick<SubjectPageSeo, "intro" | "alsoSearchedAs" | "jsonLd">;
 };
@@ -116,6 +121,7 @@ export function SubjectPapers({
   defaultCat,
   resources,
   basePath,
+  elaborationsHref,
   seo,
 }: SubjectPapersProps) {
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };
@@ -159,6 +165,7 @@ export function SubjectPapers({
     <article>
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{subject.names[lang]}</h1>
       {seo?.intro ? <p className="mb-3 text-sm leading-relaxed text-ink-2">{seo.intro}</p> : null}
+      <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={elaborationsHref} />
       <CategoryTabs
         label={subject.names[lang]}
         activeSlug={active.slug}

@@ -17,6 +17,7 @@ import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
+import { splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam } from "../../../params";
 
@@ -41,7 +42,11 @@ async function load(props: Props) {
   const subject = findCatalogSubject(catalog, "ol", subjectSlug);
   if (!subject || !inMedium(subject, lang)) notFound();
 
-  const resources = await getSubjectResources(subject.id, lang);
+  // Old "elaboration-books" tab and any category-style elaborations URL → the Elaborations section.
+  if (categorySlug === "elaboration-books" || categorySlug === "elaborations") {
+    permanentRedirect(`/${lang}/ol/${subject.slug}/elaborations`);
+  }
+  const { papers: resources } = splitSections(catalog, await getSubjectResources(subject.id, lang));
   const candidates = categoriesFor(catalog, subject);
   const defaultCat = defaultCategoryFor(candidates, "ol");
   const tabs = visibleTabs(candidates, defaultCat, resources);
@@ -90,6 +95,7 @@ export default async function OlSubjectPage(props: Props) {
         defaultCat={defaultCat}
         resources={resources}
         basePath={basePath}
+        elaborationsHref={`${basePath}/elaborations`}
         seo={seoOf(data)}
       />
     </PageShell>

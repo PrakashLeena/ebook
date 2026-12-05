@@ -67,6 +67,7 @@ const item = (o: Partial<ResourceItem> & Pick<ResourceItem, "id" | "slug">): Res
   isPaid: false,
   sizeBytes: 1_200_000,
   mime: "application/pdf",
+  format: "pdf",
   ...o,
 });
 

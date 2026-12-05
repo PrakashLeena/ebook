@@ -73,7 +73,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
 
   return {
     id: r.id,
-    href: resourceUrl({ slug: r.slug, medium: lang, isPaid: r.isPaid }),
+    href: resourceUrl({ slug: r.slug, medium: lang, isPaid: r.isPaid, elaboration: category?.slug === "elaborations" }),
     label,
     meta: meta.join(" · "),
     metaNoSize: [kind, pages].filter(Boolean).join(" · "),
