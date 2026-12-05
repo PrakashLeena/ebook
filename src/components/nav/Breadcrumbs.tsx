@@ -31,17 +31,18 @@ export function Breadcrumbs({
         {items.map((item, i) => {
           const isLast = i === items.length - 1;
           const current = lastIsPage && isLast;
-          // Home: fixed · middle: shrink first (min 3.5rem) · last: shrinks only after the middle ones.
-          const shrink = i === 0 ? "shrink-0" : isLast ? "min-w-0 shrink" : "min-w-14 shrink-[4]";
+          // Home: fixed · middle: shrink first · last: shrinks only after the middle ones. Labels keep
+          // ≥ 1.25em (one letter + "…"), a floor below any real label, so short items leave no gap.
+          const shrink = i === 0 ? "shrink-0" : isLast ? "min-w-0 shrink" : "min-w-0 shrink-[4]";
           return (
             <li key={item.href} className={`flex items-center gap-1 ${shrink}`}>
               {i > 0 ? <span aria-hidden className="shrink-0">›</span> : null}
               {current ? (
-                <span aria-current="page" title={item.label} className="min-w-0 truncate font-semibold text-ink">
+                <span aria-current="page" title={item.label} className="min-w-[1.25em] truncate font-semibold text-ink">
                   {item.label}
                 </span>
               ) : (
-                <Link href={item.href} title={item.label} className="min-w-0 truncate hover:underline">
+                <Link href={item.href} title={item.label} className="min-w-[1.25em] truncate hover:underline">
                   {item.label}
                 </Link>
               )}
