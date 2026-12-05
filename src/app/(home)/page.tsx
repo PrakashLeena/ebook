@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { MediumCard, type Tint } from "@/components/nav/ChoiceCard";
+import { type MediumAccent, MediumCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { Header } from "@/components/nav/Header";
 import { HomePastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
@@ -25,8 +25,7 @@ export const metadata: Metadata = {
   title: { absolute: `${SITE_NAME} — Sri Lanka Past Papers (Tamil, English, Sinhala)` },
 };
 
-const GLYPH: Record<Lang, string> = { ta: "அ", en: "A", si: "අ" };
-const TINT: Record<Lang, Tint> = { ta: "ol", en: "al", si: "grade" };
+const ACCENT: Record<Lang, MediumAccent> = { ta: "maroon", en: "navy", si: "gold" };
 
 /** "/" — medium selector. Zero-scroll, all three scripts, no client JS. */
 export default function Home() {
@@ -42,8 +41,7 @@ export default function Home() {
               index={i}
               href={`/${lang}`}
               lang={lang}
-              glyph={GLYPH[lang]}
-              tint={TINT[lang]}
+              accent={ACCENT[lang]}
               title={LANG_NATIVE_NAME[lang]}
               subtitle={<span lang="en">{MEDIUM_CARD_SUBTITLE[lang]}</span>}
             />

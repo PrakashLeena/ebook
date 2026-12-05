@@ -69,34 +69,34 @@ export function LevelCard({
   );
 }
 
-/** Home medium card: large native-script glyph in a tinted circle — typographic, zero image bytes. */
+export type MediumAccent = "maroon" | "navy" | "gold";
+
+/**
+ * Home medium card (docs/11 §6): native name (26–30px) + "Tamil Medium" subtitle + arrow chip,
+ * with a 4px coloured left accent that widens on hover. No glyph circle, zero image bytes.
+ */
 export function MediumCard({
   href,
   title,
   subtitle,
   index,
-  glyph,
-  tint,
+  accent,
   lang,
-}: Base & { glyph: string; tint: Tint; lang: string }) {
+}: Base & { accent: MediumAccent; lang: string }) {
   return (
     <Link
       href={href}
       lang={lang}
       style={stagger(index)}
-      className={`${CARD} medium-card flex min-h-[84px] items-center gap-4 px-4 py-3 sm:min-h-[240px] sm:flex-col sm:justify-center sm:gap-3 sm:p-6 sm:text-center`}
+      className={`card card-press enter medium-card medium-card--${accent} flex min-h-[84px] items-center gap-4 py-3 pr-4 pl-6 sm:min-h-[200px] sm:flex-col sm:items-stretch sm:justify-between sm:p-6 sm:pl-8`}
     >
-      <span
-        aria-hidden
-        className={`grid size-14 shrink-0 place-items-center rounded-full text-[28px] leading-none font-bold sm:size-24 sm:text-[46px] ${TINT_BG[tint]} ${TINT_TEXT[tint]}`}
-      >
-        {glyph}
+      <span className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-none">
+        <span className="text-[26px] leading-tight font-semibold sm:text-[30px]">{title}</span>
+        {subtitle ? <span className="text-sm text-ink-2">{subtitle}</span> : null}
       </span>
-      <span className="flex min-w-0 flex-1 flex-col sm:flex-none">
-        <span className="text-[26px] leading-tight font-bold sm:text-[30px]">{title}</span>
-        {subtitle ? <span className="text-[13px] text-ink-2 sm:text-sm">{subtitle}</span> : null}
+      <span aria-hidden className="medium-card__arrow grid size-10 shrink-0 place-items-center rounded-full sm:self-end">
+        <ArrowRight size={20} />
       </span>
-      <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2 sm:hidden" />
     </Link>
   );
 }

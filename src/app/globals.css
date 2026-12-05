@@ -176,54 +176,50 @@ body:has(.landing-surface) .site-background__overlay {
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
   }
+  /* Medium cards (docs/11 §6): 4px coloured left accent → 6px on hover, arrow slides 4px. */
   .medium-card {
+    --accent: var(--color-ink);
     position: relative;
     isolation: isolate;
     overflow: hidden;
   }
-  .medium-card::before,
-  .medium-card::after {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    border-radius: inherit;
-    opacity: 0;
-    pointer-events: none;
-    content: "";
+  .medium-card--maroon {
+    --accent: #8b1e26;
+  }
+  .medium-card--navy {
+    --accent: #1b2a4a;
+  }
+  .medium-card--gold {
+    --accent: #b7791f;
   }
   .medium-card::before {
-    padding: 1px;
-    background: linear-gradient(135deg, #1b2a4a, #b7791f);
-    -webkit-mask:
-      linear-gradient(#fff 0 0) content-box,
-      linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    transition: opacity 180ms ease-out;
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 4px;
+    background: var(--accent);
+    transition: width 180ms ease-out;
+    content: "";
   }
-  .medium-card::after {
-    background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
-    transform: translateX(-120%);
+  .medium-card__arrow {
+    background: color-mix(in srgb, var(--accent) 10%, white);
+    color: var(--accent);
+    transition: translate 180ms ease-out;
   }
-  .medium-card > * {
-    position: relative;
-    z-index: 1;
+  .medium-card:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
   }
   @media (hover: hover) {
-    .medium-card.card-lift:hover {
-      transform: translateY(-4px);
+    .medium-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-card-hover);
+      border-color: color-mix(in srgb, var(--accent) 30%, var(--color-line));
     }
     .medium-card:hover::before {
-      opacity: 1;
+      width: 6px;
     }
-    .medium-card:hover::after {
-      opacity: 1;
-      animation: medium-sheen 600ms ease-out 1;
-    }
-  }
-  @keyframes medium-sheen {
-    to {
-      transform: translateX(120%);
+    .medium-card:hover .medium-card__arrow {
+      translate: 4px 0;
     }
   }
   .landing-surface .card {
@@ -610,8 +606,10 @@ body:has(.landing-surface) .site-background__overlay {
   .skeleton {
     animation: none;
   }
-  .medium-card::after {
-    animation: none !important;
+  .medium-card:hover,
+  .medium-card:hover .medium-card__arrow {
+    transform: none !important;
+    translate: none !important;
   }
   .paper-cover-link:hover .paper-cover {
     transform: none !important;
