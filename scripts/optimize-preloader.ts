@@ -11,7 +11,7 @@
  *
  * The "SL BOOK" lettering only appears in the source's last ~0.8 s, so the default speeds the whole
  * clip (after its blank first LEAD_TRIM_S) up ×SPEED instead of cutting it.
- * ffmpeg / ffprobe come from the ffmpeg-static / ffprobe-static devDependencies (scripts/lib/ffmpeg.ts);
+ * ffmpeg / ffprobe come from the ffmpeg-static / ffprobe-static optionalDependencies (scripts/lib/ffmpeg.ts);
  * FFMPEG / FFPROBE env vars override them.
  */
 import { mkdirSync, statSync, writeFileSync } from "node:fs";

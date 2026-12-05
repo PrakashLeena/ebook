@@ -1,0 +1,9 @@
+{
+  "name": "slbook-media-tools",
+  "private": true,
+  "description": "ffmpeg/ffprobe for LOCAL media scripts only (npm run preloader:optimize). Not installed by the root `npm ci`, so Vercel and CI never download these ~400 MB of binaries (docs/14 R0.2). Install with `npm run media:install`.",
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "ffprobe-static": "^3.1.0"
+  }
+}
