@@ -67,6 +67,9 @@ export type LearningResourceInput = {
   datePublished?: string;
   pages?: number;
   image?: string;
+  /** Elaborations (docs/14 R2): paid ones carry an Offer; HTML / video are not PDFs. */
+  priceCents?: number;
+  encodingFormat?: string;
 };
 
 export function learningResource(site: string, r: LearningResourceInput): JsonLdNode {
@@ -80,8 +83,19 @@ export function learningResource(site: string, r: LearningResourceInput): JsonLd
     educationalLevel: EDUCATIONAL_LEVEL[r.level],
     about: { "@type": "Thing", name: r.subject },
     ...(r.datePublished ? { datePublished: r.datePublished.slice(0, 10) } : {}),
-    isAccessibleForFree: true,
-    encodingFormat: "application/pdf",
+    isAccessibleForFree: !r.priceCents,
+    encodingFormat: r.encodingFormat ?? "application/pdf",
+    ...(r.priceCents
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: (r.priceCents / 100).toFixed(2),
+            priceCurrency: "LKR",
+            availability: "https://schema.org/InStock",
+            url: absoluteUrl(site, r.path),
+          },
+        }
+      : {}),
     ...(r.pages ? { numberOfPages: r.pages } : {}),
     ...(r.image ? { image: r.image } : {}),
     provider: { "@type": "EducationalOrganization", name: SITE_NAME, url: absoluteUrl(site, "/") },

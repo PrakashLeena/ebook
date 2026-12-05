@@ -7,26 +7,33 @@ import type { Lang } from "@/shared/i18n/locales";
 
 /** Refetch ownership at most once a minute within one tab (store grid, book page, navigations). */
 const OWNED_TTL_MS = 60_000;
-let owned: { at: number; ids: Promise<ReadonlySet<string>> } | null = null;
+type OwnedState = { signedIn: boolean; ids: ReadonlySet<string> };
+let owned: { at: number; state: Promise<OwnedState> } | null = null;
 
 /**
  * Resource ids the signed-in student owns, from GET /api/me/owned (private, no-store; always 200,
  * so anonymous visitors get no console error). Fetched after hydration so store and book pages
  * stay ISR-cached.
  */
-function ownedIds(): Promise<ReadonlySet<string>> {
+export function ownedState(): Promise<OwnedState> {
   if (!owned || Date.now() - owned.at > OWNED_TTL_MS) {
-    const ids = fetch("/api/me/owned", { cache: "no-store", credentials: "same-origin" })
-      .then(async (res) => {
-        if (!res.ok) return new Set<string>();
-        const body = (await res.json()) as { ids?: unknown };
-        return new Set(Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : []);
+    const none: OwnedState = { signedIn: false, ids: new Set<string>() };
+    const state = fetch("/api/me/owned", { cache: "no-store", credentials: "same-origin" })
+      .then(async (res): Promise<OwnedState> => {
+        if (!res.ok) return none;
+        const body = (await res.json()) as { signedIn?: unknown; ids?: unknown };
+        return {
+          signedIn: body.signedIn === true,
+          ids: new Set(Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : []),
+        };
       })
-      .catch(() => new Set<string>());
-    owned = { at: Date.now(), ids };
+      .catch(() => none);
+    owned = { at: Date.now(), state };
   }
-  return owned.ids;
+  return owned.state;
 }
+
+const ownedIds = async () => (await ownedState()).ids;
 
 type Props = { lang: Lang; id: string; buyLabel: string; openLabel: string; className: string; iconSize?: number };
 

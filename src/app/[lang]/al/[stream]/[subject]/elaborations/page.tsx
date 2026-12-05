@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { ElaborationsSection } from "@/components/elaborations/ElaborationsSection";
 import { PageShell } from "@/components/nav/PageShell";
 import { findCatalogSubject, getCatalog, getSubjectResources, inMedium } from "@/lib/db/queries";
-import { sectionQuery, splitSections } from "@/lib/elaborations/section";
+import { requireStudentPage } from "@/lib/auth/session";
+import { sectionPath, sectionQuery, splitSections } from "@/lib/elaborations/section";
 import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
@@ -34,6 +35,8 @@ export default async function AlElaborationsPage(props: Props) {
   const basePath = `/${lang}/al/${stream}/${subject.slug}`;
   const sectionHref = `${basePath}/elaborations`;
   const { type, year } = sectionQuery(await props.searchParams);
+  // docs/14 R2: signed-out visitors never see the list — straight to Sign in / Sign up.
+  await requireStudentPage(lang, sectionPath(sectionHref, { type, year }));
   const { elaborations } = splitSections(catalog, await getSubjectResources(subject.id, lang));
   const langPaths = Object.fromEntries(
     LANGS.map((l) => [l, inMedium(subject, l) ? `/${l}/al/${stream}/${subject.slug}/elaborations` : `/${l}/al/${stream}`]),

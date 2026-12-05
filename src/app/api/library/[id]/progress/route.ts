@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
-import { Entitlement } from "@/lib/db/models";
+import { Entitlement, ReadingProgress } from "@/lib/db/models";
 import { ownedLibraryItem } from "@/lib/library/owned";
 import { rejectCrossSiteOrBearer } from "@/lib/security/origin";
 import { objectId } from "@/lib/validation/common";
@@ -25,10 +25,19 @@ export async function POST(request: Request, ctx: RouteContext<"/api/library/[id
     if (!item) return Response.json({ error: "Not found" }, { status: 404, headers: NO_INDEX });
     if (input.data.page > (item.resource.pageCount ?? 0)) return Response.json({ error: "Invalid page" }, { status: 400, headers: NO_INDEX });
     await connectDb();
-    await Entitlement.updateOne(
-      { _id: item.entitlement._id, userId: user.id, revoked: false },
-      { $set: { lastReadPage: input.data.page } },
-    );
+    if (item.entitlement) {
+      await Entitlement.updateOne(
+        { _id: item.entitlement._id, userId: user.id, revoked: false },
+        { $set: { lastReadPage: input.data.page } },
+      );
+    } else {
+      // Free elaboration: no entitlement row of its own.
+      await ReadingProgress.updateOne(
+        { userId: user.id, resourceId: item.resource._id },
+        { $set: { lastReadPage: input.data.page } },
+        { upsert: true },
+      );
+    }
     return Response.json({ ok: true }, { headers: NO_INDEX });
   } catch (error) {
     return authErrorResponse(error);

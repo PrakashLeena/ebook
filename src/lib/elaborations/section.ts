@@ -21,6 +21,15 @@ export function splitSections(catalog: Catalog, resources: ResourceItem[]) {
   return { papers, elaborations };
 }
 
+/** The section URL with its (validated) query — the sign-in `next` and the canonical link. */
+export function sectionPath(sectionHref: string, q: { type: ElabType; year?: number }): string {
+  const p = new URLSearchParams();
+  if (q.type === "video") p.set("type", "video");
+  if (q.year != null) p.set("year", String(q.year));
+  const s = p.toString();
+  return s ? `${sectionHref}?${s}` : sectionHref;
+}
+
 /** `?type=` and `?year=` of the Elaborations section, validated (anything else → defaults). */
 export function sectionQuery(query: Record<string, string | string[] | undefined>): { type: ElabType; year?: number } {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);

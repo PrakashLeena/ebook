@@ -86,6 +86,7 @@ const detail: ResourceDetail = {
   sizeBytes: 1_250_000,
   pages: 6,
   mime: "application/pdf",
+  format: "pdf",
   watermark: false,
   maxDownloads: 5,
   publishedAt: "2024-01-05T00:00:00.000Z",
@@ -310,6 +311,30 @@ describe("sitemap", () => {
     expect(sitemapIds(many).filter((id) => id.startsWith("ta-"))).toEqual(["ta-0", "ta-1"]);
     expect(parseSitemapId("si-3")).toEqual({ lang: "si", chunk: 3 });
     expect(parseSitemapId("../x")).toBeNull();
+  });
+
+  it("lists elaboration teasers but never the Elaborations section or its category tab (docs/14 R2)", () => {
+    const elab: CatalogCategory = { ...pastPapers, id: "c-elab", slug: "elaborations", names: l3("Elaborations"), singular: l3("Elaboration") };
+    const withElab = sitemapEntries({
+      catalog: { ...catalog, categories: [...catalog.categories, elab] },
+      resources: [...data.resources, res({ slug: "ict-elab", categoryId: "c-elab", isPaid: true })],
+    });
+    const paths = withElab.map((e) => e.path);
+    expect(paths).toContain("/ta/elaboration/ict-elab");
+    expect(paths).not.toContain("/ta/books/ict-elab");
+    expect(paths.some((p) => p.includes("/elaborations"))).toBe(false);
+    expect(paths).not.toContain("/ta/books"); // the store lists no elaborations
+  });
+});
+
+describe("sectionOf (paper / books / elaboration redirects)", () => {
+  it("sends elaborations to their teaser, whatever the price", async () => {
+    const { sectionOf } = await import("@/components/resources/resourcePageData");
+    expect(sectionOf({ isPaid: false, elaboration: false })).toBe("paper");
+    expect(sectionOf({ isPaid: true, elaboration: false })).toBe("books");
+    expect(sectionOf({ isPaid: true, elaboration: true })).toBe("elaboration");
+    expect(sectionOf({ isPaid: false, elaboration: true })).toBe("elaboration");
+    expect(resourceUrl({ slug: "e", medium: "si", isPaid: true, elaboration: true })).toBe("/si/elaboration/e");
   });
 });
 

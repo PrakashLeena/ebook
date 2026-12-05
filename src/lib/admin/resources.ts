@@ -260,7 +260,7 @@ async function createOne(
     slug,
     title: labels.title,
     subjectId: String(refs.subject._id),
-    page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status: actualStatus } },
+    page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status: actualStatus, elaboration: elab } },
   };
 }
 
@@ -377,6 +377,10 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
   assertMeta(meta);
   const refs = await loadRefs(meta);
   const elab = isElaborations(refs.category.slug);
+  const wasElab =
+    String(doc.categoryId) === String(refs.category._id)
+      ? elab
+      : isElaborations((await Category.findById(doc.categoryId, { slug: 1 }).lean())?.slug ?? "");
   if (!elab && doc.format !== "pdf") throw new AdminError(400, "HTML / video items must stay in Elaborations");
   const needsPages = (meta.isPaid || elab) && doc.format === "pdf";
   const hadPages = before.isPaid || (elab && String(doc.categoryId) === String(refs.category._id));
@@ -518,8 +522,8 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     {
       id,
       slugs: [before.slug, doc.slug, ...previousBefore],
-      before: { slug: before.slug, medium: before.medium, isPaid: before.isPaid, status: before.status },
-      after: { slug: doc.slug, medium: doc.medium, isPaid: doc.isPaid, status: doc.status },
+      before: { slug: before.slug, medium: before.medium, isPaid: before.isPaid, status: before.status, elaboration: wasElab },
+      after: { slug: doc.slug, medium: doc.medium, isPaid: doc.isPaid, status: doc.status, elaboration: elab },
     },
   ]);
   return { id, slug: doc.slug, title: doc.title, status: doc.status, isPaid: doc.isPaid, bucket: doc.bucket };
@@ -565,12 +569,12 @@ export async function bulkResourceAction(
         isPaid ? { $set: { isPaid: true, priceCents: makePaidPrice, watermark: true } } : { $set: { isPaid: false, watermark: false }, $unset: { priceCents: 1 } },
       );
       audits.push({ ...base, action: "resource.paid-toggle", before: { isPaid: d.isPaid, priceCents: d.priceCents }, after: { isPaid, ...(isPaid ? { priceCents: makePaidPrice } : {}) } });
-      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, isPaid, status: d.status } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status, elaboration: true }, after: { ...d, isPaid, status: d.status, elaboration: true } });
     } else if (input.action === "setPrice") {
       if (!d.isPaid || d.priceCents === input.priceCents) continue;
       await Resource.updateOne({ _id: d._id }, { $set: { priceCents: input.priceCents } });
       audits.push({ ...base, action: "price.change", before: { priceCents: d.priceCents }, after: { priceCents: input.priceCents } });
-      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, status: d.status } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status, elaboration: isElab(d) }, after: { ...d, status: d.status, elaboration: isElab(d) } });
     } else {
       const status = input.action === "publish" ? "published" : input.action === "archive" ? "archived" : "draft";
       if (d.status === status) continue;
@@ -579,7 +583,7 @@ export async function bulkResourceAction(
         { $set: { status, ...(status === "published" ? { publishedAt: at } : {}) } },
       );
       audits.push({ ...base, action: `resource.${input.action}`, before: { status: d.status }, after: { status } });
-      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, status } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status, elaboration: isElab(d) }, after: { ...d, status, elaboration: isElab(d) } });
     }
     changed++;
   }

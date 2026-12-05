@@ -5,6 +5,7 @@ export { DictionaryTerm, type DictionaryTermAttrs } from "./DictionaryTerm";
 export { DownloadEvent, DOWNLOAD_EVENT_TTL_SECONDS, type DownloadEventAttrs } from "./DownloadEvent";
 export { Entitlement, type EntitlementAttrs } from "./Entitlement";
 export { Order, ORDER_ID_RE, ORDER_TTL_MS, type OrderAttrs } from "./Order";
+export { ReadingProgress, type ReadingProgressAttrs } from "./ReadingProgress";
 export { PackagePreset, type PackagePresetAttrs } from "./PackagePreset";
 export { MIN_PRICE_CENTS, Resource, type ResourceAttrs } from "./Resource";
 export { Source, type SourceAttrs } from "./Source";

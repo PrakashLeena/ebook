@@ -5,8 +5,9 @@ import { unstable_cache } from "next/cache";
 import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
-import { Resource } from "@/lib/db/models";
-import { type L3, type Lang, LANGS, type Level, type Part, type ResourceMime, type Term } from "@/shared/i18n/locales";
+import { Category, Resource } from "@/lib/db/models";
+import { ELABORATIONS } from "@/shared/categories";
+import { type L3, type Lang, LANGS, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 
 import { compareResources, getSubjectResources, type ResourceItem } from "./resources";
 import { RESOURCE_PAGE_REVALIDATE, resourcesTag, resourceSlugTag, resourceTag } from "./tags";
@@ -20,15 +21,18 @@ export type SlugHit = {
   medium: Lang;
   isPaid: boolean;
   subjectId: string;
+  /** In the Elaborations category: its public page is the teaser /[lang]/elaboration/[slug]. */
+  elaboration: boolean;
 };
 
 async function loadSlugHit(slug: string): Promise<SlugHit | null> {
   await connectDb();
   const d = await Resource.findOne(
     { $or: [{ slug }, { previousSlugs: slug }] },
-    { slug: 1, status: 1, medium: 1, isPaid: 1, subjectId: 1 },
+    { slug: 1, status: 1, medium: 1, isPaid: 1, subjectId: 1, categoryId: 1 },
   ).lean();
   if (!d) return null;
+  const elab = await Category.findOne({ slug: ELABORATIONS }, { _id: 1 }).lean();
   return {
     id: String(d._id),
     slug: d.slug,
@@ -37,6 +41,7 @@ async function loadSlugHit(slug: string): Promise<SlugHit | null> {
     medium: d.medium,
     isPaid: d.isPaid,
     subjectId: String(d.subjectId),
+    elaboration: elab != null && String(elab._id) === String(d.categoryId),
   };
 }
 
@@ -46,7 +51,7 @@ async function loadSlugHit(slug: string): Promise<SlugHit | null> {
  * bump the key version so old slugs stop resolving to their cached "current" hit.
  */
 export const findResourceBySlug = cache((slug: string): Promise<SlugHit | null> =>
-  unstable_cache(() => loadSlugHit(slug), ["resource-slug-v2", slug], {
+  unstable_cache(() => loadSlugHit(slug), ["resource-slug-v3", slug], {
     tags: [resourceSlugTag(slug)],
     revalidate: RESOURCE_PAGE_REVALIDATE,
   })(),
@@ -74,6 +79,10 @@ export type ResourceDetail = {
   sizeBytes: number;
   pages?: number;
   mime: ResourceMime;
+  format: ResourceFormat;
+  durationSec?: number;
+  questionCount?: number;
+  relatedPaperIds?: string[];
   watermark: boolean;
   maxDownloads: number;
   thumbKey?: string;
@@ -96,7 +105,7 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
       slug: 1, level: 1, subjectId: 1, medium: 1, categoryId: 1, sourceId: 1, year: 1, grade: 1, term: 1, part: 1,
       syllabus: 1, title: 1, customTitle: 1, description: 1, isPaid: 1, priceCents: 1, sizeBytes: 1, pages: 1, mime: 1,
       watermark: 1, maxDownloadsPerPurchase: 1, thumbKey: 1, thumbWidth: 1, thumbHeight: 1, coverKey: 1,
-      publishedAt: 1, updatedAt: 1,
+      publishedAt: 1, updatedAt: 1, format: 1, durationSec: 1, questionCount: 1, relatedPaperIds: 1,
     },
   ).lean();
   if (!d) return null;
@@ -121,6 +130,10 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
     sizeBytes: d.sizeBytes,
     pages: d.pages ?? undefined,
     mime: d.mime,
+    format: d.format ?? "pdf",
+    durationSec: d.durationSec ?? undefined,
+    questionCount: d.questionCount ?? undefined,
+    relatedPaperIds: d.relatedPaperIds?.length ? d.relatedPaperIds.map(String) : undefined,
     watermark: d.watermark,
     maxDownloads: d.maxDownloadsPerPurchase,
     thumbKey: d.thumbKey ?? undefined,
@@ -134,7 +147,7 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
 
 /** Published resource for its page, cached with resource:<id> + resources:<subjectId>. */
 export const getResourceDetail = cache((id: string, subjectId: string): Promise<ResourceDetail | null> =>
-  unstable_cache(() => loadDetail(id), ["resource-detail-v1", id], {
+  unstable_cache(() => loadDetail(id), ["resource-detail-v2", id], {
     tags: [resourceTag(id), resourcesTag(subjectId)],
     revalidate: RESOURCE_PAGE_REVALIDATE,
   })(),

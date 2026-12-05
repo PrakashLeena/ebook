@@ -28,7 +28,7 @@ export default async function LibraryBookPage({ params }: PageProps<"/[lang]/lib
   if (!item) notFound();
   const title = item.resource.customTitle?.[lang] || item.resource.title[lang] || item.resource.title.en;
   const user = session.user;
-  const paidDate = item.order.paidAt?.toLocaleDateString("en-GB", { timeZone: "Asia/Colombo" }) ?? "";
+  const paidDate = item.order?.paidAt?.toLocaleDateString("en-GB", { timeZone: "Asia/Colombo" }) ?? "";
 
   return (
     <PageShell lang={lang} langPaths={samePathAllLangs(`/library/${id.data}`)} crumbs={[]}>
@@ -43,10 +43,10 @@ export default async function LibraryBookPage({ params }: PageProps<"/[lang]/lib
         <LibraryReader
           resourceId={id.data}
           pageCount={item.resource.pageCount ?? 0}
-          initialPage={item.entitlement.lastReadPage ?? 1}
+          initialPage={item.lastReadPage}
           name={user.name}
           email={user.email}
-          orderId={item.order.orderId}
+          orderId={item.order?.orderId ?? "FREE"}
           paidDate={paidDate}
           labels={{
             page: t(lang, "pageLabel"),

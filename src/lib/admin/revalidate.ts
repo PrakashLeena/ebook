@@ -43,8 +43,8 @@ export type ResourcePageChange = {
   id: string;
   /** Every slug that may have a cached lookup: current, previous and the one before the edit. */
   slugs: string[];
-  before?: { slug: string; medium: Lang; isPaid: boolean; status: string };
-  after: { slug: string; medium: Lang; isPaid: boolean; status: string };
+  before?: { slug: string; medium: Lang; isPaid: boolean; status: string; elaboration?: boolean };
+  after: { slug: string; medium: Lang; isPaid: boolean; status: string; elaboration?: boolean };
 };
 
 /**

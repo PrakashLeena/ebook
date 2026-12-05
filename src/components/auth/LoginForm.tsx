@@ -24,6 +24,21 @@ export type LoginStrings = {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** sessionStorage key: the Sign up answers, saved to the profile once auth completes (/[lang]/login/complete). */
+export const SIGNUP_STORAGE_KEY = "slb_signup";
+
+export type SignupProfile = { name: string; preferredMedium: "ta" | "en" | "si"; level?: "al" | "ol" | "grade"; grade?: number; stream?: string };
+
+/** Sign up tab (docs/13 B4): extra fields shown above the usual Google / email-code sign-in. */
+export type SignupOptions = {
+  initialMedium: "ta" | "en" | "si";
+  mediums: { value: "ta" | "en" | "si"; label: string }[];
+  levels: { value: "al" | "ol" | "grade"; label: string }[];
+  grades: { value: number; label: string }[];
+  streams: { value: string; label: string }[];
+  strings: { fullName: string; medium: string; studyingFor: string; gradeOptional: string; streamOptional: string; nameRequired: string };
+};
+
 async function postJson(url: string, body: unknown, headers: Record<string, string> = {}) {
   const res = await fetch(url, {
     method: "POST",
@@ -52,6 +67,7 @@ export function LoginForm({
   siteKey,
   strings,
   initialError = null,
+  signup,
 }: {
   next: string;
   lang: string;
@@ -60,6 +76,8 @@ export function LoginForm({
   siteKey: string | undefined;
   strings: LoginStrings;
   initialError?: string | null;
+  /** Present on the Sign up tab: ask name / medium / level first, save them after auth. */
+  signup?: SignupOptions;
 }) {
   const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
@@ -68,16 +86,34 @@ export function LoginForm({
   const [widgetKey, setWidgetKey] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(initialError);
+  const [profile, setProfile] = useState<SignupProfile>({ name: "", preferredMedium: signup?.initialMedium ?? "en" });
+
+  /** Sign up: check the name, keep the answers for after auth, and send auth back via /login/complete. */
+  function signupTarget(): string | null {
+    if (!signup) return next;
+    if (!profile.name.trim()) {
+      setError(signup.strings.nameRequired);
+      return null;
+    }
+    try {
+      sessionStorage.setItem(SIGNUP_STORAGE_KEY, JSON.stringify({ ...profile, name: profile.name.trim() }));
+    } catch {
+      /* storage blocked: the account is still created, the profile can be filled in later */
+    }
+    return `/${lang}/login/complete?next=${encodeURIComponent(next)}`;
+  }
 
   const errorFor = (status: number, fallback: string) =>
     status === 429 ? strings.tooManyRequests : status === 403 ? strings.verifyHuman : fallback;
 
   async function google() {
-    setBusy(true);
     setError(null);
+    const target = signupTarget();
+    if (!target) return;
+    setBusy(true);
     const { res, data } = await postJson("/api/auth/sign-in/social", {
       provider: "google",
-      callbackURL: next,
+      callbackURL: target,
       errorCallbackURL: `/${lang}/login?error=denied`,
     });
     if (res.ok && data?.url) {
@@ -91,6 +127,7 @@ export function LoginForm({
   async function sendCode(e: React.FormEvent) {
     e.preventDefault();
     const value = email.trim().toLowerCase();
+    if (signup && !profile.name.trim()) return setError(signup.strings.nameRequired);
     if (!EMAIL_RE.test(value)) return setError(strings.invalidEmail);
     if (!token) return setError(strings.verifyHuman);
     setBusy(true);
@@ -119,7 +156,7 @@ export function LoginForm({
     setError(null);
     const { res } = await postJson("/api/auth/sign-in/email-otp", { email, otp: code });
     if (res.ok) {
-      window.location.href = next; // full load so server components see the new cookie
+      window.location.href = signupTarget() ?? next; // full load so server components see the new cookie
       return;
     }
     setBusy(false);
@@ -141,6 +178,88 @@ export function LoginForm({
 
       {step === "email" ? (
         <>
+          {signup ? (
+            <fieldset className="flex flex-col gap-3 rounded-[12px] border border-line bg-card p-3">
+              <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                {signup.strings.fullName}
+                <input
+                  autoComplete="name"
+                  required
+                  maxLength={100}
+                  value={profile.name}
+                  onChange={(e) => setProfile((p) => ({ ...p, name: e.target.value }))}
+                  className={input}
+                />
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold">
+                  {signup.strings.medium}
+                  <select
+                    value={profile.preferredMedium}
+                    onChange={(e) => setProfile((p) => ({ ...p, preferredMedium: e.target.value as SignupProfile["preferredMedium"] }))}
+                    className={input}
+                  >
+                    {signup.mediums.map((m) => (
+                      <option key={m.value} value={m.value}>
+                        {m.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex min-w-0 flex-col gap-1.5 text-sm font-semibold">
+                  {signup.strings.studyingFor}
+                  <select
+                    value={profile.level ?? ""}
+                    onChange={(e) =>
+                      setProfile((p) => ({ ...p, level: (e.target.value || undefined) as SignupProfile["level"], grade: undefined, stream: undefined }))
+                    }
+                    className={input}
+                  >
+                    <option value="">—</option>
+                    {signup.levels.map((l) => (
+                      <option key={l.value} value={l.value}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {profile.level === "grade" ? (
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  {signup.strings.gradeOptional}
+                  <select
+                    value={profile.grade ?? ""}
+                    onChange={(e) => setProfile((p) => ({ ...p, grade: e.target.value ? Number(e.target.value) : undefined }))}
+                    className={input}
+                  >
+                    <option value="">—</option>
+                    {signup.grades.map((g) => (
+                      <option key={g.value} value={g.value}>
+                        {g.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              {profile.level === "al" ? (
+                <label className="flex flex-col gap-1.5 text-sm font-semibold">
+                  {signup.strings.streamOptional}
+                  <select
+                    value={profile.stream ?? ""}
+                    onChange={(e) => setProfile((p) => ({ ...p, stream: e.target.value || undefined }))}
+                    className={input}
+                  >
+                    <option value="">—</option>
+                    {signup.streams.map((s) => (
+                      <option key={s.value} value={s.value}>
+                        {s.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+            </fieldset>
+          ) : null}
           {googleEnabled ? (
             <>
               <button type="button" onClick={google} disabled={busy} className={`${button} border border-line bg-card text-ink`}>

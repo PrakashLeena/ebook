@@ -29,6 +29,8 @@ const ROUTES: { key: string; path: (lang: Lang) => string | Promise<string | nul
   { key: "book page", path: (l) => discover(l, "book") },
   { key: "paper page", path: (l) => discover(l, "paper") },
   { key: "/[lang]/terms", path: (l) => `/${l}/terms` },
+  { key: "/[lang]/login", path: (l) => `/${l}/login` },
+  { key: "/[lang]/login?mode=signup", path: (l) => `/${l}/login?mode=signup` },
 ];
 
 /** Zero-scroll primary screens (CLAUDE.md rule 11), checked at 360×640. */

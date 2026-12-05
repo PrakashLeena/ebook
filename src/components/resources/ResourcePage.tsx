@@ -35,7 +35,7 @@ import type { ResourcePageData } from "./resourcePageData";
 import { YearZipButton } from "./YearZipButton";
 
 /** Real book cover first; retain the thumbnail and level-image fallbacks for existing items. */
-function bookPreviewImage(d: ResourcePageData) {
+export function bookPreviewImage(d: ResourcePageData) {
   const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
   if (d.r.coverKey && base) {
     return { src: publicObjectUrl(base, d.r.coverKey), width: 600, height: 800, isCover: true };
@@ -46,14 +46,15 @@ function bookPreviewImage(d: ResourcePageData) {
   return { src: `/images/levels/${d.r.level}-400.webp`, width: 400, height: 225, isCover: false };
 }
 
-const otherPath = (item: { slug: string; isPaid: boolean }, medium: Lang) => resourceUrl({ ...item, medium });
+/** Same paper in another medium (same category: an elaboration's equivalents are elaborations). */
+const otherPath = (item: { slug: string; isPaid: boolean }, medium: Lang, elaboration = false) => resourceUrl({ ...item, medium, elaboration });
 
-/** generateMetadata for both /paper/[slug] and /books/[slug] (docs/09 §B5). */
-export function resourceMetadata(d: ResourcePageData): Metadata {
+/** generateMetadata for /paper/[slug], /books/[slug] and /elaboration/[slug] (docs/09 §B5). */
+export function resourceMetadata(d: ResourcePageData, opts: { elaboration?: boolean } = {}): Metadata {
   const { r, names, rel, lang } = d;
   const { title, withSiteName } = resourceTitle(r, names, lang, siteConfig.name);
   const description = resourceDescription(r, names, rel, lang);
-  const image = r.isPaid ? bookPreviewImage(d) : undefined;
+  const image = r.isPaid || opts.elaboration ? bookPreviewImage(d) : undefined;
   const imageUrl = image
     ? image.src.startsWith("http")
       ? image.src
@@ -67,7 +68,7 @@ export function resourceMetadata(d: ResourcePageData): Metadata {
       languages: resourceHreflang(
         d.path,
         r.medium,
-        rel.otherMediums.map((o) => ({ medium: o.medium, path: otherPath(o.item, o.medium) })),
+        rel.otherMediums.map((o) => ({ medium: o.medium, path: otherPath(o.item, o.medium, opts.elaboration) })),
       ),
     },
     openGraph: {

@@ -82,6 +82,7 @@ function createAuth(client: MongoClient, db: Db) {
         preferredLang: { type: "string", required: false, input: false },
         preferredMedium: { type: "string", required: false, input: false },
         level: { type: "string", required: false, input: false },
+        stream: { type: "string", required: false, input: false }, // A/L stream (sign-up, docs/13 B4)
         phone: { type: "string", required: false, input: false },
         grade: { type: "number", required: false, input: false },
         banned: { type: "boolean", required: false, defaultValue: false, input: false },

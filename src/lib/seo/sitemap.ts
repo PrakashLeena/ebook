@@ -11,6 +11,7 @@ import { defaultCategoryFor, categoriesFor } from "@/lib/db/queries/catalog";
 import { SITEMAP_TAG } from "@/lib/db/queries/tags";
 import { GRADES, type Lang, LANGS, STREAMS } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
+import { isElaborations } from "@/shared/categories";
 import { absoluteUrl, canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
 import { HREFLANG } from "./resource";
@@ -82,6 +83,7 @@ const latest = (dates: string[]) => (dates.length ? dates.reduce((a, b) => (a > 
 export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
   const out: Entry[] = [];
   const newest = latest(resources.map((r) => r.updatedAt));
+  const elabId = catalog.categories.find((c) => isElaborations(c.slug))?.id;
 
   for (const lang of LANGS) {
     const mine = resources.filter((r) => r.medium === lang);
@@ -96,7 +98,7 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
     page("/ol/past-papers", 0.85);
     page("/grade", 0.9);
     for (const g of GRADES) page(`/grade/${g}`, 0.7);
-    if (mine.some((r) => r.isPaid)) page("/books", 0.6);
+    if (mine.some((r) => r.isPaid && r.categoryId !== elabId)) page("/books", 0.6);
     page("/contact", 0.3);
     for (const legal of ["/terms", "/privacy", "/refund-policy"]) page(legal, 0.2, `${LEGAL_LAST_UPDATED}T00:00:00.000Z`);
 
@@ -117,6 +119,8 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
       const stream = canonicalStream(subject);
       const def = defaultCategoryFor(categoriesFor(catalog, subject, stream), subject.level);
       for (const category of catalog.categories) {
+        // Elaborations are a sign-in section (noindex); their teaser pages are listed below.
+        if (isElaborations(category.slug)) continue;
         const inTab = own.filter((r) => r.categoryId === category.id);
         if (inTab.length === 0) continue;
         const path = subjectUrl(lang, subject, { categorySlug: category.slug, isDefaultCategory: category.id === def?.id });
@@ -126,7 +130,7 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
 
     for (const r of mine) {
       const key = `res:${r.subjectId}:${r.categoryId}:${r.year ?? ""}:${r.grade ?? ""}:${r.term ?? ""}:${r.sourceId ?? ""}:${r.part}`;
-      out.push({ lang, path: resourceUrl(r), key, priority: 0.6, lastModified: r.updatedAt });
+      out.push({ lang, path: resourceUrl({ ...r, elaboration: r.categoryId === elabId }), key, priority: 0.6, lastModified: r.updatedAt });
     }
   }
   return out;

@@ -80,6 +80,16 @@ export async function requireLibraryUser(): Promise<{ user: AppUser; session: Ap
   return { user, session: session! };
 }
 
+/**
+ * Student pages behind sign-in (docs/14 R2): signed out → /[lang]/login?next=<path>, decided on the
+ * server before anything renders (no flash of the list). `next` is our own path (+ validated query).
+ */
+export async function requireStudentPage(lang: string, next: string): Promise<AppSession> {
+  const session = await getSession();
+  if (!session || (session.user as AppUser).banned) redirect(`/${lang}/login?next=${encodeURIComponent(next)}`);
+  return session;
+}
+
 /** Convert AuthError into a JSON response (route handlers); rethrow anything else. */
 export function authErrorResponse(err: unknown): Response {
   if (err instanceof AuthError) {

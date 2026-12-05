@@ -6,7 +6,7 @@ Detailed specs live in `docs/`. Build in the phase order given in `docs/PROMPTS.
 ## What we are building
 A trilingual (Tamil / English / Sinhala) portal where Sri Lankan students and parents
 download free past papers (A/L, O/L, Grades 6–10) and buy paid e-books / special papers via PayHere.
-**Public users never log in** — paid items use guest checkout and an emailed download link. Only admins log in.
+Browsing and free past papers need no account. Students may sign in (email code or Google, docs/10/13/14) for their Library, Saved items and Elaborations; paid items still work with guest checkout and an emailed download link.
 80%+ of users are on low-end Android phones on mobile data → **speed and simplicity beat features.**
 
 ## Spec index (read the relevant one before each phase)
@@ -27,7 +27,7 @@ download free past papers (A/L, O/L, Grades 6–10) and buy paid e-books / speci
 1. **TypeScript strict.** No `any` without a comment explaining why.
 2. **Server Components by default.** Add `"use client"` only for interactivity (tabs, year-range picker, package builder, forms).
 3. **Every API route / Server Action validates input with Zod** (`src/lib/validation/*`). Never pass raw `req.body` / `searchParams` into a Mongo query.
-4. **Every admin route and admin action re-checks the session role on the server** (`requireAdmin()`: ADMIN role + email in `ADMIN_EMAILS` + fresh), even though the proxy also checks. Never rely on the proxy alone. **Only admins log in** (`/admin/login`); never add a public login, account page or login link. The proxy gates only `/admin` and `/api/admin`.
+4. **Every admin route and admin action re-checks the session role on the server** (`requireAdmin()`: ADMIN role + email in `ADMIN_EMAILS` + fresh), even though the proxy also checks. Never rely on the proxy alone. Student pages and APIs (Library, Saved, Account, Elaborations) check the student session on the server (`requireStudentPage()` / `requireLibraryUser()`); a student session never grants admin access. Free past papers must never require sign-in. The proxy gates only `/admin` and `/api/admin`.
 5. **Secrets never reach the client.** Only `NEXT_PUBLIC_*` vars may be read in client code. `MERCHANT_SECRET`, R2 keys, `TURNSTILE_SECRET_KEY`, `AUTH_SECRET` are server-only (import `server-only` in those modules).
 6. **Paid files are only in the private R2 bucket** and only ever served through a presigned GET URL (≤120 s) after an entitlement check — keyed by **orderId** and proven by the emailed download token (store only `sha256(token)`, compare constant-time; revoked/refunded → 403).
 7. **An order becomes PAID only inside `/api/payhere/notify` after `md5sig`, merchant_id, amount and currency all verify.** Return URLs never unlock anything; the return page may show the link once, only to the browser holding that order's HttpOnly checkout cookie.
