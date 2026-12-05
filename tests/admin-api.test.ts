@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * Every /api/admin/* route: anonymous → 401, logged-in USER → 403, banned ADMIN → 403,
@@ -103,6 +103,12 @@ async function call(c: Case, body: unknown = { anything: true }) {
 }
 
 beforeEach(() => getSessionMock.mockReset());
+
+// Import every route once up front: the first cold import pulls in the whole admin graph (Mongoose,
+// S3 SDK, …) and could exceed the 5 s per-test timeout when the full suite runs in parallel.
+beforeAll(async () => {
+  await Promise.all(cases.map((c) => c.load()));
+}, 60_000);
 
 describe.each(cases)("/api/admin/$name", (c) => {
   it("401 for anonymous", async () => {
