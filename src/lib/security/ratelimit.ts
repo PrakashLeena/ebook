@@ -48,6 +48,7 @@ export const RATE_LIMITS = {
   contact: [{ limit: 3, window: "1 h" }], // per IP
   adminApi: [{ limit: 120, window: "1 m" }], // per admin
   notify: [{ limit: 60, window: "1 m" }], // per IP
+  health: [{ limit: 30, window: "1 m" }], // per IP (uptime checks)
 } as const satisfies Record<string, readonly Window[]>;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

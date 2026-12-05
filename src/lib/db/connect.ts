@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 
 import { requireServerEnv } from "@/lib/env";
 
+import { isTransientDnsError } from "./client-cache";
+
 /**
  * sanitizeFilter: any `{ $op: ... }` object inside a query filter is wrapped in `$eq`, so
  * user input like `{ "$ne": null }` can never become an operator. Our own intentional
@@ -22,9 +24,6 @@ type MongooseCache = { conn: typeof mongoose | null; promise: Promise<typeof mon
 const globalForMongoose = globalThis as typeof globalThis & { __mongoose?: MongooseCache };
 const cache: MongooseCache = (globalForMongoose.__mongoose ??= { conn: null, promise: null });
 
-/** DNS hiccups (mongodb+srv SRV lookups) are transient — retry those, nothing else. */
-const isTransientDnsError = (err: unknown) =>
-  err instanceof Error && /querySrv|ENOTFOUND|ETIMEOUT|EAI_AGAIN|ECONNREFUSED/.test(err.message);
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

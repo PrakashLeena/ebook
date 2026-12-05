@@ -29,7 +29,7 @@ export class AuthError extends Error {
 
 /** Current session (cookie → DB), deduped per request. */
 export const getSession = cache(async (): Promise<AppSession | null> => {
-  return getAuth().api.getSession({ headers: await headers() });
+  return (await getAuth()).api.getSession({ headers: await headers() });
 });
 
 // ── Pure checks (unit-tested) ───────────────────────────────────────────────────────────────

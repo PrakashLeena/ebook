@@ -6,12 +6,13 @@ import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { bearer } from "better-auth/plugins/bearer";
-import { MongoClient } from "mongodb";
+import type { Db, MongoClient } from "mongodb";
 
 import { siteConfig } from "@/config/site";
-import { DEFAULT_DB_NAME, hasDbName } from "@/lib/db/connect";
+import { getAuthMongo, invalidateAuthMongo } from "@/lib/db/auth-client";
+import { isClosedClientError } from "@/lib/db/client-cache";
 import { sendEmail } from "@/lib/email/send";
-import { publicEnv, requireServerEnv, serverEnv } from "@/lib/env";
+import { publicEnv, serverEnv } from "@/lib/env";
 import { isProduction } from "@/lib/runtime";
 import { audit } from "@/lib/security/audit";
 import { clientIp, hashIp } from "@/lib/security/ip";
@@ -40,12 +41,12 @@ function otpEmailText(otp: string): string {
   ].join("\n");
 }
 
-function createAuth() {
+/**
+ * Built only around a client whose connect() has succeeded (getAuth), so the adapter's index setup
+ * runs on a live connection; a rebuilt client gets a new instance and so a fresh index setup.
+ */
+function createAuth(client: MongoClient, db: Db) {
   const env = serverEnv();
-  const uri = requireServerEnv("MONGODB_URI");
-  // MongoClient connects lazily on first use, so importing this module never needs the DB.
-  const client = new MongoClient(uri, { maxPoolSize: 10 });
-  const db = client.db(hasDbName(uri) ? undefined : DEFAULT_DB_NAME);
 
   const siteOrigin = new URL(publicEnv.NEXT_PUBLIC_SITE_URL).origin;
   const google =
@@ -63,6 +64,12 @@ function createAuth() {
       !isProduction(),
     ),
     database: mongodbAdapter(db, { client }),
+    onAPIError: {
+      // "Topology is closed" means this client is dead: drop it so the next request reconnects.
+      onError: (error) => {
+        if (isClosedClientError(error)) invalidateAuthMongo(client);
+      },
+    },
 
     // Students and allow-listed admins use Google + email OTP; admin access remains allow-listed.
     emailAndPassword: { enabled: false },
@@ -236,12 +243,16 @@ function createAuth() {
 
 export type Auth = ReturnType<typeof createAuth>;
 
-let instance: Auth | undefined;
+let instance: { client: MongoClient; auth: Auth } | undefined;
 
-/** Lazily created so `next build` and module imports never require env vars or the database. */
-export function getAuth(): Auth {
-  instance ??= createAuth();
-  return instance;
+/**
+ * Better Auth on a connected, healthy MongoClient (connect + transient retry; rebuilt if it ever
+ * closes). Created on first request, so `next build` and module imports never need the database.
+ */
+export async function getAuth(): Promise<Auth> {
+  const { client, db } = await getAuthMongo();
+  if (instance?.client !== client) instance = { client, auth: createAuth(client, db) };
+  return instance.auth;
 }
 
 /** Whether "Continue with Google" should be shown. */
