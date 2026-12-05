@@ -18,7 +18,10 @@ const goneAt = () =>
     }).observe(html, { attributes: true, attributeFilter: ["class"] });
   });
 
-test("preloader | first-ever visit: video overlay, gone ≤ 3.8 s; never again in this browser", async ({ page, context, baseURL }) => {
+type PlState = { shownAt: number; playingAt?: number; posterAt?: number };
+const plState = () => (window as unknown as { __slbPl: PlState }).__slbPl;
+
+test("preloader | first-ever visit: video overlay, gone by end / playing + 3.4 s, ≤ 5 s cap; never again in this browser", async ({ page, context, baseURL }) => {
   // The overlay is a child of <html> built before hydration: React must not complain about it.
   const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
   await page.goto("/", { waitUntil: "domcontentloaded" });
@@ -27,7 +30,12 @@ test("preloader | first-ever visit: video overlay, gone ≤ 3.8 s; never again i
   await expect(page.locator("main")).toBeAttached(); // content still renders underneath
   expect(await page.evaluate(() => localStorage.getItem("slb_pl_seen"))).toBe("1");
 
-  expect(await page.evaluate(goneAt)).toBeLessThanOrEqual(3800);
+  const gone = await page.evaluate(goneAt);
+  const st = await page.evaluate(plState);
+  expect(gone).toBeLessThanOrEqual(5000);
+  // The timer runs from the first `playing` (docs/14 R0.1): fade at its end or playing + 3.4 s.
+  expect(st.playingAt).toBeDefined();
+  expect(gone - st.playingAt!).toBeLessThanOrEqual(3400 + 300 + 250);
   await expect(page.locator(".preloader")).toHaveCount(0);
   // Hydrated and interactive: the language card navigates client-side.
   await page.locator('a[href="/en"]').first().click();
@@ -71,6 +79,37 @@ test("preloader | overlay is the video's own colour edge to edge (no box)", asyn
       expect(Math.min(255, c[i] * PRELOADER_LIFT)).toBeGreaterThanOrEqual(252);
     }
   }
+});
+
+test("preloader | slow start: not playing within 1.2 s → poster ~600 ms, then gone", async ({ page }) => {
+  // Hold the video files back so the video cannot start in time.
+  await page.route(/\/preloader\/preloader\.(webm|mp4)$/, async (route) => {
+    await new Promise((r) => setTimeout(r, 4000));
+    await route.continue().catch(() => {});
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  expect(await page.evaluate(isOn)).toBe(true);
+  // Record the switch to the poster as it happens (it lasts only ~600 ms).
+  const sawPoster = page.evaluate(
+    () =>
+      new Promise<boolean>((resolve) => {
+        const html = document.documentElement;
+        const check = () => {
+          if (html.dataset.pl === "poster" && !document.querySelector(".preloader")) resolve(true);
+          else if (!html.classList.contains("pl-on")) resolve(false);
+        };
+        check();
+        new MutationObserver(check).observe(html, { attributes: true, childList: true });
+      }),
+  );
+  expect(await sawPoster).toBe(true);
+  const gone = await page.evaluate(goneAt);
+  const st = await page.evaluate(plState);
+  expect(st.playingAt).toBeUndefined();
+  expect(st.posterAt! - st.shownAt).toBeGreaterThanOrEqual(1150);
+  expect(st.posterAt! - st.shownAt).toBeLessThanOrEqual(1600);
+  expect(gone - st.posterAt!).toBeLessThanOrEqual(800);
+  expect(await page.evaluate(isOn)).toBe(false);
 });
 
 test("preloader | Skip / tap hides it at once", async ({ page }) => {
