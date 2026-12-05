@@ -10,16 +10,17 @@ const OWNED_TTL_MS = 60_000;
 let owned: { at: number; ids: Promise<ReadonlySet<string>> } | null = null;
 
 /**
- * Resource ids the signed-in student owns, from GET /api/library (private, no-store). Fetched
- * after hydration so store and book pages stay ISR-cached; anonymous visitors get 401 → none.
+ * Resource ids the signed-in student owns, from GET /api/me/owned (private, no-store; always 200,
+ * so anonymous visitors get no console error). Fetched after hydration so store and book pages
+ * stay ISR-cached.
  */
 function ownedIds(): Promise<ReadonlySet<string>> {
   if (!owned || Date.now() - owned.at > OWNED_TTL_MS) {
-    const ids = fetch("/api/library", { cache: "no-store", credentials: "same-origin" })
+    const ids = fetch("/api/me/owned", { cache: "no-store", credentials: "same-origin" })
       .then(async (res) => {
         if (!res.ok) return new Set<string>();
-        const body = (await res.json()) as { items?: { resourceId?: unknown }[] };
-        return new Set((body.items ?? []).map((i) => i.resourceId).filter((id): id is string => typeof id === "string"));
+        const body = (await res.json()) as { ids?: unknown };
+        return new Set(Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : []);
       })
       .catch(() => new Set<string>());
     owned = { at: Date.now(), ids };
