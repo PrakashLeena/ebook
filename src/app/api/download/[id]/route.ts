@@ -35,7 +35,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/download/[id
   await connectDb();
   const resource = await Resource.findOne(
     { _id: new Types.ObjectId(resourceId), status: "published" },
-    { isPaid: 1, r2Key: 1 },
+    { isPaid: 1, r2Key: 1, bucket: 1 },
   ).lean();
   if (!resource) return json({ error: "Not found" }, 404); // drafts/archived never revealed
 
@@ -43,7 +43,8 @@ export async function GET(request: Request, ctx: RouteContext<"/api/download/[id
   const ipHash = hashIp(ip);
 
   // ── Free: count + 302 to the CDN ────────────────────────────────────────────────────────
-  if (!resource.isPaid) {
+  // (A free elaboration is in the private bucket and opens only in the signed-in Library.)
+  if (!resource.isPaid && resource.bucket === "public") {
     const limited = await rateLimit("downloadFree", ipHash);
     if (!limited.ok) return tooManyRequests(lang, limited.retryAfter);
 

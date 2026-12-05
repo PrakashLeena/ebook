@@ -148,7 +148,7 @@ export type BulkCreateInput = z.infer<typeof bulkCreateSchema>;
 export const bulkActionSchema = z
   .object({
     ids: z.array(objectId).min(1).max(200),
-    action: z.enum(["publish", "unpublish", "archive", "setPrice"]),
+    action: z.enum(["publish", "unpublish", "archive", "setPrice", "makeFree", "makePaid"]),
     priceCents: priceCents.optional(),
   })
   .strict()

@@ -6,7 +6,7 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
-import { LANGS, type L3, type Lang, type Level, type Part, type Term } from "@/shared/i18n/locales";
+import { LANGS, type L3, type Lang, type Level, type Part, type ResourceMime, type Term } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 
 import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag } from "./tags";
@@ -28,7 +28,7 @@ export type ResourceItem = {
   sizeBytes: number;
   pages?: number;
   coverKey?: string;
-  mime: "application/pdf" | "application/zip";
+  mime: ResourceMime;
 };
 
 const PART_ORDER: Record<Part, number> = {

@@ -65,6 +65,8 @@ export type CategoryDef = {
   supportsYearRange?: boolean;
   defaultPaid?: boolean;
   defaultPriceCents?: number;
+  /** false → kept for old URLs / migration only, hidden everywhere (default true). */
+  active?: boolean;
 };
 
 export const CATEGORIES: CategoryDef[] = [
@@ -107,12 +109,24 @@ export const CATEGORIES: CategoryDef[] = [
     levels: ["al"],
   },
   {
+    // docs/13 B2 — the paid study feature: notes (interactive HTML or PDF) and videos that explain
+    // past papers. "விளக்கங்கள்" (ta) is marked REVIEW in docs/13.
+    slug: "elaborations",
+    names: { en: "Elaborations", si: "විවරණ", ta: "விளக்கங்கள்" },
+    singular: { en: "Elaboration", si: "විවරණය", ta: "விளக்கம்" },
+    levels: ["al", "ol", "grade"],
+    defaultPaid: true,
+    defaultPriceCents: 50_000, // LKR 500.00 — default, editable per item in admin
+  },
+  {
+    // Retired (docs/13 B2): its items moved to "elaborations" (npm run migrate:elaborations).
     slug: "elaboration-books",
     names: { en: "Elaboration Books", si: "විවරණ පොත්", ta: "விளக்க நூல்கள்" },
     singular: { en: "Elaboration Book", si: "විවරණ පොත", ta: "விளக்க நூல்" },
     levels: ["al", "ol"],
     defaultPaid: true,
-    defaultPriceCents: 50_000, // LKR 500.00 — suggested default, set per book in admin
+    defaultPriceCents: 50_000,
+    active: false,
   },
   {
     slug: "short-notes",

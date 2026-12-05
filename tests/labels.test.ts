@@ -120,6 +120,7 @@ describe("helpers", () => {
   it("singularises category slug tokens", () => {
     expect(categorySlugToken("past-papers")).toBe("past-paper");
     expect(categorySlugToken("elaboration-books")).toBe("elaboration-book");
+    expect(categorySlugToken("elaborations")).toBe("elaboration");
     expect(categorySlugToken("short-notes")).toBe("short-notes");
   });
 

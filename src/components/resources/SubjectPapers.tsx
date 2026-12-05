@@ -28,7 +28,7 @@ import { FlatResourceList, ResourceList } from "./ResourceList";
 import { YearRangeDownload, type YearStat } from "./YearRangeDownload";
 
 /** Categories shown as a card grid instead of year-grouped rows. */
-const BOOK_CATEGORIES = new Set(["elaboration-books", "short-notes", "resource-books"]);
+const BOOK_CATEGORIES = new Set(["elaborations", "elaboration-books", "short-notes", "resource-books"]);
 
 /**
  * Visible tabs: the level default (always shown, with an empty state) + any category with

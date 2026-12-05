@@ -14,7 +14,11 @@ export const SOURCE_TYPES = ["doe", "province", "zone", "school", "fwc", "univer
 export const SYLLABI = ["old", "new"] as const;
 export const RESOURCE_STATUSES = ["draft", "published", "archived"] as const;
 export const BUCKETS = ["public", "private"] as const;
-export const RESOURCE_MIMES = ["application/pdf", "application/zip"] as const;
+export const RESOURCE_MIMES = ["application/pdf", "application/zip", "text/html", "video/mp4"] as const;
+/** How a resource is shown (docs/13 B2): PDF (page-image reader / download), interactive HTML
+ *  notes, HTML chalkboard animation + audio, or an MP4 video. */
+export const RESOURCE_FORMATS = ["pdf", "html-notes", "html-video", "mp4"] as const;
+export const AUDIO_MIMES = ["audio/mp4", "audio/mpeg", "audio/aac", "audio/ogg"] as const;
 export const ORDER_STATUSES = ["PENDING", "PAID", "FAILED", "CANCELLED", "CHARGEDBACK", "REFUNDED"] as const;
 export const DICTIONARY_GROUPS = ["level", "stream", "category", "part", "term", "source", "subject", "misc"] as const;
 export const DOWNLOAD_KINDS = ["single", "package"] as const;
@@ -36,6 +40,8 @@ export type Syllabus = (typeof SYLLABI)[number];
 export type ResourceStatus = (typeof RESOURCE_STATUSES)[number];
 export type Bucket = (typeof BUCKETS)[number];
 export type ResourceMime = (typeof RESOURCE_MIMES)[number];
+export type ResourceFormat = (typeof RESOURCE_FORMATS)[number];
+export type AudioMime = (typeof AUDIO_MIMES)[number];
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export type DictionaryGroup = (typeof DICTIONARY_GROUPS)[number];
 export type DownloadKind = (typeof DOWNLOAD_KINDS)[number];

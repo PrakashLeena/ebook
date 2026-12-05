@@ -6,7 +6,7 @@ import { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { AuditLog, Category, Resource, Source, Subject } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
-import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
+import { ALWAYS_FREE_MESSAGE, ELABORATIONS, isAlwaysFreeCategory, isElaborations } from "@/shared/categories";
 import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, slugBase, uniqueSlug } from "@/shared/i18n/labels";
 import type { L3, Lang, Level, Part, Term } from "@/shared/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
@@ -103,9 +103,10 @@ function labelInput(meta: Meta, refs: Refs): LabelInput {
   };
 }
 
-/** Where a file must live: paid → private paid/{id}/…, free → public free/{level}/{subject}/… */
-function locationFor(meta: Meta, subjectSlug: string, id: string, sha256: string): { bucket: BucketKind; key: string } {
-  if (meta.isPaid) return { bucket: "private", key: paidKey(id, sha256) };
+/** Where a file must live: paid or elaboration → private paid/{id}/…, free → public free/{level}/{subject}/… */
+function locationFor(meta: Meta, refs: Refs, id: string, sha256: string): { bucket: BucketKind; key: string } {
+  const subjectSlug = refs.subject.slug;
+  if (meta.isPaid || isElaborations(refs.category.slug)) return { bucket: "private", key: paidKey(id, sha256) };
   return {
     bucket: "public",
     key: freeKey({
@@ -144,6 +145,27 @@ const slugTaken = async (slug: string, exceptId?: Types.ObjectId) =>
     }),
   );
 
+/** An elaboration explains the free paper of the same subject / medium / year (part "full"). */
+async function matchingPastPaper(meta: Meta): Promise<Types.ObjectId[]> {
+  if (meta.year == null) return [];
+  const cats = await Category.find({ slug: trusted({ $in: ["past-papers", "term-papers"] }) }, { _id: 1 }).lean();
+  const paper = await Resource.findOne(
+    {
+      subjectId: oid(meta.subjectId),
+      medium: meta.medium,
+      year: meta.year,
+      ...(meta.grade != null ? { grade: meta.grade } : {}),
+      ...(meta.term != null ? { term: meta.term } : {}),
+      part: "full",
+      isPaid: false,
+      categoryId: trusted({ $in: cats.map((c) => c._id) }),
+      status: trusted({ $ne: "archived" as const }),
+    },
+    { _id: 1 },
+  ).lean();
+  return paper ? [paper._id] : [];
+}
+
 // ── Queries ─────────────────────────────────────────────────────────────────────────────────
 
 /** Existing resources with the same file in the same medium (duplicate-upload warning). */
@@ -167,7 +189,11 @@ async function createOne(
   const labels = generateLabels(labelInput(meta, refs), dict);
   const slug = await uniqueSlug(labels.slug, (s) => slugTaken(s));
   const id = new Types.ObjectId();
-  const target = locationFor(meta, refs.subject.slug, String(id), upload.sha256);
+  const target = locationFor(meta, refs, String(id), upload.sha256);
+  const elab = isElaborations(refs.category.slug);
+  /** Page images for the Library reader: paid items and every PDF elaboration (free ones too). */
+  const needsPages = meta.isPaid || elab;
+  const relatedPaperIds = elab ? await matchingPastPaper(meta) : [];
 
   let file: { size: number; pages?: number };
   try {
@@ -183,7 +209,7 @@ async function createOne(
     throw err;
   }
 
-  const actualStatus = meta.isPaid && status === "published" ? "draft" : status;
+  const actualStatus = needsPages && status === "published" ? "draft" : status;
   try {
     await Resource.create({
       _id: id,
@@ -207,13 +233,14 @@ async function createOne(
       mime: "application/pdf",
       sha256: upload.sha256.toLowerCase(),
       ...(file.pages ? { pages: file.pages } : {}),
-      ...(meta.isPaid
+      ...(needsPages
         ? { pagesPrefix: `pages/${String(id)}/${upload.sha256.slice(0, 8)}/`, pagesReady: false, pageWidths: [800, 1400] }
         : {}),
       isPaid: meta.isPaid,
       ...(meta.isPaid ? { priceCents: meta.priceCents } : {}),
       watermark: meta.isPaid ? meta.watermark : false,
       maxDownloadsPerPurchase: meta.maxDownloadsPerPurchase,
+      ...(elab ? { format: "pdf", ...(relatedPaperIds.length ? { relatedPaperIds } : {}) } : {}),
       status: actualStatus,
       ...(actualStatus === "published" ? { publishedAt: new Date() } : {}),
       createdBy: oid(actor.id),
@@ -347,23 +374,27 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     isPaid: patch.isPaid ?? doc.isPaid,
     priceCents: patch.isPaid === false ? undefined : (patch.priceCents ?? doc.priceCents ?? undefined),
   };
-  if (patch.status === "published" && meta.isPaid && !doc.pagesReady && !patch.upload) {
-    throw new AdminError(400, "Render paid pages before publishing");
-  }
   assertMeta(meta);
   const refs = await loadRefs(meta);
+  const elab = isElaborations(refs.category.slug);
+  if (!elab && doc.format !== "pdf") throw new AdminError(400, "HTML / video items must stay in Elaborations");
+  const needsPages = (meta.isPaid || elab) && doc.format === "pdf";
+  const hadPages = before.isPaid || (elab && String(doc.categoryId) === String(refs.category._id));
+  if (patch.status === "published" && needsPages && !doc.pagesReady && !patch.upload) {
+    throw new AdminError(400, "Render the reader pages before publishing");
+  }
   const dict = await getLabelDictionary();
   const labels = generateLabels(labelInput(meta, refs), dict);
 
   // ── File: replace with a new upload, or move if bucket/key must change (free ↔ paid etc.).
   const oldLocation = { bucket: doc.bucket as BucketKind, key: doc.r2Key };
   let sha256 = doc.sha256;
-  let newLocation = locationFor(meta, refs.subject.slug, id, sha256);
+  let newLocation = locationFor(meta, refs, id, sha256);
   let file: { size: number; pages?: number } | undefined;
 
   if (patch.upload) {
     sha256 = patch.upload.sha256.toLowerCase();
-    newLocation = locationFor(meta, refs.subject.slug, id, sha256);
+    newLocation = locationFor(meta, refs, id, sha256);
     try {
       file = await finaliseUpload({
         tmpKey: patch.upload.tmpKey,
@@ -402,9 +433,9 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     r2Key: newLocation.key,
     sha256,
   });
-  if (!meta.isPaid) {
-    doc.set({ pagesPrefix: undefined, pageCount: undefined, pagesReady: false, pageWidths: [800, 1400] });
-  } else if (patch.upload || !before.isPaid) {
+  if (!needsPages) {
+    if (doc.format === "pdf") doc.set({ pagesPrefix: undefined, pageCount: undefined, pagesReady: false, pageWidths: [800, 1400] });
+  } else if (patch.upload || !hadPages) {
     doc.set({
       pagesPrefix: `pages/${id}/${sha256.slice(0, 8)}/`,
       pageCount: undefined,
@@ -497,19 +528,28 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
 // ── Bulk actions ────────────────────────────────────────────────────────────────────────────
 
 export async function bulkResourceAction(
-  input: { ids: string[]; action: "publish" | "unpublish" | "archive" | "setPrice"; priceCents?: number },
+  input: { ids: string[]; action: "publish" | "unpublish" | "archive" | "setPrice" | "makeFree" | "makePaid"; priceCents?: number },
   actor: Actor,
 ) {
   await connectDb();
   const ids = [...new Set(input.ids)].map(oid);
   const docs = await Resource.find(
     { _id: trusted({ $in: ids }) },
-    { subjectId: 1, status: 1, isPaid: 1, pagesReady: 1, priceCents: 1, slug: 1, medium: 1 },
+    { subjectId: 1, categoryId: 1, status: 1, isPaid: 1, pagesReady: 1, priceCents: 1, slug: 1, medium: 1, format: 1 },
   ).lean();
+  const elabCat = await Category.findOne({ slug: ELABORATIONS }, { _id: 1, defaultPriceCents: 1 }).lean();
+  const isElab = (d: { categoryId: unknown }) => elabCat != null && String(d.categoryId) === String(elabCat._id);
   if (input.action === "publish") {
-    const blocked = docs.find((doc) => doc.isPaid && !doc.pagesReady);
-    if (blocked) throw new AdminError(400, `Render paid pages before publishing resource ${String(blocked._id)}`);
+    const blocked = docs.find((doc) => (doc.isPaid || isElab(doc)) && (doc.format ?? "pdf") === "pdf" && !doc.pagesReady);
+    if (blocked) throw new AdminError(400, `Render the reader pages before publishing resource ${String(blocked._id)}`);
   }
+  // docs/13 B2: the Free / Paid bulk toggle is for elaborations only (always private: no file move).
+  if (input.action === "makeFree" || input.action === "makePaid") {
+    const other = docs.find((d) => !isElab(d));
+    if (other) throw new AdminError(400, `Make free / paid in bulk is only for elaborations (${String(other._id)} is not one)`);
+  }
+  const makePaidPrice = input.priceCents ?? elabCat?.defaultPriceCents ?? undefined;
+  if (input.action === "makePaid" && makePaidPrice == null) throw new AdminError(400, "Price required");
   const pages: Parameters<typeof revalidateResourcePages>[0] = [];
   let changed = 0;
   const audits: Record<string, unknown>[] = [];
@@ -517,7 +557,16 @@ export async function bulkResourceAction(
 
   for (const d of docs) {
     const base = { actorId: oid(actor.id), targetType: "resource", targetId: String(d._id), ip: actor.ipHash, ua: actor.ua ?? undefined, at };
-    if (input.action === "setPrice") {
+    if (input.action === "makeFree" || input.action === "makePaid") {
+      const isPaid = input.action === "makePaid";
+      if (d.isPaid === isPaid) continue;
+      await Resource.updateOne(
+        { _id: d._id },
+        isPaid ? { $set: { isPaid: true, priceCents: makePaidPrice, watermark: true } } : { $set: { isPaid: false, watermark: false }, $unset: { priceCents: 1 } },
+      );
+      audits.push({ ...base, action: "resource.paid-toggle", before: { isPaid: d.isPaid, priceCents: d.priceCents }, after: { isPaid, ...(isPaid ? { priceCents: makePaidPrice } : {}) } });
+      pages.push({ id: String(d._id), slugs: [d.slug], before: { ...d, status: d.status }, after: { ...d, isPaid, status: d.status } });
+    } else if (input.action === "setPrice") {
       if (!d.isPaid || d.priceCents === input.priceCents) continue;
       await Resource.updateOne({ _id: d._id }, { $set: { priceCents: input.priceCents } });
       audits.push({ ...base, action: "price.change", before: { priceCents: d.priceCents }, after: { priceCents: input.priceCents } });

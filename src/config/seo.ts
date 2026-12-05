@@ -107,6 +107,7 @@ export const SUBJECT_KEYWORDS: Record<string, KeywordSet> = (() => {
 /** Section 8 — special papers, by category slug. */
 export const SPECIAL_KEYWORDS: Record<string, KeywordSet> = {
   "elaboration-books": setOf(bySection("8", headingStarts("8.1"))),
+  elaborations: setOf(bySection("8", headingStarts("8.1"))),
   "fwc-papers": setOf(bySection("8", headingStarts("8.2"))),
   "university-papers": setOf(bySection("8", headingStarts("8.3"))),
   "school-papers": setOf(bySection("8", headingStarts("8.4"))),

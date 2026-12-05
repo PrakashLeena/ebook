@@ -15,10 +15,11 @@ export function packageHash(resourceIds: string[], maxUpdatedAt: Date, layout?: 
 }
 
 /** Only free files go into ZIPs; paid matches are reported so the UI can offer "Buy separately". */
-export function splitFreePaid<T extends { isPaid: boolean }>(resources: T[]): { free: T[]; paid: T[] } {
+export function splitFreePaid<T extends { isPaid: boolean; bucket?: string }>(resources: T[]): { free: T[]; paid: T[] } {
   const free: T[] = [];
   const paid: T[] = [];
-  for (const r of resources) (r.isPaid ? paid : free).push(r);
+  // Free elaborations live in the private bucket (sign-in only): never in a public ZIP.
+  for (const r of resources) (r.isPaid || r.bucket === "private" ? paid : free).push(r);
   return { free, paid };
 }
 

@@ -137,7 +137,7 @@ async function main() {
           defaultPaid: c.defaultPaid ?? false,
           ...(c.defaultPriceCents ? { defaultPriceCents: c.defaultPriceCents } : {}),
           order: i,
-          active: true,
+          active: c.active ?? true,
         },
         tCategories,
       );
@@ -206,7 +206,9 @@ async function main() {
           medium: spec.medium,
         });
         const sha256 = createHash("sha256").update(`sample:${labels.slug}`).digest("hex");
-        const r2Key = spec.paid
+        // Elaborations live in the private bucket, free ones too (docs/14 R2: sign-in only).
+        const isPrivate = Boolean(spec.paid) || spec.category === "elaborations";
+        const r2Key = isPrivate
           ? `paid/sample/${labels.slug}.pdf`
           : [
               "free/sample",
@@ -233,7 +235,7 @@ async function main() {
             part: spec.part,
             title,
             ...(spec.customTitle ? { customTitle: spec.customTitle } : {}),
-            bucket: spec.paid ? "private" : "public",
+            bucket: isPrivate ? "private" : "public",
             r2Key,
             fileName: labels.fileName,
             sizeBytes: 250_000 + (parseInt(sha256.slice(0, 4), 16) % 2_000_000),
@@ -243,7 +245,9 @@ async function main() {
             isPaid: Boolean(spec.paid),
             // Paid samples are placeholders like their r2Key: marked page-ready only so they can be
             // published (store, book page, checkout — CI's layout matrix needs them). No real pages exist.
-            ...(spec.paid ? { priceCents: spec.paid.priceCents, pagesReady: true } : {}),
+            ...(spec.paid ? { priceCents: spec.paid.priceCents } : {}),
+            ...(isPrivate ? { pagesReady: true } : {}),
+            ...(spec.category === "elaborations" ? { format: "pdf" } : {}),
             status: "published",
             publishedAt: new Date(),
             createdBy: new mongoose.Types.ObjectId(SEED_ACTOR_HEX),
@@ -330,7 +334,7 @@ type SampleSpec = {
 
 /**
  * 21 free samples (A/L Physics 2021–2023 + ICT, O/L Maths, Grade 7 Maths — all three mediums)
- * and 2 PAID English samples (an A/L Physics past-paper extra + an elaboration book).
+ * , 2 PAID English elaborations (2023 MCQ answers + an elaboration book) and 1 FREE Tamil elaboration (2022).
  */
 function sampleSpecs(): SampleSpec[] {
   const out: SampleSpec[] = [];
@@ -357,12 +361,13 @@ function sampleSpecs(): SampleSpec[] {
   }
   out.push(
     {
+      // Was a paid "past-papers / answers" item; past papers are always free now (docs/13 B1).
       level: "al",
       subject: "physics",
-      category: "past-papers",
+      category: "elaborations",
       source: "doe",
       year: 2023,
-      part: "answers",
+      part: "full",
       medium: "en",
       paid: { priceCents: 35_000 },
       customTitle: {
@@ -374,7 +379,7 @@ function sampleSpecs(): SampleSpec[] {
     {
       level: "al",
       subject: "physics",
-      category: "elaboration-books",
+      category: "elaborations",
       part: "full",
       medium: "en",
       paid: { priceCents: 50_000 },
@@ -384,6 +389,8 @@ function sampleSpecs(): SampleSpec[] {
         ta: "உயர் தரம் பௌதிகவியல் விளக்க நூல்: பொறிமுறை (மாதிரி)",
       },
     },
+    // A FREE elaboration (sign-in, then Open — docs/14 R2).
+    { level: "al", subject: "physics", category: "elaborations", source: "doe", year: 2022, part: "full", medium: "ta" },
   );
   return out;
 }

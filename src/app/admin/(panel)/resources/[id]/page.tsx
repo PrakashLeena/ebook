@@ -67,7 +67,7 @@ export default async function AdminEditResource({ params, searchParams }: PagePr
             {(doc.sizeBytes / 1024).toFixed(0)} KB
           </p>
           <p className="mt-1 text-xs break-all text-ink-2">{doc.r2Key}</p>
-          {!doc.isPaid && base ? (
+          {!doc.isPaid && doc.bucket === "public" && base ? (
             <a className="mt-1 block text-xs underline" href={publicObjectUrl(base, doc.r2Key)} target="_blank" rel="noreferrer">
               Open public file
             </a>

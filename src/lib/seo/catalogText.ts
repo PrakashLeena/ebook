@@ -89,4 +89,4 @@ export const streamSeo = (lang: Lang, stream: Stream, subjects: string[]) => ({
 export const levelKeywords = (lang: Lang, level?: "al" | "ol" | "grade") =>
   metaKeywords(level ? pick(LEVEL_KEYWORDS[level], lang, 5) : [], pick(GLOBAL_KEYWORDS, lang, 5));
 
-export const storeKeywords = (lang: Lang) => metaKeywords(COMMERCIAL_KEYWORDS.slice(0, 8), pick(SPECIAL_KEYWORDS["elaboration-books"], lang, 3));
+export const storeKeywords = (lang: Lang) => metaKeywords(COMMERCIAL_KEYWORDS.slice(0, 8), pick(SPECIAL_KEYWORDS.elaborations, lang, 3));

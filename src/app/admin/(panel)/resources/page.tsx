@@ -116,7 +116,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
         <button className={buttonClass}>Filter</button>
       </form>
 
-      <ResourceTable rows={rows} />
+      <ResourceTable rows={rows} elaborations={catalog.categories.find((c) => c.id === f.category)?.slug === "elaborations"} />
       <Pagination page={page} total={total} pageSize={PAGE_SIZE} base="/admin/resources" query={{ ...f, year: f.year ? String(f.year) : undefined } as Record<string, string | undefined>} />
     </div>
   );

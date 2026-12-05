@@ -9,7 +9,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
+import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory, isElaborations } from "@/shared/categories";
 import { STREAM } from "@/shared/i18n/dictionary";
 import { generateLabels, type LabelDictionary } from "@/shared/i18n/labels";
 import { LANGS, type L3, type Level, LEVELS, PARTS, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
@@ -178,7 +178,9 @@ export function ResourceForm({
       if (override && !(customTitle?.en && customTitle.si && customTitle.ta)) return setError("Fill all three override titles, or untick override.");
       const payload = { ...meta, customTitle, ...(meta.isPaid ? {} : { priceCents: undefined }) };
       const publishWhenReady = status === "published" || (status === null && initial?.status === "published");
-      const saveStatus = meta.isPaid && upload ? "draft" : status;
+      // Paid items and every PDF elaboration (free ones too) open in the page-image reader.
+      const needsReaderPages = meta.isPaid || isElaborations(catalog.categories.find((item) => item.id === meta.categoryId)?.slug);
+      const saveStatus = needsReaderPages && upload ? "draft" : status;
       setBusy(true);
       const res = editing
         ? await adminApi<{ id: string }>("PATCH", `/api/admin/resources/${initial!.id}`, {
@@ -192,7 +194,7 @@ export function ResourceForm({
         setBusy(false);
         return setError(describeError(res));
       }
-      if (meta.isPaid && file && upload) {
+      if (needsReaderPages && file && upload) {
         try {
           setFileStatus("Rendering and uploading protected pages…");
           const pageCount = await uploadPaidPages(file, res.data.id, (completed, total) => {

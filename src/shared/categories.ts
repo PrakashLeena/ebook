@@ -18,5 +18,10 @@ export function isAlwaysFreeCategory(slug: string | null | undefined): boolean {
   return slug != null && (ALWAYS_FREE_CATEGORY_SLUGS as readonly string[]).includes(slug);
 }
 
+/** Elaborations (docs/13 B2, docs/14 R1/R2): paid by default, always in the private bucket (free
+ *  ones too — they need sign-in), never downloadable from the public CDN. */
+export const ELABORATIONS = "elaborations";
+export const isElaborations = (slug: string | null | undefined) => slug === ELABORATIONS;
+
 /** Shown when someone tries to make a paper paid. */
 export const ALWAYS_FREE_MESSAGE = "Past papers (and model, provincial, school, FWC, university and term papers) are always free";

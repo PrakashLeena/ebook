@@ -21,8 +21,11 @@ export type ResourceTableRow = {
   downloads: number;
 };
 
-/** Resource list with checkboxes + bulk publish / unpublish / archive / set price. */
-export function ResourceTable({ rows }: { rows: ResourceTableRow[] }) {
+type Action = "publish" | "unpublish" | "archive" | "setPrice" | "makeFree" | "makePaid";
+
+/** Resource list with checkboxes + bulk publish / unpublish / archive / set price; when the list is
+ *  filtered to Elaborations, also bulk Make free / Make paid (docs/13 B2 — audited server-side). */
+export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTableRow[]; elaborations?: boolean }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [price, setPrice] = useState("");
@@ -37,10 +40,12 @@ export function ResourceTable({ rows }: { rows: ResourceTableRow[] }) {
       return next;
     });
 
-  async function run(action: "publish" | "unpublish" | "archive" | "setPrice") {
+  async function run(action: Action) {
     if (action === "archive" && !window.confirm(`Archive ${selected.size} resource(s)? They disappear from the site.`)) return;
-    const priceCents = action === "setPrice" ? Math.round(Number(price) * 100) : undefined;
-    if (action === "setPrice" && !(priceCents && priceCents >= 100)) return setMessage("Enter a price of at least Rs. 1.");
+    if (action === "makeFree" && !window.confirm(`Make ${selected.size} elaboration(s) free? Signed-in students can then open them without buying.`)) return;
+    // Make paid: the typed price, or the category default (Rs 500) when the box is empty.
+    const priceCents = action === "setPrice" || (action === "makePaid" && price !== "") ? Math.round(Number(price) * 100) : undefined;
+    if ((action === "setPrice" || (action === "makePaid" && price !== "")) && !(priceCents && priceCents >= 100)) return setMessage("Enter a price of at least Rs. 1.");
     setBusy(true);
     const res = await adminApi<{ matched: number; changed: number }>("POST", "/api/admin/resources/actions", {
       ids: [...selected],
@@ -73,6 +78,16 @@ export function ResourceTable({ rows }: { rows: ResourceTableRow[] }) {
             Set price
           </button>
         </span>
+        {elaborations ? (
+          <>
+            <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("makeFree")}>
+              Make free
+            </button>
+            <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("makePaid")} title="Uses the price box, or the category default">
+              Make paid
+            </button>
+          </>
+        ) : null}
         {message ? <span className="text-ink-2">{message}</span> : null}
       </div>
       <TableWrap>

@@ -1,13 +1,15 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
-import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
+import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory, isElaborations } from "@/shared/categories";
 
 import {
+  AUDIO_MIMES,
   BUCKETS,
   LANGS,
   LEVELS,
   OL_GRADE,
   PARTS,
+  RESOURCE_FORMATS,
   RESOURCE_MIMES,
   RESOURCE_STATUSES,
   SYLLABI,
@@ -73,6 +75,21 @@ const ResourceSchema = new Schema(
       match: [/^pages\/[a-f\d]{24}\/[a-f0-9]{8}\/$/, "pagesPrefix must be a resource page prefix"],
     },
     pagesReady: { type: Boolean, default: false, required: true },
+    // ── elaborations (docs/13 B2, docs/14 R4)
+    format: { type: String, enum: RESOURCE_FORMATS, default: "pdf", required: true },
+    /** The past paper(s) an elaboration explains. No default (keeps the multikey index sparse-ish). */
+    relatedPaperIds: { type: [{ type: Schema.Types.ObjectId, ref: "Resource" }], default: undefined },
+    durationSec: { type: Number, validate: intMin(1) }, // video / audio length
+    questionCount: { type: Number, validate: intMin(1) }, // "50 MCQs"
+    /** html-video: the narration in the private bucket (elab/{id}/{sha8}/audio.<ext>). */
+    audioKey: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      match: [/^elab\/[a-f\d]{24}\/[a-f0-9]{8}\/audio\.(m4a|mp3|aac|ogg)$/, "audioKey must be an elaboration audio key"],
+    },
+    audioMime: { type: String, enum: AUDIO_MIMES },
+    audioBytes: { type: Number, validate: intMin(1) },
     pageWidths: { type: [Number], default: [800, 1400] },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
     // Page-1 preview (docs/09 §B4): public bucket thumbs/{resourceId}-{sha8}.webp, ~600px wide.
@@ -107,13 +124,15 @@ ResourceSchema.pre("validate", function () {
     if (this.priceCents == null || this.priceCents < MIN_PRICE_CENTS) {
       this.invalidate("priceCents", `paid resources need priceCents ≥ ${MIN_PRICE_CENTS}`);
     }
-    if (this.status === "published" && !this.pagesReady) {
+    if (this.status === "published" && this.format === "pdf" && !this.pagesReady) {
       this.invalidate("pagesReady", "paid resources must have rendered pages before publishing");
     }
   } else {
-    if (this.bucket !== "public") this.invalidate("bucket", "free resources must be in the public bucket");
+    // Free → public bucket, except elaborations (checked in the category hook below).
     if (this.priceCents != null) this.invalidate("priceCents", "free resources must not have a price");
   }
+  if (this.format !== "pdf" && this.bucket !== "private") this.invalidate("bucket", "elaboration files must be in the private bucket");
+  if (this.format === "html-video" && !this.audioKey) this.invalidate("audioKey", "an HTML video needs its audio");
 
   if (this.level === "al" && this.grade != null) this.invalidate("grade", "A/L resources have no grade");
   if (this.level === "ol" && this.grade != null && this.grade !== OL_GRADE) {
@@ -131,12 +150,28 @@ ResourceSchema.pre("validate", function () {
   if (this.status === "published" && !this.publishedAt) this.publishedAt = new Date();
 });
 
-/** docs/13 B1: paper categories are always free (checked whenever paid/category can change). */
+/**
+ * Category rules (checked whenever paid / bucket / category can change):
+ *  - docs/13 B1: paper categories are always free;
+ *  - elaborations are always in the private bucket (free ones need sign-in, docs/14 R2);
+ *  - any other free resource is in the public bucket.
+ */
 ResourceSchema.pre("validate", async function () {
-  if (!this.isPaid || !(this.isNew || this.isModified("isPaid") || this.isModified("categoryId"))) return;
+  if (!(this.isNew || this.isModified("isPaid") || this.isModified("bucket") || this.isModified("categoryId"))) return;
   const Category = models.Category as Model<{ slug: string }> | undefined;
   const category = Category ? await Category.findById(this.categoryId, { slug: 1 }).lean() : null;
-  if (category && isAlwaysFreeCategory(category.slug)) this.invalidate("isPaid", ALWAYS_FREE_MESSAGE);
+  const slug = category?.slug;
+  if (this.isPaid && isAlwaysFreeCategory(slug)) this.invalidate("isPaid", ALWAYS_FREE_MESSAGE);
+  if (isElaborations(slug)) {
+    if (this.bucket !== "private") this.invalidate("bucket", "elaborations must be in the private bucket");
+    // Free PDF elaborations open in the page-image reader too, so they need their pages.
+    if (this.status === "published" && this.format === "pdf" && !this.pagesReady) {
+      this.invalidate("pagesReady", "PDF elaborations must have rendered pages before publishing");
+    }
+  } else if (!this.isPaid && this.bucket !== "public") {
+    this.invalidate("bucket", "free resources must be in the public bucket");
+  }
+  if (!isElaborations(slug) && this.format !== "pdf") this.invalidate("format", "only elaborations can be HTML / video");
 });
 
 ResourceSchema.index({ subjectId: 1, medium: 1, categoryId: 1, status: 1, year: -1 }); // subject tab lists
@@ -145,6 +180,7 @@ ResourceSchema.index({ slug: 1 }, { unique: true });
 ResourceSchema.index({ previousSlugs: 1 }, { unique: true, sparse: true }); // old URL → 308
 ResourceSchema.index({ sha256: 1, medium: 1 }); // duplicate upload warning
 ResourceSchema.index({ isPaid: 1, status: 1, level: 1 }); // store
+ResourceSchema.index({ relatedPaperIds: 1 }, { sparse: true }); // "Elaboration available →" on paper pages
 ResourceSchema.index(
   { "title.en": "text", "title.si": "text", "title.ta": "text" },
   { name: "title_text", default_language: "none" }, // no English stemming for si/ta

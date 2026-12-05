@@ -70,8 +70,8 @@ function titleFor(input: LabelInput, lang: Lang, dict: LabelDictionary): string 
   return clean(source ? `${body} (${source})` : body);
 }
 
-/** "past-papers" → "past-paper", "elaboration-books" → "elaboration-book" (slug token). */
-export const categorySlugToken = (slug: string) => slug.replace(/-(paper|book)s$/, "-$1");
+/** "past-papers" → "past-paper", "elaboration-books" → "elaboration-book", "elaborations" → "elaboration" (slug token). */
+export const categorySlugToken = (slug: string) => slug.replace(/-(paper|book)s$/, "-$1").replace(/^elaborations$/, "elaboration");
 
 /** Lowercase kebab-case ASCII. Non-ASCII and punctuation become dashes; dashes collapse. */
 export const toAsciiSlug = (s: string) =>

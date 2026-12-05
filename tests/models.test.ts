@@ -44,6 +44,20 @@ describe("Resource invariant isPaid ⇔ bucket ⇔ price", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps elaborations in the private bucket, free ones too; HTML/video only for elaborations (docs/13 B2)", async () => {
+    vi.restoreAllMocks();
+    stubCategorySlug("elaborations");
+    const elab = { ...baseResource, r2Key: "elab/0123456789abcdef01234567/abcdef01/index.html", mime: "text/html" };
+    expect(await invalidPaths(new Resource({ ...elab, format: "html-notes", isPaid: false, bucket: "private" }))).toEqual([]);
+    expect(await invalidPaths(new Resource({ ...elab, format: "html-notes", isPaid: true, bucket: "private", priceCents: 50_000, status: "published" }))).toEqual([]);
+    expect(await invalidPaths(new Resource({ ...elab, format: "html-notes", isPaid: false, bucket: "public" }))).toEqual(["bucket"]);
+    expect(await invalidPaths(new Resource({ ...elab, format: "html-video", isPaid: false, bucket: "private" }))).toEqual(["audioKey"]);
+    expect(await invalidPaths(new Resource({ ...baseResource, format: "pdf", isPaid: false, bucket: "private", status: "published" }))).toEqual(["pagesReady"]);
+    vi.restoreAllMocks();
+    stubCategorySlug("short-notes");
+    expect(await invalidPaths(new Resource({ ...elab, format: "html-notes", isPaid: true, bucket: "private", priceCents: 50_000 }))).toEqual(["format"]);
+  });
+
   it("rejects a paid resource in an always-free paper category (docs/13 B1)", async () => {
     vi.restoreAllMocks();
     for (const slug of ["past-papers", "term-papers", "model-papers"]) {

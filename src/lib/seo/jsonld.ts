@@ -168,6 +168,8 @@ export function learningResourceType(categorySlug: string, part: string): string
       return "Short notes";
     case "elaboration-books":
       return "Elaboration book";
+    case "elaborations":
+      return "Elaboration";
     case "resource-books":
       return "Resource book";
     default:
