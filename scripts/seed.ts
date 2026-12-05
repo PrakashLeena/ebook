@@ -241,7 +241,9 @@ async function main() {
             sha256,
             pages: 8 + (parseInt(sha256.slice(4, 6), 16) % 16),
             isPaid: Boolean(spec.paid),
-            ...(spec.paid ? { priceCents: spec.paid.priceCents } : {}),
+            // Paid samples are placeholders like their r2Key: marked page-ready only so they can be
+            // published (store, book page, checkout — CI's layout matrix needs them). No real pages exist.
+            ...(spec.paid ? { priceCents: spec.paid.priceCents, pagesReady: true } : {}),
             status: "published",
             publishedAt: new Date(),
             createdBy: new mongoose.Types.ObjectId(SEED_ACTOR_HEX),
