@@ -29,9 +29,9 @@ export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, 
   return (
     <div className="flex min-h-dvh flex-col">
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
-      <Breadcrumbs lang={lang} items={crumbs} lastIsPage={!crumbsEndAtParent} />
+      <Breadcrumbs lang={lang} items={crumbs} lastIsPage={!crumbsEndAtParent} wide={wide} />
       <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} />
-      <main id="main" className={`mx-auto w-full flex-1 px-3 pt-3 pb-6 ${wide ? "max-w-[1536px] lg:px-8" : "max-w-3xl"}`}>
+      <main id="main" className={`mx-auto w-full min-w-0 flex-1 px-4 pt-3 pb-6 ${wide ? "max-w-[1536px] lg:px-8" : "max-w-3xl"}`}>
         {/* Route cross-fade via the View Transitions API (no-op where unsupported). */}
         <ViewTransition>{children}</ViewTransition>
       </main>

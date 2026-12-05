@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
-import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
+import { SubjectList, SubjectRow, withPapersFirst } from "@/components/resources/SubjectRow";
 import {
   countsBySubject,
   getCatalog,
@@ -61,56 +61,23 @@ export async function PastPapersHub({ lang, level }: { lang: Lang; level: "al" |
   const path = `/${lang}/${level}/past-papers`;
   const titleKey: "seoTitleAlHub" | "seoTitleOlHub" = level === "al" ? "seoTitleAlHub" : "seoTitleOlHub";
   const levelName = LEVEL_SHORT[level][lang];
-  const group = level === "al" ? (
+  const papersOf = (subjectId: string) => counts.get(subjectId) ?? 0;
+  const group = (
     <SubjectList>
-      {subjects.map((subject) => {
+      {withPapersFirst(subjects, (subject) => papersOf(subject.id)).map((subject) => {
         const subjectYears = years.get(subject.id) ?? [];
-        const first = subjectYears.length ? Math.min(...subjectYears) : undefined;
-        const last = subjectYears.length ? Math.max(...subjectYears) : undefined;
         const recent = latestBySubject.get(subject.id) ?? [];
-        const stream = canonicalStream(subject);
-        const subjectPath = subjectUrl(lang, subject, { stream });
+        const href = level === "al" ? subjectUrl(lang, subject, { stream: canonicalStream(subject) }) : subjectUrl(lang, subject);
         return (
           <SubjectRow
             key={subject.id}
-            href={subjectPath}
+            href={href}
             slug={subject.slug}
             name={subject.names[lang]}
-            count={
-              first != null && last != null
-                ? tf(lang, "papersCountYears", {
-                    n: counts.get(subject.id) ?? 0,
-                    years: `${first}–${last}`,
-                  })
-                : tf(lang, "papersCount", { n: counts.get(subject.id) ?? 0 })
-            }
-            paperLinks={recent.map(({ year, slug }) => ({ year, href: resourceUrl({ slug, medium: lang, isPaid: false }) }))}
-            paperLinksLabel={tf(lang, "papersByYear", { subject: subject.names[lang] })}
-          />
-        );
-      })}
-    </SubjectList>
-  ) : (
-    <SubjectList>
-      {subjects.map((subject) => {
-        const subjectYears = years.get(subject.id) ?? [];
-        const first = subjectYears.length ? Math.min(...subjectYears) : undefined;
-        const last = subjectYears.length ? Math.max(...subjectYears) : undefined;
-        const recent = latestBySubject.get(subject.id) ?? [];
-        return (
-          <SubjectRow
-            key={subject.id}
-            href={subjectUrl(lang, subject)}
-            slug={subject.slug}
-            name={subject.names[lang]}
-            count={
-              first != null && last != null
-                ? tf(lang, "papersCountYears", {
-                    n: counts.get(subject.id) ?? 0,
-                    years: `${first}–${last}`,
-                  })
-                : tf(lang, "papersCount", { n: counts.get(subject.id) ?? 0 })
-            }
+            lang={lang}
+            papers={papersOf(subject.id)}
+            first={subjectYears.length ? Math.min(...subjectYears) : undefined}
+            last={subjectYears.length ? Math.max(...subjectYears) : undefined}
             paperLinks={recent.map(({ year, slug }) => ({ year, href: resourceUrl({ slug, medium: lang, isPaid: false }) }))}
             paperLinksLabel={tf(lang, "papersByYear", { subject: subject.names[lang] })}
           />

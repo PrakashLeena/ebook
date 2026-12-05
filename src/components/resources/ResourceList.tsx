@@ -20,7 +20,7 @@ export function ResourceList({ rows, lang, strings }: { rows: RowView[]; lang: L
       {groups.map((g) => (
         <section key={g.year ?? "undated"} aria-label={g.year ? String(g.year) : undefined}>
           {g.year ? (
-            <h3 className="sticky top-14 z-10 -mx-3 bg-paper/75 px-3.5 pt-3 pb-1.5 text-[13px] font-extrabold tracking-wide text-ink-2 backdrop-blur-md">
+            <h3 className="sticky top-14 z-10 -mx-4 bg-paper/75 px-4 lg:top-16 lg:-mx-8 lg:px-8 pt-3 pb-1.5 text-[13px] font-extrabold tracking-wide text-ink-2 backdrop-blur-md">
               {g.year}
             </h3>
           ) : (

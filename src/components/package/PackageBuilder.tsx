@@ -123,13 +123,13 @@ export function PackageBuilder({
 
       <fieldset className="mb-2.5">
         <legend className="sr-only">{strings.selectSubjects}</legend>
-        <div className="grid grid-cols-2 gap-1.5">
+        <div className="grid grid-cols-1 gap-1.5 min-[400px]:grid-cols-2">
           {subjects.map((s) => {
             const on = selected.has(s.id);
             return (
               <label
                 key={s.id}
-                className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-[10px] border p-2 text-[13px] leading-tight font-semibold ${
+                className={`flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-[10px] border p-2 text-[13px] leading-tight font-semibold wrap-anywhere ${
                   on ? "border-ink bg-al-tint" : "border-line"
                 }`}
               >
@@ -142,7 +142,7 @@ export function PackageBuilder({
                 >
                   {on ? <Check size={12} strokeWidth={3} /> : null}
                 </span>
-                {s.name}
+                <span className="min-w-0 flex-1">{s.name}</span>
               </label>
             );
           })}

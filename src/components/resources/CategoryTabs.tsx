@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { ScrollRow } from "@/components/ui/ScrollRow";
+
 export type TabLink = { slug: string; label: string; href: string };
 
 /**
@@ -8,7 +10,7 @@ export type TabLink = { slug: string; label: string; href: string };
  */
 export function CategoryTabs({ tabs, activeSlug, label }: { tabs: TabLink[]; activeSlug: string; label: string }) {
   return (
-    <nav aria-label={label} className="no-scrollbar -mx-3 mb-1.5 flex gap-2 overflow-x-auto border-b border-line px-3 pb-2.5">
+    <ScrollRow as="nav" activeKey={activeSlug} aria-label={label} className="-mx-4 mb-1.5 flex gap-2 border-b border-line px-4 pb-2.5">
       {tabs.map((tab) => {
         const active = tab.slug === activeSlug;
         return (
@@ -27,6 +29,6 @@ export function CategoryTabs({ tabs, activeSlug, label }: { tabs: TabLink[]; act
           </Link>
         );
       })}
-    </nav>
+    </ScrollRow>
   );
 }

@@ -6,7 +6,7 @@ import { streamSeo } from "@/lib/seo/catalogText";
 import { PackageBuilder } from "@/components/package/PackageBuilder";
 import { packageProps } from "@/components/package/packageData";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
-import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
+import { SubjectList, SubjectRow, withPapersFirst } from "@/components/resources/SubjectRow";
 import { countsBySubject, getCatalog, getResourceStats, presetsFor, streamSubjects, yearRangeBySubject } from "@/lib/db/queries";
 import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
 import { STREAMS } from "@/shared/i18n/locales";
@@ -61,20 +61,16 @@ export default async function StreamPage({ params }: PageProps<"/[lang]/al/[stre
         {tf(lang, "subjectsHeading", { name: STREAM[stream][lang] })}
       </h1>
       <SubjectList>
-        {subjects.map((s) => (
+        {withPapersFirst(subjects, (s) => counts.get(s.id) ?? 0).map((s) => (
           <SubjectRow
             key={s.id}
             href={`/${lang}/al/${stream}/${s.slug}`}
             slug={s.slug}
             name={s.names[lang]}
-            count={
-              years.has(s.id)
-                ? tf(lang, "papersCountYears", {
-                    n: counts.get(s.id) ?? 0,
-                    years: `${years.get(s.id)!.first}–${years.get(s.id)!.last}`,
-                  })
-                : tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })
-            }
+            lang={lang}
+            papers={counts.get(s.id) ?? 0}
+            first={years.get(s.id)?.first}
+            last={years.get(s.id)?.last}
           />
         ))}
       </SubjectList>

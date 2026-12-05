@@ -15,15 +15,16 @@ const CARD = "card card-lift card-press enter";
 const stagger = (i: number) => ({ "--i": i }) as CSSProperties;
 
 /**
- * Never break inside "(…)": "க.பொ.த (உயர் தரம்)" wraps as "க.பொ.த / (உயர் தரம்)",
- * not "க.பொ.த (உயர் / தரம்)".
+ * Keep "(…)" together: "க.பொ.த (உயர் தரம்)" wraps as "க.பொ.த / (உயர் தரம்)", not
+ * "க.பொ.த (உயர் / தரம்)". An inline-block moves to the next line as a unit and only wraps inside
+ * itself when it is wider than the whole line (never overflows the card).
  */
 function keepGroupsTogether(text: string): ReactNode {
   const parts = text.split(/(\([^)]*\))/).filter(Boolean);
   if (parts.length === 1) return text;
   return parts.map((part, i) =>
     part.startsWith("(") ? (
-      <span key={i} className="whitespace-nowrap">
+      <span key={i} className="inline-block">
         {part}
       </span>
     ) : (
@@ -112,7 +113,7 @@ export function StreamCard({ href, title, subtitle, index, icon }: Base & { icon
         {icon}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[17px] leading-tight font-bold text-balance sm:text-[19px]">{title}</span>
+        <span className="text-[15px] leading-tight font-bold text-balance wrap-anywhere min-[360px]:text-[17px] sm:text-[19px]">{title}</span>
         {subtitle ? <span className="line-clamp-1 text-[13px] leading-snug text-ink-2 sm:line-clamp-2">{subtitle}</span> : null}
       </span>
       <ChevronRight aria-hidden size={20} className="shrink-0 text-ink-2 sm:hidden" />

@@ -17,11 +17,11 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
         <span className="sr-only">{row.label}</span>
       </Link>
       <div className="flex flex-1 flex-col gap-1.5 p-2.5">
-        <Link href={row.href} prefetch={false} className="line-clamp-2 text-sm leading-snug font-semibold hover:underline">
+        <Link href={row.href} prefetch={false} title={row.label} className="line-clamp-2 text-sm leading-snug font-semibold wrap-anywhere hover:underline">
           {row.label}
         </Link>
         <p className="text-xs text-ink-2">{row.isPaid ? row.meta : row.metaNoSize}</p>
-        <div className="mt-auto flex items-center justify-between gap-1.5 pt-1.5">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
           {row.isPaid ? (
             <>
               {row.price ? <Badge kind="paid">{row.price}</Badge> : <span />}

@@ -1,5 +1,7 @@
 "use client";
 
+import { ScrollRow } from "@/components/ui/ScrollRow";
+
 export type Chip = { key: string; label: string };
 
 /** Horizontally scrollable filter chips; the first chip is "All" (key ""). Instant, client-side. */
@@ -15,7 +17,7 @@ export function FilterChips({
   groupLabel: string;
 }) {
   return (
-    <div role="group" aria-label={groupLabel} className="no-scrollbar -mx-3 mb-2 flex gap-2 overflow-x-auto px-3 pb-1">
+    <ScrollRow role="group" activeKey={active} aria-label={groupLabel} className="-mx-4 mb-2 flex gap-2 px-4 pb-1">
       {chips.map((chip) => {
         const on = chip.key === active;
         return (
@@ -32,6 +34,6 @@ export function FilterChips({
           </button>
         );
       })}
-    </div>
+    </ScrollRow>
   );
 }

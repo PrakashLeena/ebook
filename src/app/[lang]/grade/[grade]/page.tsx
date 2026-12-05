@@ -4,7 +4,7 @@ import { levelKeywords, medium } from "@/lib/seo/catalogText";
 
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
-import { SubjectList, SubjectRow } from "@/components/resources/SubjectRow";
+import { SubjectList, SubjectRow, withPapersFirst } from "@/components/resources/SubjectRow";
 import { countsBySubject, getCatalog, getResourceStats, gradeSubjects, yearRangeBySubject } from "@/lib/db/queries";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { GRADES } from "@/shared/i18n/locales";
@@ -57,20 +57,16 @@ export default async function GradeSubjectsPage({ params }: PageProps<"/[lang]/g
     >
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{tf(lang, "subjectsHeading", { name: gradeName })}</h1>
       <SubjectList>
-        {subjects.map((s) => (
+        {withPapersFirst(subjects, (s) => counts.get(s.id) ?? 0).map((s) => (
           <SubjectRow
             key={s.id}
             href={`/${lang}/grade/${grade}/${s.slug}`}
             slug={s.slug}
             name={s.names[lang]}
-            count={
-              years.has(s.id)
-                ? tf(lang, "papersCountYears", {
-                    n: counts.get(s.id) ?? 0,
-                    years: `${years.get(s.id)!.first}–${years.get(s.id)!.last}`,
-                  })
-                : tf(lang, "papersCount", { n: counts.get(s.id) ?? 0 })
-            }
+            lang={lang}
+            papers={counts.get(s.id) ?? 0}
+            first={years.get(s.id)?.first}
+            last={years.get(s.id)?.last}
           />
         ))}
       </SubjectList>

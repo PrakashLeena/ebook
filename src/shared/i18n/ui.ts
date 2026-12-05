@@ -85,6 +85,7 @@ export const ui = {
   storeLink: { en: "Books & Notes", si: "පොත් සහ සටහන්", ta: "நூல்கள் & குறிப்புகள்" },
   grade: { en: "Grade", si: "ශ්‍රේණිය", ta: "தரம்" },
   subjectsHeading: { en: "{name} — Subjects", si: "{name} විෂයයන්", ta: "{name} — பாடங்கள்" },
+  comingSoon: { en: "Coming soon", si: "ළඟදීම", ta: "விரைவில் வரும்" },
   papersCount: { en: "{n} papers", si: "ප්‍රශ්න පත්‍ර {n}", ta: "{n} வினாத்தாள்கள்" },
   papersCountYears: {
     en: "{n} papers · {years}",
