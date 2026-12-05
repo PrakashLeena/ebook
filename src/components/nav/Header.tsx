@@ -15,7 +15,7 @@ type HeaderProps =
  * One sticky header bar on every page (docs/11 §2), inside the same container as the content
  * (max 1536px, px-4 / lg:px-8) so the logo lines up with the page and clears the margin line:
  *   [←] [SL Book logo] │ tagline (md+)            [த|EN|සි]
- * Below 640px the logo becomes the 32px mark + "SL Book" as text (HeaderLogo).
+ * The combined logo (illustration + wordmark) at every width (HeaderLogo, docs/13 A1).
  * Back and the language switch are absent on "/" (no `lang`).
  */
 export function Header({ lang, backHref, langPaths }: HeaderProps) {
