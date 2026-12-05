@@ -14,6 +14,7 @@ import { checkoutHash, formatAmount } from "@/lib/payhere/hash";
 import { maskCard, type NotifyPayload } from "@/lib/payhere/verify";
 import { audit } from "@/lib/security/audit";
 import type { BuyerInput } from "@/lib/validation/checkout.schema";
+import { SITE_NAME } from "@/shared/brand";
 
 
 const oid = (id: string) => new Types.ObjectId(id);
@@ -78,7 +79,7 @@ export function payhereFields(
       cancel_url: `${site}/${lang}/payment/cancel?order_id=${order.orderId}`,
       notify_url: `${site}/api/payhere/notify`,
       order_id: order.orderId,
-      items: (order.items[0]?.titleSnapshot.en ?? "e-book").slice(0, 100),
+      items: (order.items[0]?.titleSnapshot.en ?? SITE_NAME).slice(0, 100),
       currency: order.currency,
       amount: formatAmount(order.amountCents),
       first_name: order.buyer.firstName,

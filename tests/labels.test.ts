@@ -53,7 +53,7 @@ describe("label generator — spec examples (§3)", () => {
     expect(labels.title.si).toBe("2023 අ.පො.ස. (උසස් පෙළ) භෞතික විද්‍යාව පසුගිය ප්‍රශ්න පත්‍රය – ලකුණු දීමේ පටිපාටිය");
     expect(labels.title.ta).toBe("2023 க.பொ.த (உயர் தரம்) பௌதிகவியல் கடந்தகால வினாத்தாள் – புள்ளி வழங்கும் திட்டம்");
     expect(labels.slug).toBe("2023-al-physics-past-paper-marking-scheme-tamil-medium");
-    expect(labels.fileName).toBe("e-book_2023-al-physics-past-paper-marking-scheme-tamil-medium.pdf");
+    expect(labels.fileName).toBe("SL-Book_2023-al-physics-past-paper-marking-scheme-tamil-medium.pdf");
   });
 
   it("Grade 7 maths term 2, Western Province, 2024", () => {
@@ -135,8 +135,8 @@ describe("helpers", () => {
   });
 
   it("builds ASCII file names", () => {
-    expect(buildFileName("x-y")).toBe("e-book_x-y.pdf");
-    expect(buildFileName("x-y", "zip")).toBe("e-book_x-y.zip");
+    expect(buildFileName("x-y")).toBe("SL-Book_x-y.pdf");
+    expect(buildFileName("x-y", "zip")).toBe("SL-Book_x-y.zip");
   });
 });
 
@@ -191,7 +191,7 @@ describe("every seed combination", () => {
       }
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) problems.push(`bad slug: ${slug}`);
       if (!slug.endsWith(`-${MEDIUM_SLUG_WORD[input.medium]}-medium`)) problems.push(`slug missing medium: ${slug}`);
-      if (!/^e-book_[a-z0-9-]+\.pdf$/.test(fileName)) problems.push(`bad fileName: ${fileName}`);
+      if (!/^SL-Book_[a-z0-9-]+\.pdf$/.test(fileName)) problems.push(`bad fileName: ${fileName}`);
       if (problems.length > 20) break;
     }
     expect(problems).toEqual([]);

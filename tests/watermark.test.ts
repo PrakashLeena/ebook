@@ -36,7 +36,7 @@ describe("watermarkPdf", () => {
     const stamped = await watermarkPdf(await twoPagePdf(), { email: "buyer@example.com", orderId: "EB-abcdefgh12345678" });
     const doc = await PDFDocument.load(stamped);
     expect(doc.getPageCount()).toBe(2);
-    expect(doc.getSubject()).toBe("Licensed to buyer@example.com · Order EB-abcdefgh12345678 · e-book");
+    expect(doc.getSubject()).toBe("Licensed to buyer@example.com · Order EB-abcdefgh12345678 · SL Book");
     expect(doc.getKeywords()).toContain("EB-abcdefgh12345678");
 
     const text = await shownText(stamped);

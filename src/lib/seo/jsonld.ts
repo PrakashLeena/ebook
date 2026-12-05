@@ -4,6 +4,7 @@
  */
 import type { Lang, Level } from "@/shared/i18n/locales";
 import { absoluteUrl } from "@/shared/urls";
+import { SITE_NAME } from "@/shared/brand";
 
 export type JsonLdNode = Record<string, unknown>;
 
@@ -21,7 +22,7 @@ export function organization(site: string, contactEmail: string): JsonLdNode {
     "@context": "https://schema.org",
     "@type": "EducationalOrganization",
     "@id": absoluteUrl(site, "/#organization"),
-    name: "e-book",
+    name: SITE_NAME,
     url: absoluteUrl(site, "/"),
     email: contactEmail,
     areaServed: "LK",
@@ -34,7 +35,7 @@ export function website(site: string): JsonLdNode {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": absoluteUrl(site, "/#website"),
-    name: "e-book",
+    name: SITE_NAME,
     url: absoluteUrl(site, "/"),
     inLanguage: ["ta", "en", "si"],
     publisher: { "@id": absoluteUrl(site, "/#organization") },
@@ -83,7 +84,7 @@ export function learningResource(site: string, r: LearningResourceInput): JsonLd
     encodingFormat: "application/pdf",
     ...(r.pages ? { numberOfPages: r.pages } : {}),
     ...(r.image ? { image: r.image } : {}),
-    provider: { "@type": "EducationalOrganization", name: "e-book", url: absoluteUrl(site, "/") },
+    provider: { "@type": "EducationalOrganization", name: SITE_NAME, url: absoluteUrl(site, "/") },
   };
 }
 

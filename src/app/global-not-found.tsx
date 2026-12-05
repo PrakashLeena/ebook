@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SITE_NAME } from "@/shared/brand";
 import { LANGS } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 
@@ -22,7 +23,7 @@ export default function GlobalNotFound() {
             </p>
           ))}
           <Link href="/" className="mt-2 rounded-[10px] bg-ink px-5 py-3 font-bold text-white">
-            e-book
+            {SITE_NAME}
           </Link>
         </main>
       </body>

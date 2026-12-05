@@ -1,12 +1,13 @@
 import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { SITE_NAME } from "@/shared/brand";
 
 /**
  * Per-buyer watermark (docs/04-downloads.md §3): footer on every page
- * "Licensed to {email} · Order {orderId} · e-book" (light grey, 8 pt) + PDF metadata.
+ * "Licensed to {email} · Order {orderId} · SL Book" (light grey, 8 pt) + PDF metadata.
  * Pure (bytes in → bytes out) so it is unit-testable; R2 caching lives in ensureWatermarked().
  */
 export function watermarkText(email: string, orderId: string): string {
-  return `Licensed to ${email} · Order ${orderId} · e-book`;
+  return `Licensed to ${email} · Order ${orderId} · ${SITE_NAME}`;
 }
 
 /** Standard 14 fonts only encode WinAnsi: replace anything else so drawing never throws. */
@@ -32,9 +33,9 @@ export async function watermarkPdf(original: Uint8Array, input: { email: string;
     });
   }
 
-  doc.setAuthor(toWinAnsiSafe(`e-book — licensed to ${input.email}`));
+  doc.setAuthor(toWinAnsiSafe(`${SITE_NAME} — licensed to ${input.email}`));
   doc.setSubject(text);
   doc.setKeywords([toWinAnsiSafe(input.orderId)]);
-  doc.setProducer("e-book");
+  doc.setProducer(SITE_NAME);
   return doc.save();
 }

@@ -7,7 +7,7 @@ export const baseMetadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
   applicationName: siteConfig.name,
   title: { default: siteConfig.name, template: `%s · ${siteConfig.name}` },
-  description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus e-books.",
+  description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus books.",
   formatDetection: { telephone: false },
   manifest: "/manifest.webmanifest",
   icons: {
@@ -21,13 +21,13 @@ export const baseMetadata: Metadata = {
     type: "website",
     siteName: siteConfig.name,
     title: siteConfig.name,
-    description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus e-books.",
+    description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus books.",
     images: [{ url: "/og/default.png", width: 1200, height: 630 }],
   },
   twitter: {
     card: "summary_large_image",
     title: siteConfig.name,
-    description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus e-books.",
+    description: "Free Sri Lankan past papers in Tamil, English and Sinhala, plus books.",
     images: ["/og/default.png"],
   },
 };

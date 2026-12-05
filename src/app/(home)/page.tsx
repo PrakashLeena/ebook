@@ -9,19 +9,20 @@ import { type Lang, LANGS } from "@/shared/i18n/locales";
 import { LANG_NATIVE_NAME, MEDIUM_CARD_SUBTITLE, MEDIUM_PROMPT, t } from "@/shared/i18n/ui";
 import { levelKeywords } from "@/lib/seo/catalogText";
 import { allLangPaths, pageMetadata } from "@/lib/seo/pageMeta";
+import { SITE_NAME } from "@/shared/brand";
 
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
   ...pageMetadata({
     lang: "en",
-    title: "e-book — Sri Lanka Past Papers (Tamil, English, Sinhala)",
+    title: `${SITE_NAME} — Sri Lanka Past Papers (Tamil, English, Sinhala)`,
     description: t("en", "seoDescHome"),
     path: "/",
     langPaths: allLangPaths(""),
     keywords: levelKeywords("en"),
   }),
-  title: { absolute: "e-book — Sri Lanka Past Papers (Tamil, English, Sinhala)" },
+  title: { absolute: `${SITE_NAME} — Sri Lanka Past Papers (Tamil, English, Sinhala)` },
 };
 
 const GLYPH: Record<Lang, string> = { ta: "அ", en: "A", si: "අ" };

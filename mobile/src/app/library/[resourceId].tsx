@@ -14,6 +14,7 @@ import { apiJson, apiUrl, authHeaders, ApiError } from "@/lib/api";
 import { mc } from "@/lib/copy";
 import { libraryDetailResponseSchema, type LibraryDetail } from "@shared/library";
 import { isLang } from "@shared/i18n/locales";
+import { SITE_NAME } from "@shared/brand";
 
 export default function ProtectedReaderScreen() {
   usePreventScreenCapture("ebook-paid-reader");
@@ -103,7 +104,7 @@ export default function ProtectedReaderScreen() {
   const pageUrl = useMemo(() => (detail ? apiUrl(`/api/library/${detail.resourceId}/pages/${page}?w=1400`) : null), [detail, page]);
   const title = detail ? detail.customTitle?.[lang] || detail.title[lang] : mc("library", lang);
   const watermarkText = detail
-    ? `${detail.watermark.name} · ${detail.watermark.email} · ${detail.orderId} · ${new Date().toLocaleDateString()}`
+    ? `${detail.watermark.name} · ${detail.watermark.email} · ${detail.orderId} · ${new Date().toLocaleDateString()} · ${SITE_NAME}`
     : "";
 
   function changePage(nextPage: number) {

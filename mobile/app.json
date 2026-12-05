@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "e-book",
+    "name": "SL Book",
     "slug": "ebook-mobile",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -14,7 +14,7 @@
     "android": {
       "package": "tech.annek.ebook",
       "adaptiveIcon": {
-        "backgroundColor": "#1B2A4A",
+        "backgroundColor": "#FAF7F0",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false

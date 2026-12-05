@@ -9,6 +9,7 @@ import { ZipArchive } from "archiver";
 import { bucketName, getS3, type BucketKind } from "@/lib/r2/client";
 import { bundleKey } from "@/lib/r2/keys";
 import { getObjectStream, headObject } from "@/lib/r2/objects";
+import { SITE_NAME } from "@/shared/brand";
 
 export type ZipEntry = { bucket: BucketKind; key: string; path: string };
 
@@ -39,7 +40,7 @@ export async function buildPackageZip(hash: string, entries: ZipEntry[], readme:
   const uploading = upload.done();
 
   try {
-    const root = entries[0]?.path.split("/")[0] ?? "e-book";
+    const root = entries[0]?.path.split("/")[0] ?? SITE_NAME;
     for (const entry of entries) {
       const stream = await getObjectStream(entry.bucket, entry.key);
       const added = once(archive, "entry");

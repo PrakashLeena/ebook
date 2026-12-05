@@ -4,6 +4,7 @@
  * ⚠️ Native-speaker review needed before launch (Tamil + Sinhala).
  */
 import type { L3, Lang } from "./locales";
+import { SITE_NAME } from "@/shared/brand";
 
 export const ui = {
   chooseMedium: { en: "Choose your medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழி மூலத்தைத் தெரிவுசெய்யுங்கள்" },
@@ -340,9 +341,9 @@ export const ui = {
     ta: "இலவச வினாத்தாள்கள் & நூல்கள்",
   },
   notAffiliated: {
-    en: "e-book is an independent platform and is not affiliated with the Department of Examinations, Sri Lanka.",
-    si: "e-book ස්වාධීන වේදිකාවක් වන අතර ශ්‍රී ලංකා විභාග දෙපාර්තමේන්තුව සමඟ සම්බන්ධ නොවේ.",
-    ta: "e-book ஒரு சுயாதீனத் தளம்; இலங்கைப் பரீட்சைத் திணைக்களத்துடன் தொடர்புடையது அல்ல.",
+    en: `${SITE_NAME} is an independent platform and is not affiliated with the Department of Examinations, Sri Lanka.`,
+    si: `${SITE_NAME} ස්වාධීන වේදිකාවක් වන අතර ශ්‍රී ලංකා විභාග දෙපාර්තමේන්තුව සමඟ සම්බන්ධ නොවේ.`,
+    ta: `${SITE_NAME} ஒரு சுயாதீனத் தளம்; இலங்கைப் பரீட்சைத் திணைக்களத்துடன் தொடர்புடையது அல்ல.`,
   },
   downloadStarted: { en: "Download started", si: "බාගැනීම ආරම්භ විය", ta: "பதிவிறக்கம் தொடங்கியது" },
   loading: { en: "Loading…", si: "පූරණය වෙමින්…", ta: "ஏற்றப்படுகிறது…" },
@@ -396,12 +397,12 @@ export const ui = {
     ta: "உயர் தரம், சாதாரண தரம், தரம் 6–10 வினாத்தாள்கள் PDF – {medium}",
   },
   legalDesc: {
-    en: "{title} — e-book, Sri Lanka's trilingual past papers and e-book Library.",
-    si: "{title} — e-book, ශ්‍රී ලංකාවේ ත්‍රෛභාෂා පසුගිය ප්‍රශ්න පත්‍ර සහ e-book පුස්තකාලය.",
-    ta: "{title} — e-book, இலங்கையின் மும்மொழி கடந்தகால வினாத்தாள்கள் மற்றும் e-book நூலகம்.",
+    en: `{title} — ${SITE_NAME}, Sri Lanka's trilingual past papers and ${SITE_NAME} Library.`,
+    si: `{title} — ${SITE_NAME}, ශ්‍රී ලංකාවේ ත්‍රෛභාෂා පසුගිය ප්‍රශ්න පත්‍ර සහ ${SITE_NAME} පුස්තකාලය.`,
+    ta: `{title} — ${SITE_NAME}, இலங்கையின் மும்மொழி கடந்தகால வினாத்தாள்கள் மற்றும் ${SITE_NAME} நூலகம்.`,
   },
   seoDescLang: {
-    en: "Free Sri Lankan past papers, marking schemes, model papers and term test papers in {medium}, plus paid e-books. Fast downloads, no account needed.",
+    en: `Free Sri Lankan past papers, marking schemes, model papers and term test papers in {medium}, plus paid books. Fast downloads, no account needed.`,
     si: "{medium} නොමිලේ පසුගිය ප්‍රශ්න පත්‍ර, ලකුණු දීමේ පටිපාටි, ආදර්ශ සහ වාර විභාග ප්‍රශ්න පත්‍ර, සහ PDF පොත්. ගිණුමක් අවශ්‍ය නැත.",
     ta: "{medium} இலவச கடந்தகால வினாத்தாள்கள், புள்ளி வழங்கும் திட்டங்கள், மாதிரி மற்றும் தவணைப் பரீட்சை வினாத்தாள்கள், PDF நூல்கள். கணக்கு தேவையில்லை.",
   },
@@ -473,9 +474,9 @@ export const ui = {
     ta: "தரம் {grade} {subject} தவணைப் பரீட்சை வினாத்தாள்கள் {count}, {medium}{sources}. இலவச PDF.",
   },
   seoFromSources: { en: " from {sources}", si: " — {sources}", ta: " — {sources}" },
-  seoTitleBooks: { en: "Books & Notes – PDF e-books – {medium}", si: "පොත් සහ සටහන් – PDF පොත් – {medium}", ta: "நூல்கள் & குறிப்புகள் – PDF நூல்கள் – {medium}" },
+  seoTitleBooks: { en: "Books & Notes – PDF books – {medium}", si: "පොත් සහ සටහන් – PDF පොත් – {medium}", ta: "நூல்கள் & குறிப்புகள் – PDF நூல்கள் – {medium}" },
   seoDescBooks: {
-    en: "Elaboration books, short notes and special papers as personal PDF e-books in {medium}. Pay with PayHere; the download link is emailed.",
+    en: `Elaboration books, short notes and special papers as personal PDF books in {medium}. Pay with PayHere; the download link is emailed.`,
     si: "විවරණ පොත්, කෙටි සටහන් සහ විශේෂ ප්‍රශ්න පත්‍ර පුද්ගලික PDF ලෙස, {medium}. PayHere මගින් ගෙවන්න; සබැඳිය ඊමේල් කෙරේ.",
     ta: "விளக்க நூல்கள், சுருக்கக் குறிப்புகள், சிறப்பு வினாத்தாள்கள் தனிப்பட்ட PDF ஆக, {medium}. PayHere மூலம் செலுத்துங்கள்; இணைப்பு மின்னஞ்சலில்.",
   },

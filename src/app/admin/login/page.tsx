@@ -5,6 +5,7 @@ import { type LoginStrings, LoginForm } from "@/components/auth/LoginForm";
 import { googleEnabled } from "@/lib/auth/auth";
 import { safeAdminNext } from "@/lib/auth/redirect";
 import { getSession } from "@/lib/auth/session";
+import { SITE_NAME } from "@/shared/brand";
 import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 
@@ -43,7 +44,7 @@ export default async function AdminLoginPage({ searchParams }: PageProps<"/admin
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-1 p-4">
-      <h1 className="text-[22px] font-extrabold">e-book admin</h1>
+      <h1 className="text-[22px] font-extrabold">{SITE_NAME} Admin</h1>
       <p className="mb-5 text-sm text-ink-2">{t("en", "adminLoginHint")}</p>
       <LoginForm
         next={next}

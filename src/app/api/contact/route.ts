@@ -5,6 +5,7 @@ import { rejectCrossSite } from "@/lib/security/origin";
 import { rateLimit, tooManyRequests } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { CONTACT_MAX_BODY, contactSchema } from "@/lib/validation/contact.schema";
+import { SITE_NAME } from "@/shared/brand";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     await sendEmail({
       to: siteConfig.contactEmail,
       replyTo: input.email,
-      subject: `[e-book contact] ${input.name}`.slice(0, 150),
+      subject: `[${SITE_NAME} contact] ${input.name}`.slice(0, 150),
       text: `From: ${input.name} <${input.email}>\nLanguage: ${input.lang}\n\n${input.message}`,
     });
   } catch (err) {

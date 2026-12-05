@@ -10,6 +10,7 @@
  */
 import { GRADE_LABEL, LEVEL, PART, TERM } from "./dictionary";
 import { LANGS, type L3, type Lang, type Level, type Part, type Term } from "./locales";
+import { FILE_PREFIX } from "@/shared/brand";
 
 export type LabelInput = {
   level: Level;
@@ -113,7 +114,10 @@ export function buildSlug(input: LabelInput): string {
 export const slugBase = (slug: string) => slug.replace(/-medium-\d+$/, "-medium");
 
 /** ASCII-only download name (Sinhala/Tamil filenames break some Android download managers). */
-export const buildFileName = (slug: string, ext: "pdf" | "zip" = "pdf") => `e-book_${slug}.${ext}`;
+/** Rows created before the SL Book rebrand store `e-book_<slug>.pdf`; serve them with the new prefix. */
+export const brandFileName = (name: string) => name.replace(/^e-book_/i, `${FILE_PREFIX}_`);
+
+export const buildFileName = (slug: string, ext: "pdf" | "zip" = "pdf") => `${FILE_PREFIX}_${slug}.${ext}`;
 
 export function buildTitle(input: LabelInput, dict: LabelDictionary = DEFAULT_LABEL_DICTIONARY): L3 {
   const out = {} as L3;

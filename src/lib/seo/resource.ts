@@ -50,7 +50,7 @@ export function intentName(r: ResourceDetail, n: ResourceNames, lang: Lang): str
 
 /**
  * `<title>`: "2023 A/L Physics Marking Scheme PDF – Tamil Medium". The medium is dropped, then
- * the name is cut, until it fits. `withSiteName` = whether the layout's " · e-book" still fits.
+ * the name is cut, until it fits. `withSiteName` = whether the layout's " · SL Book" still fits.
  */
 export function resourceTitle(r: ResourceDetail, n: ResourceNames, lang: Lang, siteName: string) {
   const name = intentName(r, n, lang);

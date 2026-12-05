@@ -4,6 +4,7 @@
  *   npm run images:optimize
  *   npm run images:optimize -- --levels-src ../level-image-originals
  *   npm run images:optimize -- --brand-src <directory> --levels-src <directory>
+ *   npm run images:optimize -- --logo-src assets-src/brand/sl-book-logo.jpg   (the default)
  *
  * Brand inputs default to the project root. Originals can be moved outside the repository
  * after generation; pass their retained directory with --brand-src to regenerate them.
@@ -104,23 +105,6 @@ async function processBackground(input: string) {
   }
 }
 
-/** Make the near-neutral JPEG backdrop transparent while preserving colored logo strokes. */
-async function transparentLogo(input: string): Promise<{ buffer: Buffer; width: number; height: number }> {
-  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  for (let i = 0; i < data.length; i += info.channels) {
-    const red = data[i];
-    const green = data[i + 1];
-    const blue = data[i + 2];
-    const brightness = (red + green + blue) / 3;
-    const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
-    if (brightness > 208 && spread < 24) {
-      const alpha = Math.max(0, Math.min(255, Math.round(((232 - brightness) / 24) * 255)));
-      data[i + 3] = Math.min(data[i + 3], alpha);
-    }
-  }
-  return { buffer: Buffer.from(data), width: info.width, height: info.height };
-}
-
 async function writeIco(destination: string, pngs: { size: number; data: Buffer }[]) {
   const header = Buffer.alloc(6 + pngs.length * 16);
   header.writeUInt16LE(0, 0);
@@ -143,119 +127,175 @@ async function writeIco(destination: string, pngs: { size: number; data: Buffer 
   await writeFile(destination, Buffer.concat([header, ...entries]));
 }
 
-async function processBrandAssets(brandSrc: string) {
-  const logoPath = path.join(brandSrc, "website logo.jpeg");
-  const backgroundPath = path.join(brandSrc, "UI background image.jpg");
-  const annekPath = path.join(brandSrc, "Annek company logo", "logo.png");
-  const inputs = [logoPath, backgroundPath, annekPath];
-  if (inputs.some((input) => !existsSync(input))) {
-    const outputs = [
-      path.join(BRAND_OUT, "logo.png"),
-      path.join(BRAND_OUT, "logo.webp"),
-      path.join(BRAND_OUT, "annek.png"),
-      path.join(BRAND_OUT, "annek.webp"),
-      path.join(IMAGE_OUT, "library-828.avif"),
-      path.join(IMAGE_OUT, "library-828.webp"),
-      path.join(IMAGE_OUT, "library-1280.avif"),
-      path.join(IMAGE_OUT, "library-1280.webp"),
-      path.join(IMAGE_OUT, "library-1920.avif"),
-      path.join(IMAGE_OUT, "library-1920.webp"),
-      path.join(APP_OUT, "icon.png"),
-      path.join(APP_OUT, "apple-icon.png"),
-      path.join(APP_OUT, "favicon.ico"),
-      path.join(ICON_OUT, "icon-192.png"),
-      path.join(ICON_OUT, "icon-512.png"),
-      path.join(ICON_OUT, "icon-maskable-512.png"),
-      path.join(process.cwd(), "public", "og", "default.png"),
-    ];
-    if (outputs.every(existsSync)) {
-      console.log("Brand source files not found; keeping the generated assets.");
-      return;
+/** Off-white JPEG backdrop of the SL Book logo (sampled from the corners of the 2752×1536 source). */
+const LOGO_BG = [238, 239, 235] as const;
+
+/**
+ * Colour-to-alpha against the off-white backdrop: alpha ramps with how much darker a pixel is than
+ * the backdrop (max over channels), and the colour is un-blended so anti-aliased edges keep their
+ * navy/gold hue instead of a white fringe. JPEG noise (< 8 levels) becomes fully transparent.
+ */
+function removeBackdrop(data: Buffer, channels: number) {
+  const LOW = 8;
+  const HIGH = 72;
+  for (let i = 0; i < data.length; i += channels) {
+    const d = Math.max(LOGO_BG[0] - data[i], LOGO_BG[1] - data[i + 1], LOGO_BG[2] - data[i + 2]);
+    const a = Math.max(0, Math.min(1, (d - LOW) / (HIGH - LOW)));
+    if (a === 0) {
+      data[i] = data[i + 1] = data[i + 2] = data[i + 3] = 0;
+      continue;
     }
-    throw new Error(`Required brand asset not found. Pass --brand-src <directory> containing all source assets.`);
+    if (a < 1) {
+      for (let c = 0; c < 3; c += 1) {
+        const v = LOGO_BG[c] - (LOGO_BG[c] - data[i + c]) / a;
+        data[i + c] = Math.max(0, Math.min(255, Math.round(v)));
+      }
+    }
+    data[i + 3] = Math.round(a * 255);
+  }
+}
+
+/**
+ * The wordmark ("SL-BOOK") overlaps the illustration's columns, so the mark is cut by clearing the
+ * wordmark band (right of the central building, between the right-hand tower and the open book).
+ * Coordinates are in the 2752×1536 source.
+ */
+const WORDMARK_REGION = { left: 1662, top: 620, bottom: 1120 } as const;
+
+async function rawRgba(input: string) {
+  const { data, info } = await sharp(input).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { data, width: info.width, height: info.height, channels: info.channels };
+}
+
+const fromRaw = (r: { data: Buffer; width: number; height: number; channels: number }) =>
+  sharp(r.data, { raw: { width: r.width, height: r.height, channels: r.channels as 4 } });
+
+const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 } as const;
+const PAPER = "#faf7f0";
+
+async function trimmedPng(r: { data: Buffer; width: number; height: number; channels: number }) {
+  return fromRaw(r).png().toBuffer().then((png) => sharp(png).trim({ background: TRANSPARENT, threshold: 10 }).png().toBuffer());
+}
+
+/** SL Book logo, mark, icons and default Open Graph image from assets-src/brand/sl-book-logo.jpg. */
+async function processSlBook(input: string) {
+  const logo = await rawRgba(input);
+  removeBackdrop(logo.data, logo.channels);
+
+  const mark = { ...logo, data: Buffer.from(logo.data) };
+  for (let y = WORDMARK_REGION.top; y < Math.min(WORDMARK_REGION.bottom, mark.height); y += 1) {
+    for (let x = WORDMARK_REGION.left; x < mark.width; x += 1) mark.data[(y * mark.width + x) * mark.channels + 3] = 0;
   }
 
-  const logo = await transparentLogo(logoPath);
-  const logoImage = sharp(logo.buffer, { raw: { width: logo.width, height: logo.height, channels: 4 } }).trim({
-    background: { r: 0, g: 0, b: 0, alpha: 0 },
-    threshold: 1,
-  });
-  const logoPng = await logoImage
-    .clone()
-    .resize({ width: 720, withoutEnlargement: true })
-    .png({ palette: true, quality: 85, effort: 10 })
-    .toBuffer();
-  const logoWebp = await sharp(logoPng)
-    .resize({ width: 600, withoutEnlargement: true })
-    .webp({ quality: 72, effort: 6, alphaQuality: 85 })
-    .toBuffer();
-  await Promise.all([
-    writeFile(path.join(BRAND_OUT, "logo.png"), logoPng),
-    writeFile(path.join(BRAND_OUT, "logo.webp"), logoWebp),
-  ]);
-  console.log(`public/brand/logo.png  ${(logoPng.length / 1024).toFixed(1)} KB`);
-  console.log(`public/brand/logo.webp  ${(logoWebp.length / 1024).toFixed(1)} KB`);
+  const logoPng = await trimmedPng(logo);
+  const logoMeta = await sharp(logoPng).metadata();
+  for (const width of [240, 480, 960]) {
+    const resized = sharp(logoPng).resize({ width });
+    const png = await resized.clone().png({ palette: true, quality: 90, effort: 10 }).toBuffer();
+    const webp = await resized.clone().webp({ quality: 72, alphaQuality: 80, effort: 6, smartSubsample: true }).toBuffer();
+    await Promise.all([
+      writeFile(path.join(BRAND_OUT, `sl-book-${width}.png`), png),
+      writeFile(path.join(BRAND_OUT, `sl-book-${width}.webp`), webp),
+    ]);
+    console.log(`public/brand/sl-book-${width}.{png,webp}  ${(png.length / 1024).toFixed(1)} / ${(webp.length / 1024).toFixed(1)} KB`);
+  }
+  console.log(`logo trimmed to ${logoMeta.width}×${logoMeta.height} (aspect ${((logoMeta.width ?? 1) / (logoMeta.height ?? 1)).toFixed(3)})`);
 
-  const mark = sharp(logo.buffer, { raw: { width: logo.width, height: logo.height, channels: 4 } })
-    .extract({ left: 60, top: 0, width: Math.min(740, logo.width - 60), height: Math.min(714, logo.height) })
-    .resize(512, 512, { fit: "contain", background: "#faf7f0" });
-  const icon512 = await mark.clone().png().toBuffer();
-  const icon192 = await mark.clone().resize(192, 192).png().toBuffer();
-  const icon180 = await mark.clone().resize(180, 180).png().toBuffer();
-  const iconMaskable = await sharp({
-    create: { width: 512, height: 512, channels: 4, background: "#faf7f0" },
-  })
-    .composite([{ input: await mark.clone().resize(400, 400).png().toBuffer(), gravity: "center" }])
+  // Square, transparent mark (illustration only) with 4 % breathing room.
+  const markTrim = await trimmedPng(mark);
+  const mm = await sharp(markTrim).metadata();
+  const side = Math.round(Math.max(mm.width ?? 0, mm.height ?? 0) * 1.08);
+  const markSquare = await sharp(markTrim)
+    .resize(side, side, { fit: "contain", background: TRANSPARENT })
     .png()
     .toBuffer();
+  for (const width of [512]) {
+    const resized = sharp(markSquare).resize(width, width);
+    const png = await resized.clone().png({ palette: true, quality: 90, effort: 10 }).toBuffer();
+    const webp = await resized.clone().webp({ quality: 72, alphaQuality: 80, effort: 6, smartSubsample: true }).toBuffer();
+    await Promise.all([
+      writeFile(path.join(BRAND_OUT, `sl-book-mark-${width}.png`), png),
+      writeFile(path.join(BRAND_OUT, `sl-book-mark-${width}.webp`), webp),
+    ]);
+  }
+
+  // Icons: the mark on the paper colour (iOS and Android fill transparency with black/white).
+  const onPaper = async (size: number, inner = size) =>
+    sharp({ create: { width: size, height: size, channels: 4, background: PAPER } })
+      .composite([{ input: await sharp(markSquare).resize(inner, inner).png().toBuffer(), gravity: "center" }])
+      .png()
+      .toBuffer();
+  const icon512 = await onPaper(512);
   await Promise.all([
     writeFile(path.join(APP_OUT, "icon.png"), icon512),
-    writeFile(path.join(APP_OUT, "apple-icon.png"), icon180),
-    writeFile(path.join(ICON_OUT, "icon-192.png"), icon192),
+    writeFile(path.join(APP_OUT, "apple-icon.png"), await onPaper(180, 164)),
+    writeFile(path.join(ICON_OUT, "icon-192.png"), await onPaper(192)),
     writeFile(path.join(ICON_OUT, "icon-512.png"), icon512),
-    writeFile(path.join(ICON_OUT, "icon-maskable-512.png"), iconMaskable),
+    // Maskable: keep the mark inside the 80 % safe zone.
+    writeFile(path.join(ICON_OUT, "icon-maskable-512.png"), await onPaper(512, 400)),
   ]);
-
   const faviconPngs = await Promise.all(
-    [16, 32, 48].map(async (size) => ({
-      size,
-      data: await mark.clone().resize(size, size).png().toBuffer(),
-    })),
+    [16, 32, 48].map(async (size) => ({ size, data: await sharp(markSquare).resize(size, size).png().toBuffer() })),
   );
   await writeIco(path.join(APP_OUT, "favicon.ico"), faviconPngs);
+  console.log("src/app/{icon,apple-icon}.png, favicon.ico, public/icons/* regenerated from the mark");
 
+  // Mobile app (Expo): icon on paper, transparent splash + adaptive foreground (66 % safe zone).
+  const MOBILE = path.join(process.cwd(), "mobile", "assets", "images");
+  if (existsSync(MOBILE)) {
+    const transparent = async (size: number, inner: number) =>
+      sharp({ create: { width: size, height: size, channels: 4, background: TRANSPARENT } })
+        .composite([{ input: await sharp(markSquare).resize(inner, inner).png().toBuffer(), gravity: "center" }])
+        .png()
+        .toBuffer();
+    await Promise.all([
+      writeFile(path.join(MOBILE, "icon.png"), await onPaper(1024, 900)),
+      writeFile(path.join(MOBILE, "splash-icon.png"), await transparent(512, 512)),
+      writeFile(path.join(MOBILE, "android-icon-foreground.png"), await transparent(1024, 660)),
+      writeFile(path.join(MOBILE, "favicon.png"), await sharp(markSquare).resize(48, 48).png().toBuffer()),
+    ]);
+    console.log("mobile/assets/images/{icon,splash-icon,android-icon-foreground,favicon}.png regenerated");
+  }
+
+  // Default OG image: logo on the library photo with a paper overlay.
+  const photo = path.join(IMAGE_OUT, "library-1920.webp");
+  const background = await sharp(photo).resize(1200, 630, { fit: "cover", position: "centre" }).png().toBuffer();
+  const overlay = Buffer.from(
+    '<svg width="1200" height="630"><rect width="1200" height="630" fill="#faf7f0" fill-opacity="0.74"/><rect x="150" y="105" width="900" height="420" rx="32" fill="#faf7f0" fill-opacity="0.92" stroke="#1b2a4a" stroke-opacity="0.14" stroke-width="2"/></svg>',
+  );
+  const ogLogo = await sharp(logoPng).resize({ width: 820, height: 380, fit: "inside" }).png().toBuffer();
+  const defaultOg = await sharp(background)
+    .composite([{ input: overlay }, { input: ogLogo, gravity: "centre" }])
+    .png({ palette: true, quality: 80, effort: 10 })
+    .toBuffer();
+  await writeFile(path.join(process.cwd(), "public", "og", "default.png"), defaultOg);
+  console.log(`public/og/default.png  ${(defaultOg.length / 1024).toFixed(1)} KB`);
+}
+
+/** ANNEK logo + library background photo (originals kept outside the repo; pass --brand-src). */
+async function processBrandAssets(brandSrc: string) {
+  const backgroundPath = path.join(brandSrc, "UI background image.jpg");
+  const annekPath = path.join(brandSrc, "Annek company logo", "logo.png");
+  if (![backgroundPath, annekPath].every(existsSync)) {
+    console.log("ANNEK / background originals not found; keeping the generated assets.");
+    return;
+  }
   const annekPng = await sharp(annekPath).png({ compressionLevel: 9 }).toBuffer();
   const annekWebp = await sharp(annekPath).webp({ quality: 88, effort: 6, alphaQuality: 100 }).toBuffer();
   await Promise.all([
     writeFile(path.join(BRAND_OUT, "annek.png"), annekPng),
     writeFile(path.join(BRAND_OUT, "annek.webp"), annekWebp),
   ]);
-  console.log(`public/brand/annek.png  ${(annekPng.length / 1024).toFixed(1)} KB`);
-  console.log(`public/brand/annek.webp  ${(annekWebp.length / 1024).toFixed(1)} KB`);
-
   await processBackground(backgroundPath);
-
-  const background = await sharp(backgroundPath).resize(1200, 630, { fit: "cover", position: "centre" }).png().toBuffer();
-  const overlay = Buffer.from(
-    '<svg width="1200" height="630"><rect width="1200" height="630" fill="#faf7f0" fill-opacity="0.74"/><rect x="215" y="130" width="770" height="370" rx="32" fill="#faf7f0" fill-opacity="0.90" stroke="#1b2a4a" stroke-opacity="0.14" stroke-width="2"/></svg>',
-  );
-  const ogLogo = await sharp(logoPng).resize({ width: 570, height: 318, fit: "inside" }).png().toBuffer();
-  const defaultOg = await sharp(background)
-    .composite([
-      { input: overlay },
-      { input: ogLogo, gravity: "centre" },
-    ])
-    .png({ palette: true, quality: 70, effort: 10 })
-    .toBuffer();
-  await mkdir(path.join(process.cwd(), "public", "og"), { recursive: true });
-  await writeFile(path.join(process.cwd(), "public", "og", "default.png"), defaultOg);
-  console.log(`public/og/default.png  ${(defaultOg.length / 1024).toFixed(1)} KB`);
 }
 
 async function main() {
   await ensureDirs();
   const brandSrc = path.resolve(argValue("--brand-src") ?? ".");
   await processBrandAssets(brandSrc);
+  const slBookLogo = path.resolve(argValue("--logo-src") ?? path.join("assets-src", "brand", "sl-book-logo.jpg"));
+  if (existsSync(slBookLogo)) await processSlBook(slBookLogo);
+  else console.log("SL Book logo source not found; keeping the generated brand assets.");
 
   const levelsSrcArg = argValue("--levels-src") ?? argValue("--src");
   const levelsSrc = path.resolve(levelsSrcArg ?? "frondend images");

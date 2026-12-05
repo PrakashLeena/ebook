@@ -1,7 +1,8 @@
+import { SITE_NAME } from "@shared/brand";
 import type { Lang } from "@shared/i18n/locales";
 
 const copy = {
-  appName: { en: "e-book", si: "e-book", ta: "e-book" },
+  appName: { en: SITE_NAME, si: SITE_NAME, ta: SITE_NAME },
   chooseMedium: { en: "Choose your medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழிமூலத்தைத் தெரிவுசெய்யுங்கள்" },
   browse: { en: "Browse", si: "සොයන්න", ta: "தேடுங்கள்" },
   library: { en: "My Library", si: "මගේ පුස්තකාලය", ta: "எனது நூலகம்" },

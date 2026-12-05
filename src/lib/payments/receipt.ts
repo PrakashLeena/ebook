@@ -7,6 +7,7 @@ import { sendEmail } from "@/lib/email/send";
 import { formatPrice } from "@/lib/format";
 import { isLang, type Lang } from "@/shared/i18n/locales";
 import { trusted } from "@/lib/db/trusted";
+import { SITE_NAME } from "@/shared/brand";
 
 /** Send a non-secret payment receipt directing the verified buyer to their owned library. */
 export async function sendLibraryReceipt(orderId: string): Promise<void> {
@@ -19,11 +20,11 @@ export async function sendLibraryReceipt(orderId: string): Promise<void> {
     if (!order?.buyer?.email) return;
 
     const lang: Lang = isLang(order.lang) ? order.lang : "en";
-    const title = order.items[0]?.titleSnapshot[lang] || order.items[0]?.titleSnapshot.en || "e-book";
+    const title = order.items[0]?.titleSnapshot[lang] || order.items[0]?.titleSnapshot.en || SITE_NAME;
     const library = `${siteConfig.url.replace(/\/+$/, "")}/${lang}/library`;
     await sendEmail({
       to: order.buyer.email,
-      subject: `e-book: payment receipt — ${orderId}`,
+      subject: `${SITE_NAME}: payment receipt — ${orderId}`,
       text: [
         `Payment confirmed: ${title}`,
         "",

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { SITE_NAME } from "@/shared/brand";
+
 import { LogoutButton } from "./LogoutButton";
 
 /** docs/07-admin.md §1 screens (English-only admin). */
@@ -24,7 +26,7 @@ export function AdminShell({ email, children }: { email: string; children: React
     <div className="flex min-h-dvh flex-col bg-card">
       <header className="flex items-center justify-between gap-3 bg-ink px-4 py-3 text-white">
         <Link href="/admin" className="font-bold">
-          e-book Admin
+          {SITE_NAME} Admin
         </Link>
         <div className="flex min-w-0 items-center gap-3 text-sm">
           <span className="truncate">{email}</span>

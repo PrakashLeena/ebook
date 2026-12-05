@@ -4,11 +4,12 @@ import { GetObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 import { serverEnv } from "@/lib/env";
+import { brandFileName } from "@/shared/i18n/labels";
 
 import { bucketName, getS3, type BucketKind } from "./client";
 
 /** ASCII-only Content-Disposition (Sinhala/Tamil file names break some Android download managers). */
-const attachment = (fileName: string) => `attachment; filename="${fileName.replace(/[^A-Za-z0-9._-]/g, "_")}"`;
+const attachment = (fileName: string) => `attachment; filename="${brandFileName(fileName).replace(/[^A-Za-z0-9._-]/g, "_")}"`;
 
 /**
  * Presigned GET (default TTL R2_PRESIGN_GET_TTL, clamped to 60–120 s for paid files).

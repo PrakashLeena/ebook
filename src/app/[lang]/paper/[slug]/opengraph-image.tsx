@@ -69,7 +69,7 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ lan
         <div style={{ display: "flex", fontSize: 40, fontWeight: 800, lineHeight: 1.15, overflowWrap: "anywhere" }}>
           {title}
         </div>
-        <div style={{ display: "flex", color: "#4a5875", fontSize: 22 }}>e-book · {siteConfig.url.replace(/^https?:\/\//, "")}</div>
+        <div style={{ display: "flex", color: "#4a5875", fontSize: 22 }}>{siteConfig.name} · {siteConfig.url.replace(/^https?:\/\//, "")}</div>
       </div>
     </div>,
     size,

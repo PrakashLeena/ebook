@@ -20,6 +20,8 @@ import { checkPackageLimits, packageRequestSchema, type PackageRequest, yearBoun
 import { buildPackageZip, type ZipEntry } from "@/lib/zip/buildPackage";
 import { acquireBuildLock, releaseBuildLock } from "@/lib/zip/lock";
 import { asciiName, packageHash, splitFreePaid } from "@/lib/zip/packageHash";
+import { FILE_PREFIX, SITE_NAME } from "@/shared/brand";
+import { brandFileName } from "@/shared/i18n/labels";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -137,10 +139,10 @@ export async function POST(request: Request) {
       .map((r) => ({
         bucket: r.bucket,
         key: r.r2Key,
-        path: `${zipName}/${subjectName.get(String(r.subjectId)) ?? "Subject"}/${r.year ?? "undated"}/${r.fileName}`,
+        path: `${zipName}/${subjectName.get(String(r.subjectId)) ?? "Subject"}/${r.year ?? "undated"}/${brandFileName(r.fileName)}`,
       }));
     const readme = [
-      "e-book — free past papers",
+      `${SITE_NAME} — free past papers`,
       publicEnv.NEXT_PUBLIC_SITE_URL,
       `Generated: ${new Date().toISOString()}`,
       `Files: ${entries.length}`,
@@ -184,7 +186,7 @@ async function resolveResources(req: PackageRequest, from: number, to: number) {
       },
       projection,
     ).lean<Row[]>();
-    return { rows, subjects: [subject], label: `e-book_${subject.level.toUpperCase()}_${asciiName(subject.names.en ?? "Subject")}` };
+    return { rows, subjects: [subject], label: `${FILE_PREFIX}_${subject.level.toUpperCase()}_${asciiName(subject.names.en ?? "Subject")}` };
   }
 
   // Custom package: only subjects of this level (and stream, for A/L) taught in this medium.
@@ -219,5 +221,5 @@ async function resolveResources(req: PackageRequest, from: number, to: number) {
   ).lean<Row[]>();
 
   const scope = req.level === "al" && req.stream ? asciiName(STREAM[req.stream].en) : "Package";
-  return { rows, subjects, label: `e-book_${req.level.toUpperCase()}_${scope}` };
+  return { rows, subjects, label: `${FILE_PREFIX}_${req.level.toUpperCase()}_${scope}` };
 }

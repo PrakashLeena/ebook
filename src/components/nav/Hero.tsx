@@ -1,14 +1,19 @@
-import Image from "next/image";
+import { SITE_NAME } from "@/shared/brand";
 
-/** Site logo with transparent background. */
-export function Wordmark({ className = "" }: { className?: string }) {
+/** SL Book logo (public/brand/sl-book-*.png: transparent, trimmed; 960×597 intrinsic). */
+export function Wordmark({ className = "", priority = false }: { className?: string; priority?: boolean }) {
   return (
-    <Image
-      src="/brand/logo.webp"
-      alt="e-book"
-      width={130}
-      height={73}
-      unoptimized
+    // Plain <img>: tiny pre-optimized palette PNGs with a 1x/2x srcset — next/image would add a round trip.
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/brand/sl-book-240.png"
+      srcSet="/brand/sl-book-240.png 240w, /brand/sl-book-480.png 480w"
+      sizes="90px"
+      alt={SITE_NAME}
+      width={240}
+      height={149}
+      decoding="async"
+      fetchPriority={priority ? "high" : undefined}
       className={`h-10 w-auto object-contain ${className}`}
     />
   );

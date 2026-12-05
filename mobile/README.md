@@ -1,4 +1,4 @@
-# e-book mobile app
+# SL Book mobile app
 
 Expo Router app for Android and iOS. The app uses the production Next.js API; it does not process payments.
 

@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { adminLoginPath } from "@/lib/auth/redirect";
 import { decide } from "@/lib/security/proxy-rules";
 import { isGoneSlug } from "@/lib/seo/gone";
+import { SITE_NAME } from "@/shared/brand";
 
 /**
  * Cheap, cookie-only gate for /admin and /api/admin ONLY (docs/06-security.md §2) + branded 404
@@ -87,9 +88,9 @@ function withRememberedLang(request: NextRequest, response: NextResponse): NextR
 }
 
 /** Minimal trilingual 410 page for archived papers (no app shell: it is answered here). */
-const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Removed · e-book</title><style>body{font-family:system-ui,sans-serif;background:#faf7f0;color:#1b2a4a;margin:0;display:grid;place-items:center;min-height:100dvh;padding:16px;text-align:center}a{color:#1b2a4a;font-weight:700}</style></head><body><main><h1>This paper was removed</h1><p lang="ta">இந்த வினாத்தாள் நீக்கப்பட்டது</p><p lang="si">මෙම ප්‍රශ්න පත්‍රය ඉවත් කර ඇත</p><p><a href="/">e-book</a></p></main></body></html>`;
+const GONE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Removed · ${SITE_NAME}</title><style>body{font-family:system-ui,sans-serif;background:#faf7f0;color:#1b2a4a;margin:0;display:grid;place-items:center;min-height:100dvh;padding:16px;text-align:center}a{color:#1b2a4a;font-weight:700}</style></head><body><main><h1>This paper was removed</h1><p lang="ta">இந்த வினாத்தாள் நீக்கப்பட்டது</p><p lang="si">මෙම ප්‍රශ්න පත්‍රය ඉවත් කර ඇත</p><p><a href="/">${SITE_NAME}</a></p></main></body></html>`;
 
-const LEGACY_LIBRARY_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Paid downloads retired · e-book</title></head><body><main><h1>Paid downloads are no longer available</h1><p>Sign in and open your Library to read purchased books.</p><p><a href="/en/login">Student sign in</a></p></main></body></html>`;
+const LEGACY_LIBRARY_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Paid downloads retired · ${SITE_NAME}</title></head><body><main><h1>Paid downloads are no longer available</h1><p>Sign in and open your Library to read purchased books.</p><p><a href="/en/login">Student sign in</a></p></main></body></html>`;
 
 export const config = {
   // Everything except Next's static asset pipeline; finer decisions happen in decide().

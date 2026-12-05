@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SITE_NAME } from "@/shared/brand";
+
 type ReaderLabels = {
   page: string;
   of: string;
@@ -84,7 +86,7 @@ export function LibraryReader({
       context.drawImage(bitmap, 0, 0);
       bitmap.close();
 
-      const mark = `${name} · ${email} · ${orderId} · ${paidDate}`;
+      const mark = `${name} · ${email} · ${orderId} · ${paidDate} · ${SITE_NAME}`;
       const fontSize = Math.max(18, Math.round(canvas.width / 38));
       context.save();
       context.globalAlpha = 0.1;

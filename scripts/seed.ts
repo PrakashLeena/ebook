@@ -396,8 +396,8 @@ async function samplePdf(title: string, medium: "ta" | "en" | "si", paid: boolea
   const fixed = new Date("2026-01-01T00:00:00Z");
   doc.setCreationDate(fixed);
   doc.setModificationDate(fixed);
-  doc.setProducer("e-book seed");
-  doc.setCreator("e-book seed");
+  doc.setProducer("SL Book seed");
+  doc.setCreator("SL Book seed");
   doc.setTitle(safe(title));
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
@@ -414,7 +414,7 @@ async function samplePdf(title: string, medium: "ta" | "en" | "si", paid: boolea
     const page = doc.addPage([595, 842]); // A4
     const red = rgb(0.78, 0.22, 0.18);
     page.drawRectangle({ x: 40, y: 40, width: 2, height: 762, color: red });
-    page.drawText("SAMPLE FILE - e-book test download", { x: 60, y: 780, size: 11, font: regular, color: red });
+    page.drawText("SAMPLE FILE - SL Book test download", { x: 60, y: 780, size: 11, font: regular, color: red });
     lines.forEach((line, i) => page.drawText(line, { x: 60, y: 730 - i * 26, size: 20, font: bold, color: rgb(0.11, 0.16, 0.29) }));
     const y = 730 - lines.length * 26 - 20;
     page.drawText(`Medium: ${MEDIUM_NAME[medium]}`, { x: 60, y, size: 13, font: regular });

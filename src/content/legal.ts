@@ -8,6 +8,7 @@
  * Not legal advice — have it checked by a Sri Lankan lawyer when the business grows.
  * Written in English; the ta/si pages show a localized "English only" note above it.
  */
+import { SITE_NAME } from "@/shared/brand";
 export const LEGAL_IS_DRAFT = false;
 export const LEGAL_LAST_UPDATED = "2026-12-04";
 
@@ -31,15 +32,15 @@ export const TERMS: LegalDoc = {
     {
       heading: "1. About us",
       paragraphs: [
-        `The website ${SITE} and the e-book mobile app (together, "e-book", "we", "us") are operated by ${BUSINESS} (proprietor: ${OWNER}), ${ADDRESS}. Email: ${CONTACT}. Phone: ${PHONE}.`,
-        "e-book is an independent educational platform. It is not affiliated with, or endorsed by, the Department of Examinations, the Ministry of Education or any school or provincial department of Sri Lanka.",
-        "By using e-book you agree to these Terms and Conditions, our Privacy Policy and our Refund & Return Policy. If you do not agree, please do not use e-book.",
+        `The website ${SITE} and the ${SITE_NAME} mobile app (together, "${SITE_NAME}", "we", "us") are operated by ${BUSINESS} (proprietor: ${OWNER}), ${ADDRESS}. Email: ${CONTACT}. Phone: ${PHONE}.`,
+        `${SITE_NAME} is an independent educational platform. It is not affiliated with, or endorsed by, the Department of Examinations, the Ministry of Education or any school or provincial department of Sri Lanka.`,
+        `By using ${SITE_NAME} you agree to these Terms and Conditions, our Privacy Policy and our Refund & Return Policy. If you do not agree, please do not use ${SITE_NAME}.`,
       ],
     },
     {
       heading: "2. Students under 18",
       paragraphs: [
-        "Many of our users are school students. If you are under 18, you may use e-book only with the permission of a parent or guardian. Purchases by anyone under 18 must be made by, or with the permission of, a parent or guardian, who accepts these terms on the student's behalf.",
+        `Many of our users are school students. If you are under 18, you may use ${SITE_NAME} only with the permission of a parent or guardian. Purchases by anyone under 18 must be made by, or with the permission of, a parent or guardian, who accepts these terms on the student's behalf.`,
       ],
     },
     {
@@ -47,7 +48,7 @@ export const TERMS: LegalDoc = {
       paragraphs: [
         "Free past papers, model papers, marking schemes and term test papers can be viewed and downloaded without an account, for personal, non-commercial study only.",
         "Copyright in examination papers belongs to the Department of Examinations, provincial departments, schools or the original authors. You may not sell them, re-publish them on another website or app, or remove any notices from them.",
-        `If you own the rights to any document on e-book and want it removed or credited, email ${CONTACT} and we will act promptly.`,
+        `If you own the rights to any document on ${SITE_NAME} and want it removed or credited, email ${CONTACT} and we will act promptly.`,
       ],
     },
     {
@@ -60,11 +61,11 @@ export const TERMS: LegalDoc = {
       ],
     },
     {
-      heading: "5. Paid e-books, notes and special papers",
+      heading: `5. Paid books, notes and special papers`,
       paragraphs: [
-        "When you buy a paid item you receive a personal, non-transferable, non-exclusive licence to read it inside your e-book Library, on our website or in our mobile app, while signed in to your account. You do not receive a downloadable PDF file, and the item cannot be printed or downloaded.",
+        `When you buy a paid item you receive a personal, non-transferable, non-exclusive licence to read it inside your ${SITE_NAME} Library, on our website or in our mobile app, while signed in to your account. You do not receive a downloadable PDF file, and the item cannot be printed or downloaded.`,
         "Every page you open shows a personal watermark with your name, email address and order number.",
-        "Your access continues for as long as your account is active and the e-book service operates. If we ever have to close the service, we will make reasonable efforts to give you advance notice by email.",
+        `Your access continues for as long as your account is active and the ${SITE_NAME} service operates. If we ever have to close the service, we will make reasonable efforts to give you advance notice by email.`,
       ],
     },
     {
@@ -93,21 +94,21 @@ export const TERMS: LegalDoc = {
     {
       heading: "9. Acceptable use",
       paragraphs: [
-        "You must not: copy, photograph, screen-record, screenshot or otherwise reproduce paid content to share it; re-sell, upload or distribute any paid content; share your account; try to bypass watermarks, device limits or other protections; use bots, scrapers or automated tools on e-book; or use e-book for anything unlawful.",
+        `You must not: copy, photograph, screen-record, screenshot or otherwise reproduce paid content to share it; re-sell, upload or distribute any paid content; share your account; try to bypass watermarks, device limits or other protections; use bots, scrapers or automated tools on ${SITE_NAME}; or use ${SITE_NAME} for anything unlawful.`,
         "If we find misuse, we may suspend or close the account involved without a refund, and we may take legal action for copyright infringement.",
       ],
     },
     {
       heading: "10. Intellectual property",
       paragraphs: [
-        "The e-book name, logo, website and app design, and all paid books and notes are owned by us or by the authors and publishers who license them to us. Nothing in these terms transfers ownership of any content to you.",
+        `The ${SITE_NAME} name, logo, website and app design, and all paid books and notes are owned by us or by the authors and publishers who license them to us. Nothing in these terms transfers ownership of any content to you.`,
       ],
     },
     {
       heading: "11. Accuracy and availability",
       paragraphs: [
         "We try to keep every paper complete and correctly labelled, but we cannot guarantee that every document is free of errors. If in doubt, check with your school or the official source.",
-        "e-book may sometimes be unavailable for maintenance or for reasons outside our control.",
+        `${SITE_NAME} may sometimes be unavailable for maintenance or for reasons outside our control.`,
       ],
     },
     {
@@ -138,7 +139,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "1. Who we are",
       paragraphs: [
-        `${BUSINESS} (proprietor: ${OWNER}), ${ADDRESS}, operates ${SITE} and the e-book mobile app and is responsible for your personal data. Contact: ${CONTACT}, ${PHONE}.`,
+        `${BUSINESS} (proprietor: ${OWNER}), ${ADDRESS}, operates ${SITE} and the ${SITE_NAME} mobile app and is responsible for your personal data. Contact: ${CONTACT}, ${PHONE}.`,
         "We follow the Personal Data Protection Act, No. 9 of 2022, of Sri Lanka.",
       ],
     },
@@ -155,7 +156,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "3. How we use it",
       paragraphs: [
-        "To run e-book: show and deliver free papers, create and secure your account, process payments, put purchases in your Library, send receipts and sign-in codes, and answer your messages.",
+        `To run ${SITE_NAME}: show and deliver free papers, create and secure your account, process payments, put purchases in your Library, send receipts and sign-in codes, and answer your messages.`,
         "To protect content and prevent abuse: watermark pages with your name, email and order number, enforce the 2-device limit and page-view limits, and detect fraud, scraping and account sharing.",
         "To meet legal, tax and accounting obligations.",
         "We do not sell your personal data, we do not show advertising, and we do not use your data for advertising or profiling.",
@@ -164,7 +165,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "4. Legal basis",
       paragraphs: [
-        "We process your data to perform our contract with you (your account and purchases), for our legitimate interests in keeping e-book secure and preventing piracy, to comply with the law, and, where needed, with your consent (or a parent's or guardian's consent for students under 18).",
+        `We process your data to perform our contract with you (your account and purchases), for our legitimate interests in keeping ${SITE_NAME} secure and preventing piracy, to comply with the law, and, where needed, with your consent (or a parent's or guardian's consent for students under 18).`,
       ],
     },
     {
@@ -177,7 +178,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "6. Who we share it with",
       paragraphs: [
-        "Only with the service providers we need to run e-book, who process it on our behalf: PayHere (payments), Vercel (website hosting), MongoDB Atlas (database), Cloudflare (file storage and bot protection), Resend (emails) and Google (only if you choose Google sign-in).",
+        `Only with the service providers we need to run ${SITE_NAME}, who process it on our behalf: PayHere (payments), Vercel (website hosting), MongoDB Atlas (database), Cloudflare (file storage and bot protection), Resend (emails) and Google (only if you choose Google sign-in).`,
         "Some of these providers store data outside Sri Lanka (for example in Singapore or the USA). They are well-established companies that protect data with industry-standard security.",
         "We may also disclose data if required by Sri Lankan law, a court order or a lawful request from a public authority.",
       ],
@@ -197,7 +198,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "9. Children",
       paragraphs: [
-        "Many of our users are under 18. Students under 18 should use e-book and make purchases with a parent's or guardian's permission. We collect only the data needed to provide the service. A parent or guardian can contact us to review or delete a student's data.",
+        `Many of our users are under 18. Students under 18 should use ${SITE_NAME} and make purchases with a parent's or guardian's permission. We collect only the data needed to provide the service. A parent or guardian can contact us to review or delete a student's data.`,
       ],
     },
     {
@@ -210,7 +211,7 @@ export const PRIVACY: LegalDoc = {
     {
       heading: "11. Mobile app",
       paragraphs: [
-        "The e-book app uses the same account and the same data as the website. It blocks screenshots and screen recording on reader screens, where the phone's operating system allows this, to protect paid content. It does not contain advertising or third-party tracking SDKs.",
+        `The ${SITE_NAME} app uses the same account and the same data as the website. It blocks screenshots and screen recording on reader screens, where the phone's operating system allows this, to protect paid content. It does not contain advertising or third-party tracking SDKs.`,
       ],
     },
     {
@@ -230,7 +231,7 @@ export const REFUND: LegalDoc = {
     {
       heading: "1. Overview",
       paragraphs: [
-        "Everything we sell is digital (e-books, notes and special papers read inside your e-book Library). There are no physical products, so nothing is posted back to us. This policy explains when we refund a digital purchase.",
+        `Everything we sell is digital (books, notes and special papers read inside your ${SITE_NAME} Library). There are no physical products, so nothing is posted back to us. This policy explains when we refund a digital purchase.`,
       ],
     },
     {
@@ -267,7 +268,7 @@ export const REFUND: LegalDoc = {
     {
       heading: "6. How to request a refund",
       paragraphs: [
-        `Email ${CONTACT} (or call ${PHONE}) with your order number (it starts with "EB-"), the email address of your e-book account, and the reason. We reply within 3 working days.`,
+        `Email ${CONTACT} (or call ${PHONE}) with your order number (it starts with "EB-"), the email address of your ${SITE_NAME} account, and the reason. We reply within 3 working days.`,
       ],
     },
     {

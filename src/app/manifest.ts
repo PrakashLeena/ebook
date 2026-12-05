@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
+import { SITE_NAME } from "@/shared/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "e-book",
-    short_name: "e-book",
+    name: SITE_NAME,
+    short_name: SITE_NAME,
     start_url: "/",
     display: "standalone",
     theme_color: "#1B2A4A",

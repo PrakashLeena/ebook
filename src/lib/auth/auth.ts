@@ -21,6 +21,7 @@ import { TURNSTILE_HEADER } from "@/lib/security/turnstile-keys";
 
 import { decideOtpSend, emailKey, GENERIC_OTP_RESPONSE, isAdminEmail } from "./admin-gate";
 import { attachGuestOrders } from "./student-accounts";
+import { SITE_NAME } from "@/shared/brand";
 
 const DAY = 60 * 60 * 24;
 export const OTP_LENGTH = 6;
@@ -30,7 +31,7 @@ export const OTP_MAX_ATTEMPTS = 5;
 function otpEmailText(otp: string): string {
   const minutes = OTP_EXPIRES_SECONDS / 60;
   return [
-    `Your e-book sign-in code: ${otp}`,
+    `Your ${SITE_NAME} sign-in code: ${otp}`,
     "",
     `This code expires in ${minutes} minutes. If you did not ask for it, ignore this email.`,
   ].join("\n");
@@ -50,7 +51,7 @@ function createAuth() {
       : {};
 
   return betterAuth({
-    appName: "e-book",
+    appName: SITE_NAME,
     baseURL: env.AUTH_URL ?? siteOrigin,
     secret: env.AUTH_SECRET, // dev: Better Auth's default with a warning; prod: asserted at startup
     // NEXT_PUBLIC_SITE_URL + AUTH_URL (e.g. a cloudflared tunnel) + localhost in dev — all from env.
@@ -222,7 +223,7 @@ function createAuth() {
         async sendVerificationOTP({ email, otp, type }) {
           if (type !== "sign-in") return;
           // Dev without RESEND_API_KEY: sendEmail prints this to the server console only.
-          await sendEmail({ to: email, subject: `e-book code: ${otp}`, text: otpEmailText(otp) });
+          await sendEmail({ to: email, subject: `${SITE_NAME} code: ${otp}`, text: otpEmailText(otp) });
         },
       }),
       nextCookies(), // must be last: lets Server Actions set auth cookies

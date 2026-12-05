@@ -210,7 +210,7 @@ describe("JSON-LD", () => {
       numberOfPages: 6,
       datePublished: "2024-01-05",
     });
-    expect(j.provider).toMatchObject({ "@type": "EducationalOrganization", name: "e-book" });
+    expect(j.provider).toMatchObject({ "@type": "EducationalOrganization", name: "SL Book" });
   });
 
   it("Book has an Offer in LKR", () => {

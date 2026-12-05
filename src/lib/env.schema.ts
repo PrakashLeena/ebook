@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { SITE_NAME } from "@/shared/brand";
 
 /**
  * Env schemas (shared by src/lib/env.ts, src/lib/env.public.ts and tests).
@@ -35,7 +36,7 @@ export const serverEnvSchema = z.object({
   GOOGLE_CLIENT_ID: opt(z.string().min(1)),
   GOOGLE_CLIENT_SECRET: opt(z.string().min(1)),
   RESEND_API_KEY: opt(z.string().min(1)),
-  EMAIL_FROM: withDefault(z.string().min(3), "e-book <no-reply@example.lk>"),
+  EMAIL_FROM: withDefault(z.string().min(3), `${SITE_NAME} <no-reply@example.lk>`),
   ADMIN_EMAILS: withDefault(z.string(), "").transform((s) =>
     s
       .split(",")
