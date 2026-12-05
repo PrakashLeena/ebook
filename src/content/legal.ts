@@ -3,7 +3,8 @@
  * Matches the CURRENT model: student accounts, in-app Library reader (no paid downloads),
  * PayHere checkout on the website only, free past papers without an account.
  *
- * BUSINESS / OWNER / ADDRESS / PHONE must match the PayHere application exactly; they are also
+ * BUSINESS / OWNER / PHONE must match the PayHere application exactly; ADDRESS is the country only
+ * (owner request, docs/12 §3). They are also
  * shown in the site footer and on the contact page (LEGAL_CONTACT).
  * Not legal advice — have it checked by a Sri Lankan lawyer when the business grows.
  * Written in English; the ta/si pages show a localized "English only" note above it.
@@ -11,14 +12,15 @@
 import { siteConfig } from "@/config/site";
 import { SITE_NAME } from "@/shared/brand";
 export const LEGAL_IS_DRAFT = false;
-export const LEGAL_LAST_UPDATED = "2026-12-04";
+export const LEGAL_LAST_UPDATED = "2026-12-05";
 
 const SITE = "www.slbook.website";
 /** Single source: NEXT_PUBLIC_CONTACT_EMAIL, default info@annek.tech (src/lib/env.schema.ts). */
 const CONTACT = siteConfig.contactEmail;
 const BUSINESS = "Annek";
 const OWNER = "Ganaprakash Lenai Kiboxson";
-const ADDRESS = "Ward No 6, Vankalai, Mannar";
+/** Owner request (docs/12 §3): country only, no street address. */
+const ADDRESS = "Sri Lanka";
 const PHONE = "0701269689";
 
 /** Business details for the footer and contact page (PayHere / bank review). */
