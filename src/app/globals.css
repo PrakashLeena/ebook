@@ -617,7 +617,16 @@ html.pl-on[data-pl="poster"] body::before {
 .preloader__video {
   width: min(80vw, 520px);
   height: auto;
-  object-fit: contain;
+}
+/* The decoding <video> is drawn into the canvas above; kept 1px (not display:none, which stops
+   autoplay) so it is never the page's LCP element. */
+.preloader__src {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 .preloader__skip {
   position: absolute;

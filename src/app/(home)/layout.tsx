@@ -1,6 +1,5 @@
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Background } from "@/components/ui/Background";
-import { Preloader } from "@/components/ui/Preloader";
 import { PreloaderScript } from "@/components/ui/PreloaderScript";
 import { baseMetadata, baseViewport } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
@@ -18,11 +17,10 @@ export default function HomeRootLayout({ children }: { children: React.ReactNode
   return (
     <html lang="en-LK" className={`${allFontsClass} antialiased`} suppressHydrationWarning>
       <head>
-        <PreloaderScript />
+        <PreloaderScript skipLabel={t("en", "skipIntro")} />
       </head>
       <body>
         <Background />
-        <Preloader skipLabel={t("en", "skipIntro")} />
         {children}
         <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
       </body>

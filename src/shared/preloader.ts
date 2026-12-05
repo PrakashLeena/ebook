@@ -35,13 +35,21 @@ export function decidePreloader(input: PreloaderInput): PreloaderMode {
   return "video";
 }
 
+/** Hide if the video stalls mid-play for this long… */
+export const PRELOADER_STALL_MS = 600;
+/** …or has not started playing this long after the overlay appeared (slow network). */
+export const PRELOADER_START_MS = 1200;
+
 /**
- * Inline <head> script. Decides before first paint, then owns the timing so the overlay can never
- * outlive the cap even if React is slow: sets html.pl-on (CSS paper cover + scroll lock) and
- * data-pl, marks the session, hides on tap / Esc / cap. window.__slbPl.hide() is shared with the
- * React overlay (video ended / error / stall).
+ * Inline <head> script: the whole preloader, no React. Decides before first paint; when it runs
+ * it sets html.pl-on (CSS cover + scroll lock) and, for the video, builds the overlay right away
+ * as a child of <html> (outside <body>, so hydration never sees it) — the first video frame can
+ * paint long before the app's JS loads. It owns every exit: video ended / error / stall > 600 ms,
+ * tap or Skip, Esc, and the cap. Without JS nothing of it exists.
  */
-export function preloaderInlineScript(): string {
+export function preloaderInlineScript(skipLabel: string): string {
+  // "<" -> \u003c keeps the label from ever closing the inline <script>.
+  const label = JSON.stringify(skipLabel).replace(/</g, "\\u003c");
   return `(function(){try{
 var decide=${decidePreloader.toString()};
 var h=document.documentElement,c=navigator.connection||{},k=${JSON.stringify(PRELOADER_SESSION_KEY)};
@@ -49,12 +57,27 @@ var mode=decide({path:location.pathname,seen:sessionStorage.getItem(k)==="1",red
 if(mode==="none")return;
 sessionStorage.setItem(k,"1");
 h.classList.add("pl-on");h.setAttribute("data-pl",mode);
-var done=false;
-var fade=mode==="poster"?0:${PRELOADER_FADE_MS};
-function hide(){if(done)return;done=true;document.removeEventListener("pointerdown",hide,true);document.removeEventListener("keydown",esc,true);h.classList.add("pl-out");setTimeout(function(){h.classList.remove("pl-on","pl-out");h.removeAttribute("data-pl");window.dispatchEvent(new Event("slb-pl-done"));},fade);}
+var done=false,box=null,stall=0,fade=mode==="poster"?0:${PRELOADER_FADE_MS};
+function hide(){if(done)return;done=true;clearTimeout(stall);document.removeEventListener("pointerdown",hide,true);document.removeEventListener("keydown",esc,true);h.classList.add("pl-out");setTimeout(function(){h.classList.remove("pl-on","pl-out");h.removeAttribute("data-pl");if(box)box.remove();},fade);}
 function esc(e){if(e.key==="Escape")hide();}
 window.__slbPl={hide:hide,shownAt:performance.now()};
 document.addEventListener("pointerdown",hide,true);document.addEventListener("keydown",esc,true);
+if(mode==="video"){
+box=document.createElement("div");box.className="preloader";box.setAttribute("aria-hidden","true");
+// The frames are drawn into a <canvas> (never an LCP candidate); the <video> source is 1px, so the
+// overlay does not become the page's Largest Contentful Paint — the page content stays LCP.
+var cv=document.createElement("canvas");cv.className="preloader__video";cv.width=704;cv.height=396;var g=cv.getContext("2d");
+var v=document.createElement("video");v.className="preloader__src";v.muted=true;v.defaultMuted=true;v.autoplay=true;v.playsInline=true;v.preload="auto";
+v.setAttribute("muted","");v.setAttribute("playsinline","");
+[["webm","video/webm"],["mp4","video/mp4"]].forEach(function(f){var s=document.createElement("source");s.src="/preloader/preloader."+f[0];s.type=f[1];v.appendChild(s);});
+var rvfc=typeof v.requestVideoFrameCallback==="function";
+function draw(){if(done)return;if(v.readyState>=2)g.drawImage(v,0,0,704,396);if(rvfc)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw);}
+function watch(ms){clearTimeout(stall);stall=setTimeout(hide,typeof ms==="number"?ms:${PRELOADER_STALL_MS});}
+function ok(){clearTimeout(stall);}
+v.addEventListener("ended",function(){if(v.readyState>=2)g.drawImage(v,0,0,704,396);hide();});v.addEventListener("error",hide,true);v.addEventListener("stalled",watch);v.addEventListener("waiting",watch);v.addEventListener("playing",ok);v.addEventListener("timeupdate",ok);
+var b=document.createElement("button");b.type="button";b.tabIndex=-1;b.className="preloader__skip";b.textContent=${label};
+box.appendChild(cv);box.appendChild(v);box.appendChild(b);h.appendChild(box);watch(${PRELOADER_START_MS});draw();
+}
 // Video: cap from navigation start. Poster: shown from now, no fade (reduced motion).
 setTimeout(hide,mode==="poster"?${PRELOADER_POSTER_MS}:Math.max(0,${PRELOADER_CAP_MS}-performance.now()));
 }catch(e){}})();`;

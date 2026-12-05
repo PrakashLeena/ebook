@@ -4,7 +4,6 @@ import { lang as rootLang } from "next/root-params";
 
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Background } from "@/components/ui/Background";
-import { Preloader } from "@/components/ui/Preloader";
 import { PreloaderScript } from "@/components/ui/PreloaderScript";
 import { baseMetadata, baseViewport } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
@@ -42,11 +41,10 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
   return (
     <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`} suppressHydrationWarning>
       <head>
-        <PreloaderScript />
+        <PreloaderScript skipLabel={t(lang, "skipIntro")} />
       </head>
       <body>
         <Background />
-        <Preloader skipLabel={t(lang, "skipIntro")} />
         {children}
         <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
       </body>

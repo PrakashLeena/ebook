@@ -40,9 +40,10 @@ describe("decidePreloader (docs/12 §1.2)", () => {
 
 describe("preloaderInlineScript", () => {
   it("is valid standalone JavaScript embedding the same decision", () => {
-    const script = preloaderInlineScript();
+    const script = preloaderInlineScript("Skip </script> ›");
     expect(() => new Function(script)).not.toThrow();
     expect(script).toContain('"slb_pl"');
+    expect(script).not.toContain("</script>"); // label cannot close the inline <script>
     expect(script).not.toMatch(/\bimport\b|\brequire\(/);
   });
 });
