@@ -166,7 +166,7 @@ body:has(.landing-surface) .site-background__overlay {
     border-radius: 1rem;
     box-shadow: var(--shadow-card);
     transition-property: opacity, translate, transform, box-shadow, border-color;
-    transition-duration: 320ms, 320ms, 180ms, 180ms, 180ms;
+    transition-duration: 180ms, 180ms, 180ms, 180ms, 180ms;
     transition-timing-function: ease-out;
     transition-delay: var(--enter-delay, 0s), var(--enter-delay, 0s), 0s, 0s, 0s;
   }
@@ -368,14 +368,15 @@ body:has(.landing-surface) .site-background__overlay {
     }
   }
 
-  /* Entrance: fade + slide up 8px on first paint, staggered by --i (no JS). */
+  /* Entrance: 180ms fade (from 0.6, never fully hidden) + 6px slide on first paint, staggered by
+     --i at 30ms steps capped at 120ms total (no JS). Reduced motion: no entrance at all. */
   .enter {
-    --enter-delay: calc(var(--i, 0) * 40ms);
+    --enter-delay: calc(min(var(--i, 0), 4) * 30ms);
   }
   @starting-style {
     .enter {
-      opacity: 0;
-      translate: 0 8px;
+      opacity: 0.6;
+      translate: 0 6px;
     }
     /* Cards holding the LCP image slide only: a fade would hold back Largest Contentful Paint. */
     .enter.enter-slide {
