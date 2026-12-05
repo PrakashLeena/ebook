@@ -6,6 +6,7 @@ import { PageShell } from "@/components/nav/PageShell";
 import { findCatalogSubject, getCatalog, getSubjectResources, inMedium } from "@/lib/db/queries";
 import { type AppUser, requireStudentPage } from "@/lib/auth/session";
 import { profileView } from "@/lib/library/profile";
+import { elabAccess } from "@/lib/elaborations/access";
 import { WithProfileAside } from "@/components/account/ProfileAside";
 import { sectionPath, sectionQuery, splitSections } from "@/lib/elaborations/section";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
@@ -40,7 +41,8 @@ export default async function GradeElaborationsPage(props: Props) {
   // docs/14 R2: signed-out visitors never see the list — straight to Sign in / Sign up.
   const session = await requireStudentPage(lang, sectionPath(sectionHref, { type, year }));
   const all = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
-  const { elaborations } = splitSections(catalog, all);
+  const { elaborations, papers } = splitSections(catalog, all);
+  const access = await elabAccess((session.user as AppUser).id, elaborations);
   const langPaths = Object.fromEntries(
     LANGS.map((l) => [l, inMedium(subject, l) ? `/${l}/grade/${grade}/${subject.slug}/elaborations` : `/${l}/grade/${grade}`]),
   ) as Record<Lang, string>;
@@ -67,6 +69,8 @@ export default async function GradeElaborationsPage(props: Props) {
           papersHref={basePath}
           sectionHref={sectionHref}
           items={elaborations}
+          papers={papers}
+          access={access}
           type={type}
           year={year}
         />

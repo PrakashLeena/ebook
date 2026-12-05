@@ -18,6 +18,9 @@ export function resourceUrl(r: ResourceUrlInput): string {
   return `/${r.medium}/${r.isPaid ? "books" : "paper"}/${r.slug}`;
 }
 
+/** The (noindex) elaboration viewer: HTML notes / videos in a sandboxed frame (docs/14 R5.2). */
+export const elaborationViewerUrl = (lang: Lang, id: string) => `/${lang}/library/elaboration/${id}`;
+
 /** Absolute URL for metadata, sitemaps, JSON-LD and IndexNow. */
 export function absoluteUrl(siteUrl: string, path: string): string {
   return `${siteUrl.replace(/\/+$/, "")}${path === "/" ? "/" : path}`;

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/nav/PageShell";
 import { SectionTabs } from "@/components/resources/SectionTabs";
 import { AlsoSearchedAs, GradeList } from "@/components/resources/SubjectPapers";
-import { splitSections } from "@/lib/elaborations/section";
+import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { gradeSubjectSeo } from "@/lib/seo/catalogText";
@@ -48,7 +48,7 @@ async function load(props: Props) {
   const subject = findCatalogSubject(catalog, "grade", slugParam(p.subject));
   if (!subject || !subject.grades.includes(grade) || !inMedium(subject, lang)) notFound();
   const all = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
-  const { papers: resources } = splitSections(catalog, all);
+  const { papers: resources, elaborations } = splitSections(catalog, all);
   const sources = sourceMap(catalog);
   const used = [...new Set(resources.map((r) => r.sourceId).filter(Boolean))].map((id) => sources.get(id!)).filter((s) => s && s.type !== "doe");
   const seo = gradeSubjectSeo({
@@ -60,7 +60,7 @@ async function load(props: Props) {
     sourceNamesEn: used.map((s) => s!.names.en),
   });
   const path = `/${lang}/grade/${grade}/${subject.slug}`;
-  return { lang, grade, catalog, subject, resources, seo, path };
+  return { lang, grade, catalog, subject, resources, elaborations, seo, path };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -79,9 +79,14 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /** "/[lang]/grade/[grade]/[subject]" — term tabs + source/category chips (client filter, URL state). */
 export default async function GradeSubjectPage(props: Props) {
-  const { lang, grade, catalog, subject, resources, seo, path } = await load(props);
+  const { lang, grade, catalog, subject, resources, elaborations, seo, path } = await load(props);
+  const elabFor = elaborationLinks(elaborations, lang);
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };
-  const rows = resources.map((r) => toRowView(r, ctx, "grade"));
+  const rows = resources.map((r) => {
+    const row = toRowView(r, ctx, "grade");
+    const href = elabFor.get(r.id);
+    return href ? { ...row, elaborationHref: href } : row;
+  });
 
   const gradeName = GRADE_LABEL(grade)[lang];
   const basePath = `/${lang}/grade/${grade}/${subject.slug}`;

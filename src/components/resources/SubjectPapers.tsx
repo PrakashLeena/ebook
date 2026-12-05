@@ -26,6 +26,7 @@ import { EmptyState } from "./EmptyState";
 import { SectionTabs } from "./SectionTabs";
 import type { Chip } from "./FilterChips";
 import { GradeBrowser } from "./GradeBrowser";
+import { PapersViewToggle } from "./PapersViewToggle";
 import { FlatResourceList, ResourceList } from "./ResourceList";
 import { YearRangeDownload, type YearStat } from "./YearRangeDownload";
 
@@ -82,6 +83,10 @@ export function GradeList({
   const strings = gradeBrowserStrings(lang);
   if (rows.length === 0) return <EmptyState message={strings.noPapersYet} />;
   return (
+    <>
+    <div className="mb-1 flex justify-end">
+      <PapersViewToggle labels={{ grid: t(lang, "viewGrid"), list: t(lang, "viewList"), view: t(lang, "viewToggle") }} />
+    </div>
     <Suspense fallback={<FlatResourceList rows={rows} lang={lang} strings={strings} />}>
       <GradeBrowser
         rows={rows}
@@ -92,6 +97,7 @@ export function GradeList({
         strings={strings}
       />
     </Suspense>
+    </>
   );
 }
 
@@ -107,6 +113,8 @@ type SubjectPapersProps = {
   basePath: string;
   /** The subject's Elaborations section (docs/14 R1). */
   elaborationsHref: string;
+  /** paperId → elaboration teaser ("Elaboration →" chip on the card). */
+  elaborationFor?: Map<string, string>;
   /** Intro paragraph, "Also searched as" line and CollectionPage JSON-LD. */
   seo?: Pick<SubjectPageSeo, "intro" | "alsoSearchedAs" | "jsonLd">;
 };
@@ -122,8 +130,13 @@ export function SubjectPapers({
   resources,
   basePath,
   elaborationsHref,
+  elaborationFor,
   seo,
 }: SubjectPapersProps) {
+  const withElab = (row: RowView): RowView => {
+    const href = elaborationFor?.get(row.id);
+    return href ? { ...row, elaborationHref: href } : row;
+  };
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };
   const inTab = resources.filter((r) => r.categoryId === active.id);
   const strings = rowStrings(lang);
@@ -141,9 +154,9 @@ export function SubjectPapers({
     );
   } else if (active.slug === "term-papers") {
     // O/L Grade 11 term papers use the grade-style term tabs + filters (docs/03-ui-design.md §4.3).
-    body = <GradeList rows={inTab.map((r) => toRowView(r, ctx, "grade"))} catalog={catalog} lang={lang} showTerms />;
+    body = <GradeList rows={inTab.map((r) => withElab(toRowView(r, ctx, "grade")))} catalog={catalog} lang={lang} showTerms />;
   } else {
-    const rows = inTab.map((r) => toRowView(r, ctx, "paper"));
+    const rows = inTab.map((r) => withElab(toRowView(r, ctx, "paper")));
     body = (
       <>
         {active.supportsYearRange ? (
@@ -156,6 +169,9 @@ export function SubjectPapers({
             strings={yearRangeStrings(lang)}
           />
         ) : null}
+        <div className="mt-2 flex justify-end">
+          <PapersViewToggle labels={{ grid: t(lang, "viewGrid"), list: t(lang, "viewList"), view: t(lang, "viewToggle") }} />
+        </div>
         <ResourceList rows={rows} lang={lang} strings={strings} />
       </>
     );

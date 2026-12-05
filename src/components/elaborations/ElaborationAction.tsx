@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { ownedState } from "@/components/store/BuyOrOpen";
 import type { Lang } from "@/shared/i18n/locales";
+import { elaborationViewerUrl } from "@/shared/urls";
 
 type Props = {
   lang: Lang;
@@ -36,7 +37,7 @@ export function ElaborationAction({ lang, id, isPaid, path, labels, className }:
   const canOpen = state?.signedIn === true && (!isPaid || state.owned);
   if (canOpen) {
     return (
-      <a href={`/${lang}/library/${id}`} className={`btn-primary ${className}`}>
+      <a href={elaborationViewerUrl(lang, id)} className={`btn-primary ${className}`}>
         <BookOpen aria-hidden size={18} />
         {labels.open}
       </a>

@@ -17,7 +17,7 @@ import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang, STREAMS } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
-import { splitSections } from "@/lib/elaborations/section";
+import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam, streamParam } from "../../../../params";
 
@@ -50,14 +50,14 @@ async function load(props: Props) {
   if (categorySlug === "elaboration-books" || categorySlug === "elaborations") {
     permanentRedirect(`/${lang}/al/${stream}/${subject.slug}/elaborations`);
   }
-  const { papers: resources } = splitSections(catalog, await getSubjectResources(subject.id, lang));
+  const { papers: resources, elaborations } = splitSections(catalog, await getSubjectResources(subject.id, lang));
   const candidates = categoriesFor(catalog, subject, stream);
   const defaultCat = defaultCategoryFor(candidates, "al");
   const tabs = visibleTabs(candidates, defaultCat, resources);
   const active = categorySlug ? tabs.find((c) => c.slug === categorySlug) : (defaultCat ?? tabs[0]);
   if (!active) notFound();
 
-  return { lang, stream, subject, catalog, resources, tabs, active, defaultCat, categorySlug };
+  return { lang, stream, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug };
 }
 
 const seoOf = (d: Awaited<ReturnType<typeof load>>) =>
@@ -77,7 +77,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /** "/[lang]/al/[stream]/[subject]/[[category]]" — category tabs + year-grouped papers. */
 export default async function AlSubjectPage(props: Props) {
   const data = await load(props);
-  const { lang, stream, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = data;
+  const { lang, stream, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/al/${stream}/${subject.slug}`;
 
   // The default tab lives at the base URL only (one URL per page).
@@ -110,6 +110,7 @@ export default async function AlSubjectPage(props: Props) {
         resources={resources}
         basePath={basePath}
         elaborationsHref={`${basePath}/elaborations`}
+        elaborationFor={elaborationLinks(elaborations, lang)}
         seo={seoOf(data)}
       />
     </PageShell>

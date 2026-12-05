@@ -15,7 +15,15 @@ const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440] as const;
 const LANGS = ["ta", "si", "en"] as const;
 type Lang = (typeof LANGS)[number];
 
-const ROUTES: { key: string; path: (lang: Lang) => string | Promise<string | null> }[] = [
+/**
+ * Signed-in routes (docs/13 B6): set E2E_STUDENT_COOKIE to a student's session cookie
+ * ("name=value", from a test database). Without it these rows are skipped — the suite never
+ * creates accounts or sessions itself.
+ */
+const STUDENT_COOKIE = process.env.E2E_STUDENT_COOKIE;
+const signedIn = (path: string) => (STUDENT_COOKIE ? path : null);
+
+const ROUTES: { key: string; path: (lang: Lang) => string | null | Promise<string | null>; auth?: boolean }[] = [
   { key: "/", path: () => "/" },
   { key: "/[lang]", path: (l) => `/${l}` },
   { key: "/[lang]/al", path: (l) => `/${l}/al` },
@@ -31,6 +39,9 @@ const ROUTES: { key: string; path: (lang: Lang) => string | Promise<string | nul
   { key: "/[lang]/terms", path: (l) => `/${l}/terms` },
   { key: "/[lang]/login", path: (l) => `/${l}/login` },
   { key: "/[lang]/login?mode=signup", path: (l) => `/${l}/login?mode=signup` },
+  { key: "elaboration teaser", path: (l) => discover(l, "elaboration") },
+  { key: "/[lang]/al/bio-maths/physics/elaborations", path: (l) => signedIn(`/${l}/al/bio-maths/physics/elaborations`), auth: true },
+  { key: "/[lang]/library/saved", path: (l) => signedIn(`/${l}/library/saved`), auth: true },
 ];
 
 /** Zero-scroll primary screens (CLAUDE.md rule 11), checked at 360×640. */
@@ -39,10 +50,17 @@ const ZERO_SCROLL = ["/", "/[lang]", "/[lang]/al", "/[lang]/grade"] as const;
 // ── Discovery of one real book / paper URL (data differs between CI seed and production) ──────────
 const found = new Map<string, string | null>();
 let discoveryPage: Page | undefined;
-async function discover(lang: Lang, kind: "book" | "paper"): Promise<string | null> {
+async function discover(lang: Lang, kind: "book" | "paper" | "elaboration"): Promise<string | null> {
   const key = `${lang}:${kind}`;
   if (found.has(key)) return found.get(key)!;
   const page = discoveryPage!;
+  if (kind === "elaboration") {
+    // Teasers are listed in the sitemap (the section that links them needs sign-in).
+    const xml = await (await page.request.get(`/sitemap/${lang}-0.xml`)).text();
+    const m = new RegExp(`https?://[^<]+(/${lang}/elaboration/[^<?#]+)<`).exec(xml);
+    found.set(key, m ? m[1] : null);
+    return found.get(key)!;
+  }
   const sources =
     kind === "book"
       ? [`/${lang}/books`, ...LANGS.filter((l) => l !== lang).map((l) => `/${l}/books`)]
@@ -139,9 +157,13 @@ for (const lang of LANGS) {
     if (route.key === "/" && lang !== "en") continue; // "/" has no language: test once
     const rowLang = route.key === "/" ? "all" : lang;
     for (const width of WIDTHS) {
-      test(`layout | ${rowLang} | ${route.key} | ${width}`, async ({ page }) => {
+      test(`layout | ${rowLang} | ${route.key} | ${width}`, async ({ page, context, baseURL }) => {
         const path = await route.path(lang);
-        test.skip(path == null, `no ${route.key} found for ${lang}`);
+        test.skip(path == null, route.auth ? "set E2E_STUDENT_COOKIE to check signed-in pages" : `no ${route.key} found for ${lang}`);
+        if (route.auth && STUDENT_COOKIE) {
+          const eq = STUDENT_COOKIE.indexOf("=");
+          await context.addCookies([{ name: STUDENT_COOKIE.slice(0, eq), value: STUDENT_COOKIE.slice(eq + 1), url: baseURL! }]);
+        }
         await page.setViewportSize({ width, height: width < 768 ? 740 : 900 });
         const res = await page.goto(path!, { waitUntil: "load" });
         expect(res?.status(), `${path} status`).toBeLessThan(400);

@@ -33,6 +33,18 @@ export const ui = {
   elabMcqs: { en: "{n} MCQs", si: "MCQ {n}", ta: "{n} MCQ" },
   elabMinutes: { en: "{n} min", si: "මිනි. {n}", ta: "{n} நிமி." },
   elabYears: { en: "Year", si: "වසර", ta: "ஆண்டு" },
+  // ── Elaboration cards + viewer (docs/14 R5).
+  elabFullscreen: { en: "Full screen", si: "සම්පූර්ණ තිරය", ta: "முழுத் திரை" },
+  elabPrev: { en: "Previous", si: "පෙර", ta: "முந்தையது" },
+  elabNext: { en: "Next", si: "ඊළඟ", ta: "அடுத்தது" },
+  elabRelatedPaper: { en: "Related past paper →", si: "අදාළ පසුගිය ප්‍රශ්න පත්‍රය →", ta: "தொடர்புடைய கடந்தகால வினாத்தாள் →" },
+  elabPreview: { en: "Preview", si: "පෙරදසුන", ta: "முன்னோட்டம்" },
+  elabRecommended: { en: "Recommended", si: "නිර්දේශිත", ta: "பரிந்துரைக்கப்பட்டவை" },
+  elabAvailable: { en: "Elaboration →", si: "විවරණය →", ta: "விளக்கம் →" },
+  elabLocked: { en: "Buy to open", si: "විවෘත කිරීමට මිලදී ගන්න", ta: "திறக்க வாங்கவும்" },
+  viewGrid: { en: "Grid view", si: "ජාල දසුන", ta: "கட்ட காட்சி" },
+  viewList: { en: "List view", si: "ලැයිස්තු දසුන", ta: "பட்டியல் காட்சி" },
+  viewToggle: { en: "View", si: "දසුන", ta: "காட்சி" },
   // ── Elaboration teaser page (docs/14 R2).
   elabSignInToOpen: { en: "Sign in to open", si: "විවෘත කිරීමට පුරන්න", ta: "திறக்க உள்நுழையவும்" },
   elabOpen: { en: "Open", si: "විවෘත කරන්න", ta: "திற" },

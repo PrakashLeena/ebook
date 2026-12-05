@@ -42,6 +42,12 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
     <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`} suppressHydrationWarning>
       <head>
         <PreloaderScript skipLabel={t(lang, "skipIntro")} />
+        {/* Past Papers grid ⇄ list (docs/14 R5.1), applied before paint. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: 'try{if(localStorage.getItem("slb_papers_view")==="list")document.documentElement.dataset.papersView="list"}catch(e){}',
+          }}
+        />
       </head>
       <body>
         <Background />

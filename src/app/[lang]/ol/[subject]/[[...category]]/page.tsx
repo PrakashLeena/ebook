@@ -17,7 +17,7 @@ import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
-import { splitSections } from "@/lib/elaborations/section";
+import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam } from "../../../params";
 
@@ -46,14 +46,14 @@ async function load(props: Props) {
   if (categorySlug === "elaboration-books" || categorySlug === "elaborations") {
     permanentRedirect(`/${lang}/ol/${subject.slug}/elaborations`);
   }
-  const { papers: resources } = splitSections(catalog, await getSubjectResources(subject.id, lang));
+  const { papers: resources, elaborations } = splitSections(catalog, await getSubjectResources(subject.id, lang));
   const candidates = categoriesFor(catalog, subject);
   const defaultCat = defaultCategoryFor(candidates, "ol");
   const tabs = visibleTabs(candidates, defaultCat, resources);
   const active = categorySlug ? tabs.find((c) => c.slug === categorySlug) : (defaultCat ?? tabs[0]);
   if (!active) notFound();
 
-  return { lang, subject, catalog, resources, tabs, active, defaultCat, categorySlug };
+  return { lang, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug };
 }
 
 const seoOf = (d: Awaited<ReturnType<typeof load>>) =>
@@ -66,7 +66,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /** "/[lang]/ol/[subject]/[[category]]" — same as the A/L subject page; term papers use term tabs. */
 export default async function OlSubjectPage(props: Props) {
   const data = await load(props);
-  const { lang, subject, catalog, resources, tabs, active, defaultCat, categorySlug } = data;
+  const { lang, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/ol/${subject.slug}`;
   if (categorySlug && active.id === defaultCat?.id) permanentRedirect(basePath);
 
@@ -96,6 +96,7 @@ export default async function OlSubjectPage(props: Props) {
         resources={resources}
         basePath={basePath}
         elaborationsHref={`${basePath}/elaborations`}
+        elaborationFor={elaborationLinks(elaborations, lang)}
         seo={seoOf(data)}
       />
     </PageShell>

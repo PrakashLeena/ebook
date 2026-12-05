@@ -1,0 +1,91 @@
+"use client";
+
+import { ArrowLeft, Maximize } from "lucide-react";
+import { type ReactNode, useEffect, useRef } from "react";
+
+type Props = {
+  id: string;
+  title: string;
+  backHref: string;
+  /** The protected frame (GET /api/elaborations/[id]/frame, docs/13 C3). */
+  frameSrc: string;
+  labels: { back: string; fullscreen: string };
+  /** Save heart (server-decided state). */
+  save: ReactNode;
+};
+
+/** How often the video position is stored at most (docs/14 R5.2 continue watching). */
+const SAVE_EVERY_MS = 15_000;
+
+/**
+ * Viewer shell (docs/14 R5.2): top bar (back, title, Save, fullscreen) and the full-height frame.
+ * The frame is sandboxed WITHOUT allow-same-origin, so it can never read our cookies or call our
+ * APIs; a video frame reports its position with postMessage({ type: "elab:position", sec }).
+ */
+export function ElaborationViewer({ id, title, backHref, frameSrc, labels, save }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    let last = 0;
+    let pending: number | null = null;
+    const send = (sec: number) => {
+      last = Date.now();
+      void fetch(`/api/library/${id}/position`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sec }),
+        keepalive: true,
+      }).catch(() => undefined);
+    };
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== frame.current?.contentWindow) return; // only our frame (its origin is "null")
+      const data = e.data as { type?: unknown; sec?: unknown } | null;
+      if (data?.type !== "elab:position" || typeof data.sec !== "number" || !Number.isFinite(data.sec)) return;
+      const sec = Math.max(0, Math.min(24 * 3600, Math.floor(data.sec)));
+      if (Date.now() - last >= SAVE_EVERY_MS) send(sec);
+      else {
+        if (pending) window.clearTimeout(pending);
+        pending = window.setTimeout(() => send(sec), SAVE_EVERY_MS - (Date.now() - last));
+      }
+    };
+    window.addEventListener("message", onMessage);
+    return () => {
+      window.removeEventListener("message", onMessage);
+      if (pending) window.clearTimeout(pending);
+    };
+  }, [id]);
+
+  return (
+    <div ref={box} className="elab-viewer flex min-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-line bg-card">
+      <div className="flex min-h-12 items-center gap-2 border-b border-line px-2">
+        <a href={backHref} aria-label={labels.back} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-paper">
+          <ArrowLeft aria-hidden size={19} />
+        </a>
+        <h1 className="min-w-0 flex-1 truncate text-[15px] font-bold" title={title}>
+          {title}
+        </h1>
+        {save}
+        <button
+          type="button"
+          aria-label={labels.fullscreen}
+          title={labels.fullscreen}
+          onClick={() => void box.current?.requestFullscreen?.().catch(() => undefined)}
+          className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-paper"
+        >
+          <Maximize aria-hidden size={18} />
+        </button>
+      </div>
+      <iframe
+        ref={frame}
+        src={frameSrc}
+        title={title}
+        sandbox="allow-scripts"
+        allow="fullscreen; autoplay"
+        referrerPolicy="no-referrer"
+        className="min-h-[60dvh] w-full flex-1 border-0 bg-white"
+      />
+    </div>
+  );
+}

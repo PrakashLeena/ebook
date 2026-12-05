@@ -804,3 +804,221 @@ html.pl-out .preloader {
     }
   }
 }
+
+/* ── Compact cards, elaboration card states, grid ⇄ list (docs/14 R5). CSS-only motion ≤ 200 ms. */
+@layer components {
+  /* Covers inside the compact grid: thinner margin line, text sized by the cover's width. */
+  .card-grid .paper-cover,
+  .elab-row .paper-cover {
+    gap: 0.2rem;
+    border-radius: 0.55rem;
+    background:
+      linear-gradient(135deg, transparent 0 50%, #e4ded0 50% 53%, #fff 53%) top right / 16px 16px no-repeat,
+      repeating-linear-gradient(to bottom, #fff 0 15px, #dce5ef 16px, #fff 17px);
+    padding: 0.55rem 0.35rem 0.45rem 1.3rem;
+  }
+  .card-grid .paper-cover::before,
+  .elab-row .paper-cover::before {
+    left: 0.95rem;
+  }
+  .card-grid .paper-cover__subject,
+  .elab-row .paper-cover__subject {
+    font-size: clamp(0.62rem, 12cqi, 1.1rem);
+  }
+  .card-grid .paper-cover__year,
+  .elab-row .paper-cover__year {
+    font-size: clamp(0.95rem, 19cqi, 1.7rem);
+  }
+  .card-grid .paper-cover__type,
+  .elab-row .paper-cover__type {
+    font-size: clamp(0.56rem, 9cqi, 0.8rem);
+  }
+  .card-grid .paper-cover__medium,
+  .elab-row .paper-cover__medium {
+    font-size: clamp(0.5rem, 7.5cqi, 0.7rem);
+    letter-spacing: 0.04em;
+  }
+  .card-grid .paper-card,
+  .elab-row .paper-card {
+    padding: 0.35rem;
+  }
+  .paper-card__action > * {
+    width: 100%;
+    justify-content: center;
+  }
+  .elab-chip {
+    align-self: flex-start;
+    max-width: 100%;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--color-free-tint);
+    color: var(--color-free);
+    padding: 0.05rem 0.45rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Elaboration card. */
+  .elab-row li {
+    width: 112px;
+    flex-shrink: 0;
+  }
+  .elab-card {
+    transition: transform 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  @media (hover: hover) {
+    .elab-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgb(27 42 74 / 0.16);
+    }
+  }
+  .elab-card:focus-within {
+    transform: translateY(-2px);
+  }
+  .elab-card[data-locked] .paper-cover {
+    filter: saturate(0.6);
+  }
+  .elab-card__lock {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 0.55rem;
+    background: rgb(27 42 74 / 0.18);
+    color: #fff;
+  }
+  .elab-card__lock svg {
+    border-radius: 999px;
+    background: rgb(27 42 74 / 0.75);
+    padding: 0.4rem;
+    width: 2rem;
+    height: 2rem;
+  }
+  .elab-card__ribbon {
+    position: absolute;
+    top: 0.45rem;
+    left: -1.6rem;
+    width: 5.5rem;
+    rotate: -40deg;
+    background: var(--color-free);
+    color: #fff;
+    font-size: 0.55rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    line-height: 1.5;
+    text-align: center;
+    text-transform: uppercase;
+  }
+  .elab-card__progress {
+    position: absolute;
+    right: 0.3rem;
+    bottom: 0.15rem;
+    left: 0.3rem;
+    height: 3px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgb(27 42 74 / 0.15);
+  }
+  .elab-card__progress > span {
+    display: block;
+    height: 100%;
+    background: var(--color-free);
+  }
+  .elab-card__save {
+    position: absolute;
+    top: 0.25rem;
+    right: 0.25rem;
+  }
+  .elab-card__save .save-btn {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+  .elab-card__preview {
+    position: absolute;
+    bottom: 1.6rem;
+    left: 50%;
+    translate: -50% 0;
+    border-radius: 999px;
+    background: var(--color-ink);
+    color: var(--color-paper);
+    padding: 0.15rem 0.6rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    opacity: 0;
+    transition: opacity 150ms ease-out;
+    white-space: nowrap;
+  }
+  .elab-card:hover .elab-card__preview,
+  .elab-card:focus-within .elab-card__preview {
+    opacity: 1;
+  }
+  .elab-card__action {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    border-radius: 0.6rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .elab-card,
+    .elab-card__preview {
+      transition: none;
+    }
+    .elab-card:hover,
+    .elab-card:focus-within {
+      transform: none;
+    }
+  }
+}
+
+/* Unlayered on purpose: must beat the cards' Tailwind utilities (flex-col, mt-auto…). */
+/* Past Papers list view (<html data-papers-view="list">): the same cards as compact rows. */
+html[data-papers-view="list"] .card-grid.papers-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
+}
+html[data-papers-view="list"] .papers-list .paper-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+html[data-papers-view="list"] .papers-list .paper-cover-link {
+  width: 2.4rem;
+  flex-shrink: 0;
+}
+html[data-papers-view="list"] .papers-list .paper-cover {
+  justify-content: center;
+  padding: 0.2rem;
+}
+html[data-papers-view="list"] .papers-list .paper-cover::before,
+html[data-papers-view="list"] .papers-list .paper-cover__subject,
+html[data-papers-view="list"] .papers-list .paper-cover__type,
+html[data-papers-view="list"] .papers-list .paper-cover__medium {
+  display: none;
+}
+html[data-papers-view="list"] .papers-list .paper-cover__year {
+  font-size: 0.75rem;
+  text-align: center;
+}
+html[data-papers-view="list"] .papers-list .paper-card__body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding-top: 0;
+}
+html[data-papers-view="list"] .papers-list .paper-card__meta {
+  flex: 1 1 8rem;
+  color: var(--color-ink);
+  font-size: 0.8rem;
+}
+html[data-papers-view="list"] .papers-list .paper-card__action {
+  margin-top: 0;
+}
+html[data-papers-view="list"] .papers-list .paper-card__action > * {
+  width: auto;
+}

@@ -11,7 +11,7 @@ import { profileView } from "@/lib/library/profile";
 import { listSaved } from "@/lib/library/saved";
 import { MEDIUM_LABEL } from "@/shared/i18n/dictionary";
 import { t } from "@/shared/i18n/ui";
-import { resourceUrl } from "@/shared/urls";
+import { elaborationViewerUrl, resourceUrl } from "@/shared/urls";
 
 import { langParam } from "../../params";
 
@@ -52,14 +52,14 @@ export default async function SavedPage({ params }: PageProps<"/[lang]/library/s
               const title = i.customTitle?.[lang] || i.title[lang] || i.title.en;
               const subject = subjects.get(i.subjectId)?.names[lang] ?? "";
               const isVideo = i.format === "html-video" || i.format === "mp4";
-              const open = i.elaboration || i.isPaid ? `/${lang}/library/${i.id}` : resourceUrl({ slug: i.slug, medium: i.medium, isPaid: false });
+              const open = i.elaboration ? elaborationViewerUrl(lang, i.id) : i.isPaid ? `/${lang}/library/${i.id}` : resourceUrl({ slug: i.slug, medium: i.medium, isPaid: false });
               return (
                 <li key={i.id} className="card paper-card flex min-w-0 flex-col overflow-hidden rounded-xl">
                   <Link href={open} prefetch={false} className="paper-cover-link block">
                     <PaperCover
                       subject={subject}
                       year={i.year}
-                      type={t(lang, i.elaboration ? (isVideo ? "elabVideo" : "elabNotes") : "myLibrary")}
+                      type={t(lang, i.elaboration ? (isVideo ? "elabVideo" : "elabNotes") : "bookRibbon")}
                       medium={MEDIUM_LABEL[i.medium][lang].toUpperCase()}
                       lang={lang}
                       variant={i.elaboration ? "answer" : "paper"}

@@ -30,6 +30,8 @@ export type RowView = {
   coverKey?: string;
   pages?: number;
   cover: { subject: string; year?: number; type: string; medium: string; variant: "paper" | "answer" };
+  /** Teaser of the elaboration that explains this paper (docs/14 R5.2 "Elaboration →" chip). */
+  elaborationHref?: string;
 };
 
 type Ctx = {

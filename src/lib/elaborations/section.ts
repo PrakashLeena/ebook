@@ -3,6 +3,8 @@ import "server-only";
 import type { Catalog } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
 import { ELABORATIONS } from "@/shared/categories";
+import type { Lang } from "@/shared/i18n/locales";
+import { resourceUrl } from "@/shared/urls";
 import type { ResourceFormat } from "@/shared/i18n/locales";
 
 /** Elaboration sub-tabs (docs/14 R1): Notes = interactive HTML or PDF, Video = HTML animation + audio or MP4. */
@@ -19,6 +21,17 @@ export function splitSections(catalog: Catalog, resources: ResourceItem[]) {
   const elaborations = elab ? resources.filter((r) => r.categoryId === elab.id) : [];
   const papers = elab ? resources.filter((r) => r.categoryId !== elab.id) : resources;
   return { papers, elaborations };
+}
+
+/** paperId → teaser of the (first) elaboration that explains it, for the paper cards' chip. */
+export function elaborationLinks(elaborations: ResourceItem[], lang: Lang): Map<string, string> {
+  const out = new Map<string, string>();
+  for (const e of elaborations) {
+    for (const pid of e.relatedPaperIds ?? []) {
+      if (!out.has(pid)) out.set(pid, resourceUrl({ slug: e.slug, medium: lang, isPaid: e.isPaid, elaboration: true }));
+    }
+  }
+  return out;
 }
 
 /** The section URL with its (validated) query — the sign-in `next` and the canonical link. */
