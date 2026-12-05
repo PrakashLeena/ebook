@@ -17,6 +17,7 @@
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
     "check:trusted": "tsx scripts/check-trusted.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",
+    "preloader:optimize": "tsx scripts/optimize-preloader.ts",
     "seo:keywords": "tsx scripts/build-seo-keywords.ts",
     "slugs:migrate": "tsx --conditions=react-server scripts/migrate-slugs.ts",
     "thumbs:backfill": "tsx --conditions=react-server scripts/thumbs-backfill.ts"

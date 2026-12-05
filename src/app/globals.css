@@ -584,6 +584,57 @@ body:has(.landing-surface) .site-background__overlay {
   animation-duration: 160ms;
 }
 
+/* ── Video preloader (docs/12 §1.2) ───────────────────────────────────────────────────────
+   html.pl-on is set by the inline <head> script only when the preloader runs (never without JS).
+   The body::before paper cover hides the page from first paint until the video overlay mounts;
+   with reduced motion it carries the logo poster instead of a video. Content still renders below.
+   (body is `isolation: isolate`, so cover and overlay must both live in body's stacking context.) */
+html.pl-on {
+  /* The video's own paper colour (= LOGO_BG in scripts/optimize-images.ts): no visible frame edge. */
+  --preloader-bg: #eeefeb;
+  overflow: hidden;
+}
+html.pl-on body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9998;
+  background: var(--preloader-bg) center / min(80vw, 520px) auto no-repeat;
+  transition: opacity 300ms ease-out;
+}
+html.pl-on[data-pl="poster"] body::before {
+  background-image: url("/preloader/preloader-poster.webp");
+}
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: var(--preloader-bg);
+  transition: opacity 300ms ease-out;
+}
+.preloader__video {
+  width: min(80vw, 520px);
+  height: auto;
+  object-fit: contain;
+}
+.preloader__skip {
+  position: absolute;
+  right: max(0.5rem, env(safe-area-inset-right));
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-ink-2);
+}
+html.pl-out body::before,
+html.pl-out .preloader {
+  opacity: 0;
+}
+
 /* Motion safety: no transforms, no animations, no entrance under reduced motion. */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -4,12 +4,14 @@ import { lang as rootLang } from "next/root-params";
 
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Background } from "@/components/ui/Background";
+import { Preloader } from "@/components/ui/Preloader";
+import { PreloaderScript } from "@/components/ui/PreloaderScript";
 import { baseMetadata, baseViewport } from "@/config/metadata";
 import { siteConfig } from "@/config/site";
 import { organization, website } from "@/lib/seo/jsonld";
 import { HTML_LANG, isLang, LANGS } from "@/shared/i18n/locales";
 import { MEDIUM_LABEL } from "@/shared/i18n/dictionary";
-import { tf } from "@/shared/i18n/ui";
+import { t, tf } from "@/shared/i18n/ui";
 
 import { fontClassForLang } from "../fonts";
 import { langParam } from "./params";
@@ -38,9 +40,13 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
   if (!isLang(lang)) notFound();
 
   return (
-    <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`}>
+    <html lang={HTML_LANG[lang]} className={`${fontClassForLang[lang]} antialiased`} suppressHydrationWarning>
+      <head>
+        <PreloaderScript />
+      </head>
       <body>
         <Background />
+        <Preloader skipLabel={t(lang, "skipIntro")} />
         {children}
         <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
       </body>

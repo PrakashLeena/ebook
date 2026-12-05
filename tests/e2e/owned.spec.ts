@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 // "Open in Library" ownership check (BuyOrOpen → GET /api/me/owned) must stay silent for
 // anonymous visitors: always 200, never a console error.
@@ -16,10 +16,15 @@ for (const path of ["/en/books", "/ta/books"]) {
       if (m.type() === "error") errors.push(m.text());
     });
     page.on("pageerror", (e) => errors.push(e.message));
-    const owned = page.waitForResponse((r) => r.url().endsWith("/api/me/owned"));
+    const owned: number[] = [];
+    page.on("response", (r) => {
+      if (r.url().endsWith("/api/me/owned")) owned.push(r.status());
+    });
     await page.goto(path);
-    expect((await owned).status()).toBe(200);
     await page.waitForLoadState("networkidle");
+    // One shared request when the page lists books (a medium may have none yet).
+    const buys = await page.locator("main a[href*='/checkout/']").count();
+    expect(owned).toEqual(buys > 0 ? [200] : []);
     expect(errors).toEqual([]);
     await expect(page.locator("main a[href*='/library/']")).toHaveCount(0);
   });

@@ -44,3 +44,6 @@ next-env.d.ts
 # Playwright
 /playwright-report/
 /test-results/
+
+# Local review artefacts (screenshots, Lighthouse, matrices)
+/docs11-report/

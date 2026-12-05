@@ -25,6 +25,7 @@ export const ui = {
   pastPapers: { en: "Past papers", si: "පසුගිය ප්‍රශ්න පත්‍ර", ta: "கடந்தகால வினாத்தாள்கள்" },
   chooseMediumShort: { en: "Choose medium", si: "මාධ්‍යය තෝරන්න", ta: "மொழிமூலத்தைத் தெரிவுசெய்க" },
   back: { en: "Back", si: "ආපසු", ta: "பின்செல்" },
+  skipIntro: { en: "Skip ›", si: "මඟ හරින්න ›", ta: "தவிர் ›" },
   home: { en: "Home", si: "මුල් පිටුව", ta: "முகப்பு" },
   download: { en: "Download", si: "බාගන්න", ta: "பதிவிறக்கு" },
   downloadAll: { en: "Download all", si: "සියල්ල බාගන්න", ta: "அனைத்தையும் பதிவிறக்கு" },
