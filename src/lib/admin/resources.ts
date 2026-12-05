@@ -6,6 +6,7 @@ import { z } from "zod";
 import { connectDb } from "@/lib/db/connect";
 import { AuditLog, Category, Resource, Source, Subject } from "@/lib/db/models";
 import { trusted } from "@/lib/db/trusted";
+import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
 import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, slugBase, uniqueSlug } from "@/shared/i18n/labels";
 import type { L3, Lang, Level, Part, Term } from "@/shared/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
@@ -79,6 +80,7 @@ async function loadRefs(meta: Meta): Promise<Refs> {
   const allowed = category.subjectIds.map(String);
   if (allowed.length > 0 && !allowed.includes(String(subject._id))) throw new AdminError(400, "Category is not allowed for this subject");
   if (meta.sourceId && !source) throw new AdminError(400, "Unknown source");
+  if (meta.isPaid && isAlwaysFreeCategory(category.slug)) throw new AdminError(400, ALWAYS_FREE_MESSAGE);
 
   return {
     subject: { _id: subject._id, slug: subject.slug, level: subject.level, names: l3(subject.names), mediums: subject.mediums, streams: subject.streams },

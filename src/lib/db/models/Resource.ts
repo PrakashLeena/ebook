@@ -1,5 +1,7 @@
 import { model, models, Schema, type InferSchemaType, type Model } from "mongoose";
 
+import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
+
 import {
   BUCKETS,
   LANGS,
@@ -127,6 +129,14 @@ ResourceSchema.pre("validate", function () {
   if (this.term != null && this.grade == null) this.invalidate("term", "term papers need a grade");
 
   if (this.status === "published" && !this.publishedAt) this.publishedAt = new Date();
+});
+
+/** docs/13 B1: paper categories are always free (checked whenever paid/category can change). */
+ResourceSchema.pre("validate", async function () {
+  if (!this.isPaid || !(this.isNew || this.isModified("isPaid") || this.isModified("categoryId"))) return;
+  const Category = models.Category as Model<{ slug: string }> | undefined;
+  const category = Category ? await Category.findById(this.categoryId, { slug: 1 }).lean() : null;
+  if (category && isAlwaysFreeCategory(category.slug)) this.invalidate("isPaid", ALWAYS_FREE_MESSAGE);
 });
 
 ResourceSchema.index({ subjectId: 1, medium: 1, categoryId: 1, status: 1, year: -1 }); // subject tab lists

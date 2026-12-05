@@ -1,7 +1,12 @@
 import { Types } from "mongoose";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { Entitlement, Order, Resource, Subject } from "@/lib/db/models";
+import { Category, Entitlement, Order, Resource, Subject } from "@/lib/db/models";
+
+/** The always-free check (docs/13 B1) looks up the category slug; stub it (no DB in unit tests). */
+function stubCategorySlug(slug: string) {
+  return vi.spyOn(Category, "findById").mockReturnValue({ lean: async () => ({ slug }) } as unknown as ReturnType<typeof Category.findById>);
+}
 
 /** Run validators + pre("validate") hooks without a DB; return the invalid paths. */
 async function invalidPaths(doc: { validate: () => Promise<void> }): Promise<string[]> {
@@ -32,6 +37,25 @@ const baseResource = {
 };
 
 describe("Resource invariant isPaid ⇔ bucket ⇔ price", () => {
+  beforeEach(() => {
+    stubCategorySlug("elaboration-books");
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("rejects a paid resource in an always-free paper category (docs/13 B1)", async () => {
+    vi.restoreAllMocks();
+    for (const slug of ["past-papers", "term-papers", "model-papers"]) {
+      stubCategorySlug(slug);
+      const doc = new Resource({ ...baseResource, isPaid: true, bucket: "private", priceCents: 50_000 });
+      expect(await invalidPaths(doc), slug).toEqual(["isPaid"]);
+      vi.restoreAllMocks();
+    }
+    stubCategorySlug("past-papers");
+    expect(await invalidPaths(new Resource({ ...baseResource, isPaid: false, bucket: "public" }))).toEqual([]);
+  });
+
   it("accepts a free public resource", async () => {
     expect(await invalidPaths(new Resource({ ...baseResource, isPaid: false, bucket: "public" }))).toEqual([]);
   });

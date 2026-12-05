@@ -9,6 +9,7 @@ import { useForm, useWatch } from "react-hook-form";
 
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
+import { ALWAYS_FREE_MESSAGE, isAlwaysFreeCategory } from "@/shared/categories";
 import { STREAM } from "@/shared/i18n/dictionary";
 import { generateLabels, type LabelDictionary } from "@/shared/i18n/labels";
 import { LANGS, type L3, type Level, LEVELS, PARTS, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
@@ -303,6 +304,7 @@ export function ResourceForm({
                 if (!c || editing) return;
                 setValue("isPaid", c.defaultPaid);
                 if (c.defaultPriceCents) setValue("priceCents", c.defaultPriceCents);
+                if (isAlwaysFreeCategory(c.slug)) setValue("isPaid", false);
                 if (c.slug === "past-papers" && doe) setValue("sourceId", doe.id);
                 if (c.slug === "term-papers" && v.level === "ol") setValue("grade", 11);
               },
@@ -386,6 +388,9 @@ export function ResourceForm({
 
         <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-3 md:col-span-2">
           <legend className="px-1 text-xs font-bold text-ink-2">10. Pricing</legend>
+          {isAlwaysFreeCategory(category?.slug) ? (
+            <p className="text-sm text-ink-2">Free — {ALWAYS_FREE_MESSAGE.toLowerCase()}.</p>
+          ) : (<>
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input type="checkbox" className="size-4" {...register("isPaid")} />
             Paid (stored in the private bucket, sold through PayHere)
@@ -412,6 +417,7 @@ export function ResourceForm({
               </label>
             </div>
           ) : null}
+          </>)}
         </fieldset>
 
         <div className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-line p-4 text-center text-sm text-ink-2 md:col-span-2">

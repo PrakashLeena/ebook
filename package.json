@@ -13,6 +13,7 @@
     "make-admin": "tsx --conditions=react-server scripts/make-admin.ts",
     "payhere:notify": "tsx --conditions=react-server scripts/payhere-notify.ts",
     "migrate:guest-orders": "tsx --conditions=react-server scripts/migrate-guest-orders.ts",
+    "migrate:free-papers": "tsx --conditions=react-server scripts/migrate-free-papers.ts",
     "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
     "check:trusted": "tsx scripts/check-trusted.ts",

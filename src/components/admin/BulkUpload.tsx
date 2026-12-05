@@ -7,6 +7,7 @@ import { useMemo, useState } from "react";
 import { parseFileName } from "@/lib/admin/filenameParser";
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
+import { isAlwaysFreeCategory } from "@/shared/categories";
 import { STREAM } from "@/shared/i18n/dictionary";
 import { generateLabels } from "@/shared/i18n/labels";
 import { LANGS, type Lang, type Level, LEVELS, PARTS, type Part, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
@@ -128,8 +129,9 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
   async function run() {
     setMessage(null);
     if (!subjectId || !categoryId) return setMessage("Choose a subject and category first.");
-    const priceCents = isPaid ? Math.round(Number(price) * 100) : undefined;
-    if (isPaid && !(priceCents && priceCents >= 100)) return setMessage("Enter a price.");
+    const paid = isPaid && !isAlwaysFreeCategory(category?.slug);
+    const priceCents = paid ? Math.round(Number(price) * 100) : undefined;
+    if (paid && !(priceCents && priceCents >= 100)) return setMessage("Enter a price.");
     setBusy(true);
 
     // Upload whatever isn't uploaded yet, PARALLEL at a time.
@@ -154,7 +156,7 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
       "POST",
       "/api/admin/resources/bulk",
       {
-        shared: { medium, level, subjectId, categoryId, ...(sourceId ? { sourceId } : {}), isPaid, ...(priceCents ? { priceCents } : {}), status },
+        shared: { medium, level, subjectId, categoryId, ...(sourceId ? { sourceId } : {}), isPaid: paid, ...(priceCents ? { priceCents } : {}), status },
         rows: ready.map((r) => ({
           ...(r.year ? { year: r.year } : {}),
           ...(r.grade ? { grade: r.grade } : {}),
@@ -173,7 +175,7 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
 
     // Keep page-1 previews for books and other resources; free past papers use PaperCover.
     let thumbFailures = 0;
-    const needsPagePreview = isPaid || category?.slug !== "past-papers";
+    const needsPagePreview = paid || category?.slug !== "past-papers";
     if (needsPagePreview) {
       for (const [i, c] of res.data.created.entries()) {
         setMessage(`Making page-1 previews… ${i + 1}/${res.data.created.length}`);
@@ -261,12 +263,16 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
           </select>
         </Field>
         <Field label="Pricing">
-          <span className="flex items-center gap-2">
-            <label className="flex items-center gap-1 text-sm font-semibold">
-              <input type="checkbox" checked={isPaid} onChange={(e) => setIsPaid(e.target.checked)} /> Paid
-            </label>
-            {isPaid ? <input className={inputClass} type="number" min={1} placeholder="Rs." value={price} onChange={(e) => setPrice(e.target.value)} /> : null}
-          </span>
+          {isAlwaysFreeCategory(category?.slug) ? (
+            <span className="text-sm text-ink-2">Always free (paper category)</span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <label className="flex items-center gap-1 text-sm font-semibold">
+                <input type="checkbox" checked={isPaid} onChange={(e) => setIsPaid(e.target.checked)} /> Paid
+              </label>
+              {isPaid ? <input className={inputClass} type="number" min={1} placeholder="Rs." value={price} onChange={(e) => setPrice(e.target.value)} /> : null}
+            </span>
+          )}
         </Field>
         <Field label="Create as">
           <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
