@@ -1,20 +1,34 @@
 import { SITE_NAME } from "@/shared/brand";
 
-/** SL Book logo (public/brand/sl-book-*.png: transparent, trimmed; 960×597 intrinsic). */
-export function Wordmark({ className = "", priority = false }: { className?: string; priority?: boolean }) {
+/**
+ * Header logo. Phones (< 640px): the full logo's lettering is illegible at 34px tall, so they get
+ * the illustration only (32px, sl-book-mark-{64,96}.png) next to the name as real text. One
+ * <picture> so each screen downloads a single image.
+ */
+export function HeaderLogo() {
   return (
-    // Plain <img>: tiny pre-optimized palette PNGs with a 1x/2x srcset — next/image would add a round trip.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/brand/sl-book-240.png"
-      srcSet="/brand/sl-book-240.png 240w, /brand/sl-book-480.png 480w"
-      sizes="(min-width: 1024px) 71px, 55px"
-      alt={SITE_NAME}
-      width={240}
-      height={149}
-      decoding="async"
-      fetchPriority={priority ? "high" : undefined}
-      className={`h-10 w-auto object-contain ${className}`}
-    />
+    <span className="flex shrink-0 items-center gap-2">
+      <picture className="shrink-0">
+        <source
+          media="(min-width: 640px)"
+          srcSet="/brand/sl-book-240.png 240w, /brand/sl-book-480.png 480w"
+          sizes="(min-width: 1024px) 71px, 55px"
+          width={240}
+          height={149}
+        />
+        <img
+          src="/brand/sl-book-mark-64.png"
+          srcSet="/brand/sl-book-mark-64.png 2x, /brand/sl-book-mark-96.png 3x"
+          alt={SITE_NAME}
+          width={32}
+          height={32}
+          decoding="async"
+          className="block size-8 object-contain sm:h-[34px] sm:w-auto lg:h-11"
+        />
+      </picture>
+      <span aria-hidden lang="en" className="text-base leading-none font-bold whitespace-nowrap text-ink sm:hidden">
+        {SITE_NAME}
+      </span>
+    </span>
   );
 }

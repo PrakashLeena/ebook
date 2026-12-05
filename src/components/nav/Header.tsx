@@ -4,7 +4,7 @@ import type { Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 
 import { BackButton } from "./BackButton";
-import { Wordmark } from "./Hero";
+import { HeaderLogo } from "./Hero";
 import { LangSwitch } from "./LangSwitch";
 
 type HeaderProps =
@@ -15,6 +15,7 @@ type HeaderProps =
  * One sticky header bar on every page (docs/11 §2), inside the same container as the content
  * (max 1536px, px-4 / lg:px-8) so the logo lines up with the page and clears the margin line:
  *   [←] [SL Book logo] │ tagline (md+)            [த|EN|සි]
+ * Below 640px the logo becomes the 32px mark + "SL Book" as text (HeaderLogo).
  * Back and the language switch are absent on "/" (no `lang`).
  */
 export function Header({ lang, backHref, langPaths }: HeaderProps) {
@@ -24,7 +25,7 @@ export function Header({ lang, backHref, langPaths }: HeaderProps) {
       <div className="mx-auto flex h-14 w-full max-w-[1536px] items-center gap-2 px-4 lg:h-16 lg:px-8">
         {lang && backHref ? <BackButton href={backHref} label={t(lang, "back")} /> : null}
         <Link href={lang ? `/${lang}` : "/"} className="flex min-w-0 flex-1 items-center gap-3">
-          <Wordmark className="h-[34px] shrink-0 lg:h-11" />
+          <HeaderLogo />
           <span aria-hidden className="hidden h-7 w-px shrink-0 bg-line md:block" />
           <span lang={taglineLang} className="hidden min-w-0 truncate text-[15px] leading-tight font-semibold text-ink-2 md:block lg:text-base">
             {t(taglineLang, "heroTagline")}

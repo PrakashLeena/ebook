@@ -209,7 +209,8 @@ async function processSlBook(input: string) {
     .resize(side, side, { fit: "contain", background: TRANSPARENT })
     .png()
     .toBuffer();
-  for (const width of [512]) {
+  // 64/96: the 32px mobile header mark at 2x/3x (src/components/nav/Hero.tsx BrandMark).
+  for (const width of [64, 96, 512]) {
     const resized = sharp(markSquare).resize(width, width);
     const png = await resized.clone().png({ palette: true, quality: 90, effort: 10 }).toBuffer();
     const webp = await resized.clone().webp({ quality: 72, alphaQuality: 80, effort: 6, smartSubsample: true }).toBuffer();
