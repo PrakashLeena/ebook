@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, ownConsoleErrors, test } from "./fixtures";
 
 // docs/12 §1.2 — the intro video on the first full page load of a browser session.
 test.use({ preloader: true });
@@ -16,13 +16,9 @@ const goneAt = () =>
     }).observe(html, { attributes: true, attributeFilter: ["class"] });
   });
 
-test("preloader | first visit: video overlay, gone ≤ 3.3 s; next full load: none", async ({ page }) => {
+test("preloader | first visit: video overlay, gone ≤ 3.3 s; next full load: none", async ({ page, baseURL }) => {
   // The overlay is a child of <html> built before hydration: React must not complain about it.
-  const errors: string[] = [];
-  page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
-  });
-  page.on("pageerror", (e) => errors.push(e.message));
+  const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   expect(await page.evaluate(isOn)).toBe(true);
   await expect(page.locator(".preloader video")).toBeAttached();

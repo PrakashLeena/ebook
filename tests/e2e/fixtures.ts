@@ -1,6 +1,21 @@
-import { test as base } from "@playwright/test";
+import { type Page, test as base } from "@playwright/test";
 
 export { expect } from "@playwright/test";
+
+/**
+ * Console errors caused by our own origin. Third-party failures are left out: from CI runners
+ * PayHere's banner host answers some requests with CORP same-origin (ERR_BLOCKED_BY_RESPONSE),
+ * which says nothing about our page.
+ */
+export function ownConsoleErrors(page: Page, origin: string): string[] {
+  const errors: string[] = [];
+  page.on("console", (m) => {
+    const url = m.location().url;
+    if (m.type() === "error" && (!url || url.startsWith(origin))) errors.push(`${m.text()} (${url || "inline"})`);
+  });
+  page.on("pageerror", (e) => errors.push(e.message));
+  return errors;
+}
 
 /**
  * Every e2e page starts with the preloader already "seen" in this session (sessionStorage flag),
@@ -9,7 +24,8 @@ export { expect } from "@playwright/test";
  */
 export const test = base.extend<{ preloader: boolean }>({
   preloader: [false, { option: true }],
-  context: async ({ context, preloader }, use) => {
+  // (Playwright's `use` callback is named `provide`: eslint's rules-of-hooks flags `use(…)`.)
+  context: async ({ context, preloader }, provide) => {
     if (!preloader) {
       await context.addInitScript(() => {
         try {
@@ -19,6 +35,6 @@ export const test = base.extend<{ preloader: boolean }>({
         }
       });
     }
-    await use(context);
+    await provide(context);
   },
 });

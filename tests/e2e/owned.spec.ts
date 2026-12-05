@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { expect, ownConsoleErrors, test } from "./fixtures";
 
 // "Open in Library" ownership check (BuyOrOpen → GET /api/me/owned) must stay silent for
 // anonymous visitors: always 200, never a console error.
@@ -10,12 +10,8 @@ test("owned | anonymous: /api/me/owned is 200 {signedIn:false}", async ({ reques
 });
 
 for (const path of ["/en/books", "/ta/books"]) {
-  test(`owned | anonymous ${path}: zero console errors, Buy shown`, async ({ page }) => {
-    const errors: string[] = [];
-    page.on("console", (m) => {
-      if (m.type() === "error") errors.push(m.text());
-    });
-    page.on("pageerror", (e) => errors.push(e.message));
+  test(`owned | anonymous ${path}: zero console errors, Buy shown`, async ({ page, baseURL }) => {
+    const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
     const owned: number[] = [];
     page.on("response", (r) => {
       if (r.url().endsWith("/api/me/owned")) owned.push(r.status());
