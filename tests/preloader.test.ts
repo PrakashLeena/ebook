@@ -4,14 +4,13 @@ import { decidePreloader, preloaderInlineScript, type PreloaderInput } from "@/s
 
 const first: PreloaderInput = { path: "/", seen: false, reducedMotion: false, saveData: false, effectiveType: "4g" };
 
-describe("decidePreloader (docs/12 §1.2)", () => {
-  it("shows the video on the first full load of a session", () => {
-    expect(decidePreloader(first)).toBe("video");
-    expect(decidePreloader({ ...first, path: "/ta/al/bio-maths" })).toBe("video");
+describe("decidePreloader (docs/12 §1.2, docs/13 A2)", () => {
+  it("shows the video on the first-ever visit to a home entry page", () => {
+    for (const path of ["/", "/ta", "/en", "/si"]) expect(decidePreloader({ ...first, path }), path).toBe("video");
     expect(decidePreloader({ ...first, effectiveType: "" })).toBe("video");
   });
 
-  it("never again in the same session", () => {
+  it("never once seen in this browser (or with no usable storage)", () => {
     expect(decidePreloader({ ...first, seen: true })).toBe("none");
     expect(decidePreloader({ ...first, seen: true, reducedMotion: true })).toBe("none");
   });
@@ -27,13 +26,24 @@ describe("decidePreloader (docs/12 §1.2)", () => {
     expect(decidePreloader({ ...first, effectiveType: "3g" })).toBe("video");
   });
 
-  it("never on admin, API, Library reader, checkout, payment or sign-in pages", () => {
-    for (const path of ["/admin", "/admin/resources", "/api/me/owned", "/en/library/abc", "/ta/checkout/abc", "/si/payment/return", "/en/login", "/ta/account"]) {
+  it("never on a deep link: any page other than / and /{ta,en,si}", () => {
+    for (const path of [
+      "/ta/al",
+      "/ta/al/bio-maths",
+      "/en/books",
+      "/en/books/some-book",
+      "/si/paper/2021-al-physics",
+      "/en/terms",
+      "/en/checkout/abc",
+      "/en/login",
+      "/admin",
+      "/api/health",
+      "/fr",
+      "/english",
+      "/ta/x",
+    ]) {
       expect(decidePreloader({ ...first, path }), path).toBe("none");
-    }
-    // Similar-looking public routes still get it.
-    for (const path of ["/administrator", "/en/books", "/en/paymentinfo"]) {
-      expect(decidePreloader({ ...first, path }), path).toBe("video");
+      expect(decidePreloader({ ...first, path, reducedMotion: true }), path).toBe("none");
     }
   });
 });
@@ -42,7 +52,10 @@ describe("preloaderInlineScript", () => {
   it("is valid standalone JavaScript embedding the same decision", () => {
     const script = preloaderInlineScript("Skip </script> ›");
     expect(() => new Function(script)).not.toThrow();
-    expect(script).toContain('"slb_pl"');
+    expect(script).toContain('"slb_pl_seen"');
+    expect(script).toContain("localStorage");
+    expect(script).toMatch(/--preloader-bg",\s*"#[0-9a-f]{6}"/);
+    expect(script).toMatch(/--preloader-lift",\s*"1\.\d+"/);
     expect(script).not.toContain("</script>"); // label cannot close the inline <script>
     expect(script).not.toMatch(/\bimport\b|\brequire\(/);
   });

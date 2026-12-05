@@ -18,7 +18,7 @@ export function ownConsoleErrors(page: Page, origin: string): string[] {
 }
 
 /**
- * Every e2e page starts with the preloader already "seen" in this session (sessionStorage flag),
+ * Every e2e page starts with the preloader already "seen" in this browser (localStorage flag),
  * so layout / navigation checks measure the page, not the 3 s intro overlay.
  * Preloader tests opt back in with `test.use({ preloader: true })`.
  */
@@ -29,9 +29,9 @@ export const test = base.extend<{ preloader: boolean }>({
     if (!preloader) {
       await context.addInitScript(() => {
         try {
-          sessionStorage.setItem("slb_pl", "1");
+          localStorage.setItem("slb_pl_seen", "1");
         } catch {
-          // about:blank and opaque origins have no sessionStorage
+          // about:blank and opaque origins have no localStorage
         }
       });
     }

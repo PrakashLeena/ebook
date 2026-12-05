@@ -1,21 +1,25 @@
+import { PRELOADER_BG, PRELOADER_LIFT } from "@/config/preloader";
+
 /**
- * Video preloader decision (docs/12 §1.2) — shared by the inline <head> script and unit tests.
+ * Video preloader decision (docs/12 §1.2, docs/13 A2) — shared by the inline <head> script and unit tests.
  *
  * `decidePreloader` is serialised with Function#toString into that script, so it must stay
  * self-contained: no imports, no references to module-level values, plain syntax only.
  */
 
-export const PRELOADER_SESSION_KEY = "slb_pl";
-/** Hard cap from navigation start: the fade starts by then (2.95 s leaves timer slack) and the
- *  overlay is gone ≤ 3.3 s. */
-export const PRELOADER_CAP_MS = 2950;
+/** localStorage flag (sessionStorage if localStorage throws): set once the preloader has shown,
+ *  so it plays on the first-ever visit of this browser only. */
+export const PRELOADER_SEEN_KEY = "slb_pl_seen";
+/** Hard cap from navigation start: the fade starts by then (3.45 s leaves timer slack) and the
+ *  overlay is gone ≤ 3.8 s. The ×3 video is ≈ 3.2 s. */
+export const PRELOADER_CAP_MS = 3450;
 /** Reduced motion: the logo poster instead of the video, for at most this long from when it shows (no fade). */
 export const PRELOADER_POSTER_MS = 600;
 export const PRELOADER_FADE_MS = 300;
 
 export type PreloaderInput = {
   path: string;
-  /** sessionStorage already has the flag (shown earlier in this browser session). */
+  /** Storage already has the flag (shown before in this browser), or no storage is usable. */
   seen: boolean;
   reducedMotion: boolean;
   saveData: boolean;
@@ -27,9 +31,9 @@ export type PreloaderMode = "video" | "poster" | "none";
 
 export function decidePreloader(input: PreloaderInput): PreloaderMode {
   if (input.seen) return "none";
-  // Never on admin, APIs, the Library reader, checkout / payment pages, or the sign-in steps of
-  // those flows (checkout redirects to /login when signed out).
-  if (/^\/(admin|api)(\/|$)|^\/(ta|en|si)\/(library|checkout|payment|login|account)(\/|$)/.test(input.path)) return "none";
+  // Home entry pages only ("/", "/ta", "/en", "/si" exactly): a visitor landing on any inner page
+  // (from Google, a shared link, checkout…) never sees it.
+  if (!/^\/((ta|en|si)\/?)?$/.test(input.path)) return "none";
   if (input.saveData || input.effectiveType === "2g" || input.effectiveType === "slow-2g") return "none";
   if (input.reducedMotion) return "poster";
   return "video";
@@ -52,13 +56,15 @@ export function preloaderInlineScript(skipLabel: string): string {
   const label = JSON.stringify(skipLabel).replace(/</g, "\\u003c");
   return `(function(){try{
 var decide=${decidePreloader.toString()};
-var h=document.documentElement,c=navigator.connection||{},k=${JSON.stringify(PRELOADER_SESSION_KEY)};
-var mode=decide({path:location.pathname,seen:sessionStorage.getItem(k)==="1",reducedMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,saveData:!!c.saveData,effectiveType:c.effectiveType||""});
+var h=document.documentElement,c=navigator.connection||{},k=${JSON.stringify(PRELOADER_SEEN_KEY)},st=null;
+try{localStorage.getItem(k);st=localStorage;}catch(e){try{sessionStorage.getItem(k);st=sessionStorage;}catch(e2){}}
+var mode=decide({path:location.pathname,seen:!st||st.getItem(k)==="1",reducedMotion:matchMedia("(prefers-reduced-motion: reduce)").matches,saveData:!!c.saveData,effectiveType:c.effectiveType||""});
 if(mode==="none")return;
-sessionStorage.setItem(k,"1");
+st.setItem(k,"1");
+h.style.setProperty("--preloader-bg",${JSON.stringify(PRELOADER_BG)});h.style.setProperty("--preloader-lift",${JSON.stringify(String(PRELOADER_LIFT))});
 h.classList.add("pl-on");h.setAttribute("data-pl",mode);
 var done=false,box=null,stall=0,fade=mode==="poster"?0:${PRELOADER_FADE_MS};
-function hide(){if(done)return;done=true;clearTimeout(stall);document.removeEventListener("pointerdown",hide,true);document.removeEventListener("keydown",esc,true);h.classList.add("pl-out");setTimeout(function(){h.classList.remove("pl-on","pl-out");h.removeAttribute("data-pl");if(box)box.remove();},fade);}
+function hide(){if(done)return;done=true;clearTimeout(stall);document.removeEventListener("pointerdown",hide,true);document.removeEventListener("keydown",esc,true);h.classList.add("pl-out");setTimeout(function(){h.classList.remove("pl-on","pl-out");h.removeAttribute("data-pl");h.style.removeProperty("--preloader-bg");h.style.removeProperty("--preloader-lift");if(!h.getAttribute("style"))h.removeAttribute("style");if(box)box.remove();},fade);}
 function esc(e){if(e.key==="Escape")hide();}
 window.__slbPl={hide:hide,shownAt:performance.now()};
 document.addEventListener("pointerdown",hide,true);document.addEventListener("keydown",esc,true);
@@ -66,15 +72,18 @@ if(mode==="video"){
 box=document.createElement("div");box.className="preloader";box.setAttribute("aria-hidden","true");
 // The frames are drawn into a <canvas> (never an LCP candidate); the <video> source is 1px, so the
 // overlay does not become the page's Largest Contentful Paint — the page content stays LCP.
+// Each frame is drawn 2px larger than the canvas (1px off every edge) so compression fringes at the
+// frame border are cropped; the overlay is the video's own sampled colour, and the CSS lift +
+// multiply (globals.css) keys the mottled paper to exactly that colour, so there is no box.
 var cv=document.createElement("canvas");cv.className="preloader__video";cv.width=704;cv.height=396;var g=cv.getContext("2d");
 var v=document.createElement("video");v.className="preloader__src";v.muted=true;v.defaultMuted=true;v.autoplay=true;v.playsInline=true;v.preload="auto";
 v.setAttribute("muted","");v.setAttribute("playsinline","");
 [["webm","video/webm"],["mp4","video/mp4"]].forEach(function(f){var s=document.createElement("source");s.src="/preloader/preloader."+f[0];s.type=f[1];v.appendChild(s);});
 var rvfc=typeof v.requestVideoFrameCallback==="function";
-function draw(){if(done)return;if(v.readyState>=2)g.drawImage(v,0,0,704,396);if(rvfc)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw);}
+function draw(){if(done)return;if(v.readyState>=2)g.drawImage(v,-1,-1,706,398);if(rvfc)v.requestVideoFrameCallback(draw);else requestAnimationFrame(draw);}
 function watch(ms){clearTimeout(stall);stall=setTimeout(hide,typeof ms==="number"?ms:${PRELOADER_STALL_MS});}
 function ok(){clearTimeout(stall);}
-v.addEventListener("ended",function(){if(v.readyState>=2)g.drawImage(v,0,0,704,396);hide();});v.addEventListener("error",hide,true);v.addEventListener("stalled",watch);v.addEventListener("waiting",watch);v.addEventListener("playing",ok);v.addEventListener("timeupdate",ok);
+v.addEventListener("ended",function(){if(v.readyState>=2)g.drawImage(v,-1,-1,706,398);hide();});v.addEventListener("error",hide,true);v.addEventListener("stalled",watch);v.addEventListener("waiting",watch);v.addEventListener("playing",ok);v.addEventListener("timeupdate",ok);
 var b=document.createElement("button");b.type="button";b.tabIndex=-1;b.className="preloader__skip";b.textContent=${label};
 box.appendChild(cv);box.appendChild(v);box.appendChild(b);h.appendChild(box);watch(${PRELOADER_START_MS});draw();
 }

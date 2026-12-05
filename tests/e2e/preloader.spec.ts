@@ -1,6 +1,8 @@
+import { PRELOADER_BG, PRELOADER_LIFT } from "../../src/config/preloader";
+
 import { expect, ownConsoleErrors, test } from "./fixtures";
 
-// docs/12 §1.2 — the intro video on the first full page load of a browser session.
+// docs/12 §1.2, docs/13 A2 — the intro video on the first-ever visit, home entry pages only.
 test.use({ preloader: true });
 
 const isOn = () => document.documentElement.classList.contains("pl-on");
@@ -16,25 +18,59 @@ const goneAt = () =>
     }).observe(html, { attributes: true, attributeFilter: ["class"] });
   });
 
-test("preloader | first visit: video overlay, gone ≤ 3.3 s; next full load: none", async ({ page, baseURL }) => {
+test("preloader | first-ever visit: video overlay, gone ≤ 3.8 s; never again in this browser", async ({ page, context, baseURL }) => {
   // The overlay is a child of <html> built before hydration: React must not complain about it.
   const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   expect(await page.evaluate(isOn)).toBe(true);
   await expect(page.locator(".preloader video")).toBeAttached();
   await expect(page.locator("main")).toBeAttached(); // content still renders underneath
+  expect(await page.evaluate(() => localStorage.getItem("slb_pl_seen"))).toBe("1");
 
-  expect(await page.evaluate(goneAt)).toBeLessThanOrEqual(3300);
+  expect(await page.evaluate(goneAt)).toBeLessThanOrEqual(3800);
   await expect(page.locator(".preloader")).toHaveCount(0);
   // Hydrated and interactive: the language card navigates client-side.
   await page.locator('a[href="/en"]').first().click();
   await expect(page).toHaveURL(/\/en$/);
   expect(errors).toEqual([]);
 
-  // Same session, another full page load (different root layout): never again.
-  await page.goto("/en/books", { waitUntil: "domcontentloaded" });
+  // Another full load of a home page, and a new tab (new session) in the same browser: never again.
+  await page.goto("/ta", { waitUntil: "domcontentloaded" });
   expect(await page.evaluate(isOn)).toBe(false);
-  await expect(page.locator(".preloader")).toHaveCount(0);
+  const tab = await context.newPage();
+  await tab.goto("/", { waitUntil: "domcontentloaded" });
+  expect(await tab.evaluate(isOn)).toBe(false);
+  await expect(tab.locator(".preloader")).toHaveCount(0);
+});
+
+test("preloader | overlay is the video's own colour edge to edge (no box)", async ({ page }) => {
+  await page.goto("/si", { waitUntil: "domcontentloaded" });
+  await expect(page.locator(".preloader")).toBeAttached();
+  const { overlay, canvas, corners } = await page.evaluate(async () => {
+    const box = document.querySelector<HTMLElement>(".preloader")!;
+    const cv = box.querySelector("canvas")!;
+    // Wait for a few decoded frames.
+    await new Promise((r) => setTimeout(r, 700));
+    const g = cv.getContext("2d")!;
+    const px = (x: number, y: number) => Array.from(g.getImageData(x, y, 1, 1).data.slice(0, 3));
+    const cs = getComputedStyle(cv);
+    return {
+      overlay: getComputedStyle(box).backgroundColor,
+      canvas: [cs.borderTopWidth, cs.borderRadius, cs.boxShadow, cs.filter, cs.mixBlendMode],
+      corners: [px(2, 2), px(cv.width - 3, 2), px(2, cv.height - 3), px(cv.width - 3, cv.height - 3)],
+    };
+  });
+  const hex = PRELOADER_BG.slice(1).match(/../g)!.map((h) => parseInt(h, 16));
+  expect(overlay).toBe(`rgb(${hex.join(", ")})`);
+  expect(canvas).toEqual(["0px", "0px", "none", `brightness(${PRELOADER_LIFT})`, "multiply"]);
+  // The decoded corners are near the overlay colour, and the lift takes them to white, so after
+  // multiply they show as the overlay colour itself (within 1%).
+  for (const c of corners) {
+    for (let i = 0; i < 3; i++) {
+      expect(Math.abs(c[i] - hex[i])).toBeLessThanOrEqual(8);
+      expect(Math.min(255, c[i] * PRELOADER_LIFT)).toBeGreaterThanOrEqual(252);
+    }
+  }
 });
 
 test("preloader | Skip / tap hides it at once", async ({ page }) => {
@@ -59,11 +95,16 @@ test("preloader | reduced motion: poster only, ~600 ms", async ({ browser }) => 
   await context.close();
 });
 
-test("preloader | never on excluded routes or without JavaScript", async ({ browser, page }) => {
-  // Checkout redirects to /en/login when signed out — both are excluded.
-  await page.goto("/en/checkout/000000000000000000000000", { waitUntil: "domcontentloaded" });
-  expect(await page.evaluate(isOn)).toBe(false);
-  expect(await page.evaluate(() => sessionStorage.getItem("slb_pl"))).toBeNull();
+test("preloader | never on a deep link (and that visit does not use up the first one), nor without JavaScript", async ({ browser, page }) => {
+  for (const path of ["/en/books", "/ta/al/bio-maths/physics", "/si/terms", "/en/checkout/000000000000000000000000"]) {
+    await page.goto(path, { waitUntil: "domcontentloaded" });
+    expect(await page.evaluate(isOn), path).toBe(false);
+    await expect(page.locator(".preloader"), path).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("slb_pl_seen")), path).toBeNull();
+  }
+  // The same visitor then opens a home page: still their first time there.
+  await page.goto("/en", { waitUntil: "domcontentloaded" });
+  expect(await page.evaluate(isOn)).toBe(true);
 
   const noJs = await browser.newContext({ javaScriptEnabled: false });
   const p2 = await noJs.newPage();
