@@ -89,7 +89,8 @@ export function MiniFooter({ lang }: { lang: Lang }) {
           </span>
         ))}
       </nav>
-      <BusinessLine lang={lang} className="mx-auto max-w-xl pt-1.5 text-[9px] leading-tight text-paper/90" />
+      {/* No top padding (docs/13 A3): the links' 24px tap boxes already leave 4px under the text. */}
+      <BusinessLine lang={lang} className="mx-auto max-w-xl text-[9px] leading-tight text-paper/90" />
       <p className="mx-auto max-w-xl text-[9px] leading-tight text-paper/85">{t(lang, "notAffiliated")}</p>
       <DevelopedBy lang={lang} />
     </footer>
@@ -102,9 +103,10 @@ export function Footer({ lang, paymentBanner = false }: { lang: Lang; paymentBan
     <footer className="mt-8 bg-ink px-4 py-4 text-sm text-paper">
       <div className="mx-auto flex max-w-[1536px] flex-col items-center gap-2 text-center">
         {paymentBanner ? <PayHereBanner lang={lang} /> : null}
-        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap justify-center gap-x-4 gap-y-1">
+        {/* One 8px rhythm between every row (gap-2); wrapped link rows touch, each link a 24px tap box. */}
+        <nav aria-label={t(lang, "footerNavigation")} className="flex flex-wrap justify-center gap-x-4">
           {links(lang).map((l) => (
-            <Link key={l.href} href={l.href} className="text-paper/90 hover:underline">
+            <Link key={l.href} href={l.href} className="inline-flex min-h-6 items-center text-paper/90 hover:underline">
               {l.label}
             </Link>
           ))}
