@@ -1,12 +1,13 @@
 "use client";
 
-import { ArrowRight, Search, ShoppingCart } from "lucide-react";
+import { ArrowRight, Search } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type CSSProperties, useEffect, useState } from "react";
 
 import { BookCover } from "@/components/resources/PaperCover";
+import { BuyOrOpen } from "@/components/store/BuyOrOpen";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import type { Lang } from "@/shared/i18n/locales";
 import { resourceUrl } from "@/shared/urls";
@@ -39,6 +40,7 @@ export type StoreStrings = {
   empty: string;
   browseFree: string;
   buy: string;
+  openInLibrary: string;
   ribbon: string;
 };
 
@@ -245,14 +247,14 @@ function BookCard({ item: i, lang, strings, index }: { item: StoreCard; lang: La
         <p className="text-xs leading-snug text-ink-2 wrap-anywhere">{i.meta}</p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-1.5 pt-1.5">
           <span className="text-[15px] font-extrabold text-ink tabular-nums">{i.price}</span>
-          <a
-            href={`/${lang}/checkout/${i.id}`}
-            rel="nofollow"
-            className="btn-primary flex min-h-10 shrink-0 items-center gap-1.5 rounded-[10px] bg-paid px-3 text-[13px] font-bold text-white hover:bg-paid"
-          >
-            <ShoppingCart aria-hidden size={15} />
-            {strings.buy}
-          </a>
+          <BuyOrOpen
+            lang={lang}
+            id={i.id}
+            buyLabel={strings.buy}
+            openLabel={strings.openInLibrary}
+            iconSize={15}
+            className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-bold"
+          />
         </div>
       </div>
     </li>

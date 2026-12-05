@@ -64,6 +64,7 @@ export default async function StorePage({ params }: PageProps<"/[lang]/books">) 
     empty: t(lang, "noBooksYet"),
     browseFree: t(lang, "browseFreePapers"),
     buy: t(lang, "buy"),
+    openInLibrary: t(lang, "openInLibrary"),
     ribbon: t(lang, "bookRibbon"),
   };
   const grid = { lang, items: cards, levels, freeHref: `/${lang}/al/past-papers`, strings };

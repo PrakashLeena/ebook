@@ -39,6 +39,7 @@ export const ui = {
   free: { en: "Free", si: "නොමිලේ", ta: "இலவசம்" },
   paid: { en: "Paid", si: "මුදල් ගෙවා", ta: "கட்டணம்" },
   buy: { en: "Buy", si: "මිලදී ගන්න", ta: "வாங்கு" },
+  openInLibrary: { en: "Open in Library", si: "පුස්තකාලයේ විවෘත කරන්න", ta: "நூலகத்தில் திற" },
   price: { en: "Price", si: "මිල", ta: "விலை" },
   owned: { en: "Purchased", si: "මිලදී ගත්", ta: "வாங்கியது" },
   login: { en: "Log in", si: "පිවිසෙන්න", ta: "உள்நுழை" },

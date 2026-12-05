@@ -1,6 +1,6 @@
 import "server-only";
 
-import { BadgeCheck, BookOpenText, MonitorSmartphone, RotateCcw, ShoppingCart, Stamp } from "lucide-react";
+import { BadgeCheck, BookOpenText, MonitorSmartphone, RotateCcw, Stamp } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -8,6 +8,7 @@ import { PageShell } from "@/components/nav/PageShell";
 import { BookCover } from "@/components/resources/PaperCover";
 import type { ResourcePageData } from "@/components/resources/resourcePageData";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { BuyOrOpen } from "@/components/store/BuyOrOpen";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { siteConfig } from "@/config/site";
 import { getStore } from "@/lib/db/queries/store";
@@ -44,7 +45,6 @@ export async function BookDetail({ data: d }: { data: ResourcePageData }) {
   const subjectName = names.subject.names[lang];
   const mediumLabel = MEDIUM_LABEL[r.medium][lang];
   const price = r.priceCents ? formatPrice(r.priceCents, lang) : "";
-  const checkout = `/${lang}/checkout/${r.id}`;
 
   const chips = [
     r.level === "grade" && r.grade != null ? GRADE_LABEL(r.grade)[lang] : LEVEL_SHORT[r.level][lang],
@@ -73,15 +73,15 @@ export async function BookDetail({ data: d }: { data: ResourcePageData }) {
     { icon: BadgeCheck, text: t(lang, "getTwoDevices") },
   ];
 
+  // Buy for everyone; "Open in Library" once the signed-in student's library lists this book.
   const buyButton = (className: string) => (
-    <a
-      href={checkout}
-      rel="nofollow"
-      className={`btn-primary flex items-center justify-center gap-2 rounded-xl bg-paid px-4 font-bold text-white hover:bg-paid ${className}`}
-    >
-      <ShoppingCart aria-hidden size={18} />
-      {t(lang, "buy")}
-    </a>
+    <BuyOrOpen
+      lang={lang}
+      id={r.id}
+      buyLabel={t(lang, "buy")}
+      openLabel={t(lang, "openInLibrary")}
+      className={`flex items-center justify-center gap-2 rounded-xl px-4 font-bold ${className}`}
+    />
   );
 
   return (
