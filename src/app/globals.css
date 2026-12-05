@@ -300,6 +300,44 @@ body:has(.landing-surface) .site-background__overlay {
     line-height: 1.25;
     overflow-wrap: anywhere;
   }
+  /* Book text cover: title instead of year, gold corner ribbon. */
+  .paper-cover--book {
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding-top: 1.4rem;
+  }
+  .paper-cover__title {
+    color: #1b2a4a;
+    font-size: clamp(0.8rem, 9cqi, 1.15rem);
+    font-weight: 800;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    overflow: hidden;
+  }
+  .paper-cover--book .paper-cover__medium {
+    margin-top: auto;
+  }
+  .paper-cover__ribbon {
+    position: absolute;
+    top: 0.7rem;
+    right: -2.1rem;
+    width: 7.5rem;
+    rotate: 40deg;
+    background: var(--color-paid);
+    color: #fff;
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    line-height: 1.5;
+    text-align: center;
+    box-shadow: 0 1px 3px rgb(27 42 74 / 0.25);
+  }
+  .book-card {
+    background: #fff;
+  }
   .paper-cover-link:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 3px;

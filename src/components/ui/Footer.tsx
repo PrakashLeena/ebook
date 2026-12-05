@@ -53,19 +53,22 @@ function BusinessLine({ lang, className }: { lang: Lang; className: string }) {
   );
 }
 
+/** PayHere's banner inside a white rounded pill, at most 40px tall (docs/11 §4.1). */
 export function PayHereBanner({ lang, className = "" }: { lang: Lang; className?: string }) {
   return (
-    // Plain <img>: an external, already-optimized banner — next/image would proxy it through our server.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={PAYHERE_BANNER.src}
-      width={PAYHERE_BANNER.width}
-      height={PAYHERE_BANNER.height}
-      alt={t(lang, "payhereBannerAlt")}
-      loading="lazy"
-      decoding="async"
-      className={`h-auto w-full max-w-[560px] rounded bg-white ${className}`}
-    />
+    <span className={`inline-flex h-10 max-w-full items-center rounded-full bg-white px-4 shadow-sm ${className}`}>
+      {/* Plain <img>: an external, already-optimized banner — next/image would proxy it through our server. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={PAYHERE_BANNER.src}
+        width={PAYHERE_BANNER.width}
+        height={PAYHERE_BANNER.height}
+        alt={t(lang, "payhereBannerAlt")}
+        loading="lazy"
+        decoding="async"
+        className="h-auto max-h-7 w-auto max-w-full"
+      />
+    </span>
   );
 }
 
