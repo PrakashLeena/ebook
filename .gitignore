@@ -47,3 +47,8 @@ next-env.d.ts
 
 # Local review artefacts (screenshots, Lighthouse, matrices)
 /docs11-report/
+
+# Elaboration source media & import work folders (docs/13 A4) — never committed or deployed
+/elaborations/
+/content-import/
+/content-qa/
