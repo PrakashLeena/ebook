@@ -1,0 +1,166 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { audioTtlSec, buildFrameHtml, frameCsp, pickView, watermarkDataUri } from "@/lib/elaborations/frame";
+
+// docs/15 P1.4 / docs/13 C3: GET /api/elaborations/[id]/frame.
+class AuthError extends Error {
+  constructor(public readonly status: 401 | 403) {
+    super("auth");
+  }
+}
+const requireLibraryUser = vi.fn();
+const requireAdmin = vi.fn();
+vi.mock("@/lib/auth/session", () => ({
+  AuthError,
+  requireLibraryUser: () => requireLibraryUser(),
+  requireAdmin: () => requireAdmin(),
+  authErrorResponse: (e: unknown) => {
+    if (e instanceof AuthError) return Response.json({ error: "Unauthorized" }, { status: e.status });
+    throw e;
+  },
+}));
+const frameItem = vi.fn();
+vi.mock("@/lib/elaborations/serve", () => ({ frameItem: (id: string, o: unknown) => frameItem(id, o) }));
+const openableIds = vi.fn();
+vi.mock("@/lib/library/owned", () => ({ openableIds: (u: string, ids: string[]) => openableIds(u, ids) }));
+const getObjectBytes = vi.fn();
+vi.mock("@/lib/r2/objects", () => ({ getObjectBytes: (b: string, k: string) => getObjectBytes(b, k) }));
+const presignGet = vi.fn();
+vi.mock("@/lib/r2/presign", () => ({ presignGet: (b: string, k: string, o: unknown) => presignGet(b, k, o) }));
+const rateLimit = vi.fn();
+vi.mock("@/lib/security/ratelimit", () => ({ rateLimit: (n: string, id: string) => rateLimit(n, id) }));
+vi.mock("@/lib/security/ip", () => ({ clientIp: () => "1.2.3.4", hashIp: () => "iphash" }));
+
+const ID = "0123456789abcdef01234567";
+const AUDIO_URL = "https://bucket.acct.r2.cloudflarestorage.com/elab/x/audio.m4a?X-Amz-Signature=abc&X-Amz-Expires=2295";
+const PC = `<!DOCTYPE html><html><body><h1>PC</h1><audio id="audio" src="{{AUDIO_URL}}"></audio></body></html>`;
+const MOBILE = `<!DOCTYPE html><html><body><h1>MOBILE</h1><audio src="{{AUDIO_URL}}"></audio></body></html>`;
+const video = {
+  format: "html-video",
+  r2Key: `elab/${ID}/aaaaaaaa/index.html`,
+  mobileKey: `elab/${ID}/bbbbbbbb/mobile.html`,
+  audioKey: `elab/${ID}/cccccccc/audio.m4a`,
+  audioMime: "audio/mp4",
+  durationSec: 1095,
+};
+
+const req = (query = "", ua = "Mozilla/5.0 (Windows NT 10.0)") =>
+  new Request(`http://localhost:3000/api/elaborations/${ID}/frame${query}`, { headers: { "user-agent": ua } });
+const ctx = (id = ID) => ({ params: Promise.resolve({ id }) });
+const load = async () => (await import("@/app/api/elaborations/[id]/frame/route")).GET;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  requireLibraryUser.mockResolvedValue({ user: { id: "u1", role: "STUDENT", name: "Kavya", email: "kavya@example.lk" } });
+  requireAdmin.mockRejectedValue(new AuthError(403));
+  frameItem.mockResolvedValue(video);
+  openableIds.mockResolvedValue(new Set([ID]));
+  rateLimit.mockResolvedValue({ ok: true });
+  getObjectBytes.mockImplementation(async (_b: string, key: string) => new TextEncoder().encode(key.endsWith("mobile.html") ? MOBILE : PC));
+  presignGet.mockResolvedValue(AUDIO_URL);
+});
+
+describe("GET /api/elaborations/[id]/frame", () => {
+  it("anonymous → 401, nothing read", async () => {
+    requireLibraryUser.mockRejectedValue(new AuthError(401));
+    const res = await (await load())(req(), ctx());
+    expect(res.status).toBe(401);
+    expect(getObjectBytes).not.toHaveBeenCalled();
+  });
+
+  it("paid and not owned → 403, nothing read", async () => {
+    openableIds.mockResolvedValue(new Set());
+    const res = await (await load())(req(), ctx());
+    expect(res.status).toBe(403);
+    expect(getObjectBytes).not.toHaveBeenCalled();
+    expect(presignGet).not.toHaveBeenCalled();
+  });
+
+  it("free (signed in) or owned → 200 with the sandbox CSP and no-store / noindex", async () => {
+    const res = await (await load())(req("?view=pc"), ctx());
+    expect(res.status).toBe(200);
+    expect(openableIds).toHaveBeenCalledWith("u1", [ID]);
+    expect(frameItem).toHaveBeenCalledWith(ID, { preview: false });
+    const csp = res.headers.get("content-security-policy")!;
+    expect(csp).toMatch(/^sandbox allow-scripts;/);
+    expect(csp).not.toContain("allow-same-origin");
+    expect(csp).toContain("frame-ancestors 'self'");
+    expect(csp).toContain("media-src https://bucket.acct.r2.cloudflarestorage.com");
+    expect(csp).toContain("https://fonts.googleapis.com");
+    expect(res.headers.get("x-frame-options")).toBe("SAMEORIGIN");
+    expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(res.headers.get("x-robots-tag")).toContain("noindex");
+  });
+
+  it("replaces {{AUDIO_URL}} with a presigned URL valid for duration + 20 min, and adds the watermark", async () => {
+    const res = await (await load())(req("?view=pc&t=120"), ctx());
+    const html = await res.text();
+    expect(html).not.toContain("{{AUDIO_URL}}");
+    expect(html).toContain(`src="${AUDIO_URL.replace(/&/g, "&amp;")}"`);
+    expect(presignGet).toHaveBeenCalledWith("private", video.audioKey, { ttlSeconds: 1095 + 1200, contentType: "audio/mp4" });
+    expect(html).toContain("__slb_wm");
+    expect(html).toContain(encodeURIComponent("kavya@example.lk"));
+    expect(html).toContain('"start":120');
+    expect(html.indexOf("__slb_wm")).toBeLessThan(html.indexOf("</body>"));
+  });
+
+  it("serves mobile.html only for view=mobile (or a phone UA on auto) when one exists", async () => {
+    const GET = await load();
+    expect(await (await GET(req("?view=mobile"), ctx())).text()).toContain("MOBILE");
+    expect(await (await GET(req("?view=pc"), ctx())).text()).toContain("<h1>PC</h1>");
+    expect(await (await GET(req("", "Mozilla/5.0 (Linux; Android 12) Mobile"), ctx())).text()).toContain("MOBILE");
+    expect(await (await GET(req(""), ctx())).text()).toContain("<h1>PC</h1>");
+    frameItem.mockResolvedValue({ ...video, mobileKey: undefined });
+    expect(await (await GET(req("?view=mobile"), ctx())).text()).toContain("<h1>PC</h1>");
+  });
+
+  it("notes have no audio: no presign, media-src 'none'", async () => {
+    frameItem.mockResolvedValue({ format: "html-notes", r2Key: video.r2Key });
+    const res = await (await load())(req(), ctx());
+    expect(res.status).toBe(200);
+    expect(presignGet).not.toHaveBeenCalled();
+    expect(res.headers.get("content-security-policy")).toContain("media-src 'none'");
+  });
+
+  it("a fresh admin previews drafts without an entitlement; unknown / archived → 404", async () => {
+    requireLibraryUser.mockResolvedValue({ user: { id: "a1", role: "ADMIN", name: "Admin", email: "a@x.lk" } });
+    requireAdmin.mockResolvedValue({ id: "a1" });
+    const res = await (await load())(req(), ctx());
+    expect(res.status).toBe(200);
+    expect(frameItem).toHaveBeenCalledWith(ID, { preview: true });
+    expect(openableIds).not.toHaveBeenCalled();
+    frameItem.mockResolvedValue(null);
+    expect((await (await load())(req(), ctx())).status).toBe(404);
+    expect((await (await load())(req(), ctx("nope"))).status).toBe(404);
+  });
+
+  it("rate limited → 429 with Retry-After", async () => {
+    rateLimit.mockResolvedValueOnce({ ok: false, retryAfter: 60 });
+    const res = await (await load())(req(), ctx());
+    expect(res.status).toBe(429);
+    expect(res.headers.get("retry-after")).toBe("60");
+  });
+});
+
+describe("frame helpers", () => {
+  it("picks the page", () => {
+    expect(pickView("mobile", false, null)).toBe("pc");
+    expect(pickView("mobile", true, null)).toBe("mobile");
+    expect(pickView("auto", true, "iPhone")).toBe("mobile");
+    expect(pickView("auto", true, "Windows")).toBe("pc");
+  });
+
+  it("audio TTL is duration + 20 min (1 h 20 min when unknown, ≤ 7 days)", () => {
+    expect(audioTtlSec(600)).toBe(1800);
+    expect(audioTtlSec(undefined)).toBe(4800);
+    expect(audioTtlSec(10 * 24 * 3600)).toBe(7 * 24 * 3600);
+  });
+
+  it("escapes the watermark text and the script config", () => {
+    const uri = watermarkDataUri({ name: '<img src=x onerror="a">', email: "e@x.lk", date: "06 Dec 2026" });
+    expect(decodeURIComponent(uri)).toContain("&lt;img src=x onerror=&quot;a&quot;&gt;");
+    const html = buildFrameHtml("<html><body></body></html>", { watermark: { name: "</script><script>alert(1)</script>", email: "", date: "" } });
+    expect(html).not.toContain("</script><script>alert(1)");
+    expect(frameCsp()).toContain("media-src 'none'");
+  });
+});

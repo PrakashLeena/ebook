@@ -39,6 +39,14 @@ export const RATE_LIMITS = {
   otpStudentSendIp: [{ limit: 10, window: "1 h" }], // student OTP per IP
   saved: [{ limit: 60, window: "1 m" }], // save / unsave per student
   elabPosition: [{ limit: 30, window: "1 m" }], // video position saves per student
+  elabFrameUser: [
+    { limit: 40, window: "10 m" },
+    { limit: 300, window: "1 d" },
+  ], // elaboration frames per student (sha256 of id)
+  elabFrameIp: [
+    { limit: 60, window: "10 m" },
+    { limit: 500, window: "1 d" },
+  ], // elaboration frames per IP
   libraryPageUser5m: [{ limit: 60, window: "5 m" }], // pages per student
   libraryPageIp5m: [{ limit: 60, window: "5 m" }], // pages per IP
   libraryPageUserDay: [{ limit: 600, window: "1 d" }], // pages per student

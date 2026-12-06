@@ -47,7 +47,7 @@ export default async function ElaborationViewerPage({ params }: PageProps<"/[lan
     getCatalog(),
     Resource.findOne(
       { _id: new Types.ObjectId(id.data), status: "published" },
-      { slug: 1, subjectId: 1, medium: 1, title: 1, customTitle: 1, format: 1, isPaid: 1, relatedPaperIds: 1, categoryId: 1, grade: 1 },
+      { slug: 1, subjectId: 1, medium: 1, title: 1, customTitle: 1, format: 1, isPaid: 1, relatedPaperIds: 1, categoryId: 1, grade: 1, mobileKey: 1 },
     ).lean(),
   ]);
   const elab = elaborationsCategory(catalog);
@@ -71,7 +71,6 @@ export default async function ElaborationViewerPage({ params }: PageProps<"/[lan
   const paper = (r.relatedPaperIds ?? []).map(String).map((pid) => all.find((i) => i.id === pid && !i.isPaid)).find(Boolean);
   const title = r.customTitle?.[lang] || r.title[lang] || r.title.en || "";
   const sectionHref = `${subjectUrl(lang, subject, { grade: r.grade ?? undefined })}/elaborations`;
-  const start = progress?.lastPositionSec ? `?t=${Math.floor(progress.lastPositionSec)}` : "";
   const navLink = "flex min-h-10 min-w-0 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-ink-2 hover:text-ink";
 
   return (
@@ -81,7 +80,9 @@ export default async function ElaborationViewerPage({ params }: PageProps<"/[lan
           id={id.data}
           title={title}
           backHref={sectionHref}
-          frameSrc={`/api/elaborations/${id.data}/frame${start}`}
+          frameSrc={`/api/elaborations/${id.data}/frame`}
+          startSec={progress?.lastPositionSec ?? undefined}
+          hasMobile={Boolean(r.mobileKey)}
           labels={{ back: t(lang, "back"), fullscreen: t(lang, "elabFullscreen") }}
           save={
             <SaveButton

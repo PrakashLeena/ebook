@@ -51,7 +51,8 @@ const csp = [
   `img-src 'self' data: blob: https://www.payhere.lk${r2Origin ? ` ${r2Origin}` : ""}`,
   "font-src 'self'",
   `connect-src 'self' https://*.r2.cloudflarestorage.com ${turnstile}`,
-  `frame-src ${turnstile} ${payhere}`,
+  // 'self': the elaboration viewer's sandboxed frame (/api/elaborations/[id]/frame, docs/15 P1.4).
+  `frame-src 'self' ${turnstile} ${payhere}`,
   // The paid-download form POST redirects (303) to a presigned R2 URL — form-action covers redirects.
   `form-action 'self' ${payhere} https://*.r2.cloudflarestorage.com`,
   "frame-ancestors 'none'",
@@ -100,7 +101,13 @@ const nextConfig = {
   },
   async headers() {
     return [
-      { source: "/(.*)", headers: securityHeaders },
+      // The elaboration frame sets its own sandbox CSP + X-Frame-Options: SAMEORIGIN (it is framed by
+      // our viewer), so the site-wide CSP / DENY must not be added to it.
+      { source: "/:path((?!api/elaborations/[^/]+/frame$).*)", headers: securityHeaders },
+      {
+        source: "/api/elaborations/:id/frame",
+        headers: securityHeaders.filter((h) => h.key !== "Content-Security-Policy" && h.key !== "X-Frame-Options"),
+      },
       // Preload only the page language's script font (src/app/fonts.ts). An HTTP Link header acts
       // on documents only — a ReactDOM.preload() / <link> hint would also ride along in prefetched
       // RSC payloads and download the other script's font on every page.

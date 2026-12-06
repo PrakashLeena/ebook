@@ -7,8 +7,14 @@ type Props = {
   id: string;
   title: string;
   backHref: string;
-  /** The protected frame (GET /api/elaborations/[id]/frame, docs/13 C3). */
+  /** The protected frame (GET /api/elaborations/[id]/frame, docs/13 C3), without query. */
   frameSrc: string;
+  /** Resume position (videos). */
+  startSec?: number;
+  /** A phone layout (mobile.html) exists: served below 768px (docs/15 P1.4). */
+  hasMobile?: boolean;
+  /** Store the video position (off for the admin preview). */
+  trackPosition?: boolean;
   labels: { back: string; fullscreen: string };
   /** Save heart (server-decided state). */
   save: ReactNode;
@@ -22,11 +28,20 @@ const SAVE_EVERY_MS = 15_000;
  * The frame is sandboxed WITHOUT allow-same-origin, so it can never read our cookies or call our
  * APIs; a video frame reports its position with postMessage({ type: "elab:position", sec }).
  */
-export function ElaborationViewer({ id, title, backHref, frameSrc, labels, save }: Props) {
+export function ElaborationViewer({ id, title, backHref, frameSrc, startSec, hasMobile, trackPosition = true, labels, save }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
+  // The page (PC / mobile) is decided once in the browser from the viewport, then the frame is
+  // pointed at it — no server render of the src, so the frame is requested a single time.
+  useEffect(() => {
+    const view = hasMobile && window.matchMedia("(max-width: 767.98px)").matches ? "mobile" : "pc";
+    const q = new URLSearchParams({ view });
+    if (startSec) q.set("t", String(Math.floor(startSec)));
+    if (frame.current) frame.current.src = `${frameSrc}?${q.toString()}`;
+  }, [frameSrc, hasMobile, startSec]);
 
   useEffect(() => {
+    if (!trackPosition) return;
     let last = 0;
     let pending: number | null = null;
     const send = (sec: number) => {
@@ -55,7 +70,7 @@ export function ElaborationViewer({ id, title, backHref, frameSrc, labels, save 
       window.removeEventListener("message", onMessage);
       if (pending) window.clearTimeout(pending);
     };
-  }, [id]);
+  }, [id, trackPosition]);
 
   return (
     <div ref={box} className="elab-viewer flex min-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-line bg-card">
@@ -79,7 +94,6 @@ export function ElaborationViewer({ id, title, backHref, frameSrc, labels, save 
       </div>
       <iframe
         ref={frame}
-        src={frameSrc}
         title={title}
         sandbox="allow-scripts"
         allow="fullscreen; autoplay"
