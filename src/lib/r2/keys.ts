@@ -8,6 +8,7 @@
  * private: paid/{resourceId}/{sha8}.pdf
  *          wm/{orderId}/{resourceId}.pdf
  *          bundles/{packageHash}.zip        (lifecycle: 30 days)
+ *          elab/{resourceId}/{sha8}/index.html | mobile.html | audio.{ext}  (HTML elaborations)
  *          uploads/tmp/{uuid}.{ext}         (lifecycle: 1 day)
  */
 import type { Lang, Level, Part } from "@/shared/i18n/locales";
@@ -65,7 +66,27 @@ export const bundleKey = (packageHash: string) => {
   return `bundles/${packageHash}.zip`;
 };
 
-export const UPLOAD_EXT = { "application/pdf": "pdf", "application/zip": "zip", "image/webp": "webp" } as const;
+/** HTML elaborations (docs/15 P1.3): the processed page, the optional phone page, the narration. */
+export const elabHtmlKey = (resourceId: string, sha256: string, which: "index" | "mobile") =>
+  `elab/${assertId(resourceId)}/${sha8(sha256)}/${which}.html`;
+
+export const ELAB_AUDIO_EXTS = ["m4a", "mp3", "aac", "ogg"] as const;
+export type ElabAudioExt = (typeof ELAB_AUDIO_EXTS)[number];
+export const elabAudioKey = (resourceId: string, sha256: string, ext: ElabAudioExt) => {
+  if (!(ELAB_AUDIO_EXTS as readonly string[]).includes(ext)) throw new Error("bad audio extension");
+  return `elab/${assertId(resourceId)}/${sha8(sha256)}/audio.${ext}`;
+};
+
+export const UPLOAD_EXT = {
+  "application/pdf": "pdf",
+  "application/zip": "zip",
+  "image/webp": "webp",
+  "text/html": "html",
+  "audio/mp4": "m4a",
+  "audio/mpeg": "mp3",
+  "audio/aac": "aac",
+  "audio/ogg": "ogg",
+} as const;
 export type UploadMime = keyof typeof UPLOAD_EXT;
 
 export const TMP_PREFIX = "uploads/tmp/";
@@ -74,7 +95,10 @@ export const tmpUploadKey = (uuid: string, mime: UploadMime) => {
   return `${TMP_PREFIX}${uuid}.${UPLOAD_EXT[mime]}`;
 };
 
-export const isTmpUploadKey = (key: string) => /^uploads\/tmp\/[a-f0-9-]{36}\.(pdf|zip|webp)$/.test(key);
+export const isTmpUploadKey = (key: string) => /^uploads\/tmp\/[a-f0-9-]{36}\.(pdf|zip|webp|html|m4a|mp3|aac|ogg)$/.test(key);
+
+/** Audio MIME of an uploaded narration, from its tmp key's extension. */
+export const AUDIO_MIME_BY_EXT = { m4a: "audio/mp4", mp3: "audio/mpeg", aac: "audio/aac", ogg: "audio/ogg" } as const satisfies Record<ElabAudioExt, string>;
 
 /** Public CDN URL for a free object (each path segment URL-encoded). */
 export function publicObjectUrl(baseUrl: string, key: string): string {

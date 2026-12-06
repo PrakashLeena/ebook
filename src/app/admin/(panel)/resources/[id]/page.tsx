@@ -1,6 +1,6 @@
 import { Types } from "mongoose";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { ResourceForm } from "@/components/admin/ResourceForm";
@@ -26,6 +26,7 @@ export default async function AdminEditResource({ params, searchParams }: PagePr
   await connectDb();
   const doc = await Resource.findById(new Types.ObjectId(id.data)).lean();
   if (!doc) notFound();
+  if (doc.format === "html-notes" || doc.format === "html-video") redirect(`/admin/elaborations/${id.data}`);
   const [catalog, dict, last30] = await Promise.all([
     loadAdminCatalog(),
     getLabelDictionaryData(),

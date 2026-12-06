@@ -38,7 +38,7 @@ export class AdminError extends Error {
 
 export type Actor = { id: string; ipHash?: string; ua?: string | null };
 
-type Meta = {
+export type Meta = {
   medium: Lang;
   level: Level;
   subjectId: string;
@@ -55,18 +55,18 @@ type Meta = {
 type Names = { ta?: string | null; en?: string | null; si?: string | null };
 const l3 = (v: Names | null | undefined): L3 => ({ ta: v?.ta ?? "", en: v?.en ?? "", si: v?.si ?? "" });
 
-const oid = (id: string) => new Types.ObjectId(id);
+export const oid = (id: string) => new Types.ObjectId(id);
 
 // ── References & labels ─────────────────────────────────────────────────────────────────────
 
-type Refs = {
+export type Refs = {
   subject: { _id: Types.ObjectId; slug: string; level: Level; names: L3; mediums: Lang[]; streams: string[] };
   category: { _id: Types.ObjectId; slug: string; singular: L3; levels: Level[]; subjectIds: string[] };
   source?: { _id: Types.ObjectId; slug: string; type: string; names: L3 };
 };
 
 /** Load and cross-check subject / category / source for a resource (no free-text references). */
-async function loadRefs(meta: Meta): Promise<Refs> {
+export async function loadRefs(meta: Meta): Promise<Refs> {
   const [subject, category, source] = await Promise.all([
     Subject.findById(oid(meta.subjectId), { slug: 1, level: 1, names: 1, mediums: 1, streams: 1 }).lean(),
     Category.findById(oid(meta.categoryId), { slug: 1, singular: 1, levels: 1, subjectIds: 1 }).lean(),
@@ -89,7 +89,7 @@ async function loadRefs(meta: Meta): Promise<Refs> {
   };
 }
 
-function labelInput(meta: Meta, refs: Refs): LabelInput {
+export function labelInput(meta: Meta, refs: Refs): LabelInput {
   return {
     level: meta.level,
     subject: { ...refs.subject.names, slug: refs.subject.slug },
@@ -121,7 +121,7 @@ function locationFor(meta: Meta, refs: Refs, id: string, sha256: string): { buck
   };
 }
 
-const assertMeta = (meta: Meta) => {
+export const assertMeta = (meta: Meta) => {
   const issues: string[] = [];
   refineResourceMeta(meta, { addIssue: (i: { message?: string }) => issues.push(i.message ?? "invalid") } as unknown as z.RefinementCtx);
   if (issues.length) throw new AdminError(400, issues.join("; "));
@@ -137,7 +137,7 @@ const uploadMessage = (err: UploadError) =>
   })[err.reason];
 
 /** A slug is taken if any other resource uses it now or used it before (old URLs redirect). */
-const slugTaken = async (slug: string, exceptId?: Types.ObjectId) =>
+export const slugTaken = async (slug: string, exceptId?: Types.ObjectId) =>
   Boolean(
     await Resource.exists({
       $or: [{ slug }, { previousSlugs: slug }],
@@ -381,7 +381,7 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     String(doc.categoryId) === String(refs.category._id)
       ? elab
       : isElaborations((await Category.findById(doc.categoryId, { slug: 1 }).lean())?.slug ?? "");
-  if (!elab && doc.format !== "pdf") throw new AdminError(400, "HTML / video items must stay in Elaborations");
+  if (doc.format !== "pdf") throw new AdminError(400, "Edit HTML notes / videos in Admin → Elaborations");
   const needsPages = (meta.isPaid || elab) && doc.format === "pdf";
   const hadPages = before.isPaid || (elab && String(doc.categoryId) === String(refs.category._id));
   if (patch.status === "published" && needsPages && !doc.pagesReady && !patch.upload) {

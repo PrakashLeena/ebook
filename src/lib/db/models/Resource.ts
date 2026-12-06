@@ -89,6 +89,14 @@ const ResourceSchema = new Schema(
       match: [/^elab\/[a-f\d]{24}\/[a-f0-9]{8}\/audio\.(m4a|mp3|aac|ogg)$/, "audioKey must be an elaboration audio key"],
     },
     audioMime: { type: String, enum: AUDIO_MIMES },
+    /** HTML elaborations: optional phone layout (elab/{id}/{sha8}/mobile.html, docs/15 P1). */
+    mobileKey: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      match: [/^elab\/[a-f\d]{24}\/[a-f0-9]{8}\/mobile\.html$/, "mobileKey must be an elaboration mobile HTML key"],
+    },
+    mobileBytes: { type: Number, validate: intMin(1) },
     audioBytes: { type: Number, validate: intMin(1) },
     pageWidths: { type: [Number], default: [800, 1400] },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
@@ -133,6 +141,9 @@ ResourceSchema.pre("validate", function () {
   }
   if (this.format !== "pdf" && this.bucket !== "private") this.invalidate("bucket", "elaboration files must be in the private bucket");
   if (this.format === "html-video" && !this.audioKey) this.invalidate("audioKey", "an HTML video needs its audio");
+  if ((this.format === "html-notes" || this.format === "html-video") && !/^elab\/[a-f\d]{24}\/[a-f0-9]{8}\/index\.html$/.test(this.r2Key)) {
+    this.invalidate("r2Key", "HTML elaborations live at elab/{id}/{sha8}/index.html");
+  }
 
   if (this.level === "al" && this.grade != null) this.invalidate("grade", "A/L resources have no grade");
   if (this.level === "ol" && this.grade != null && this.grade !== OL_GRADE) {

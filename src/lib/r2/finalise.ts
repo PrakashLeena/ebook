@@ -4,6 +4,8 @@ import { createHash } from "node:crypto";
 
 import { PDFDocument } from "pdf-lib";
 
+import { matchesAudioMagic } from "@/lib/elaborations/audio";
+
 import type { BucketKind } from "./client";
 import { isTmpUploadKey, type UploadMime } from "./keys";
 import { copyObject, deleteObject, getObjectStream, headObject, IMMUTABLE_CACHE, readHeadBytes } from "./objects";
@@ -18,6 +20,16 @@ export function matchesMagic(bytes: Uint8Array, mime: UploadMime): boolean {
       return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
     case "image/webp":
       return ascii(0, 4) === "RIFF" && ascii(8, 12) === "WEBP";
+    case "text/html":
+      return bytes.length > 0 && !bytes.includes(0); // full UTF-8 + structure checks in elaborations/finalise
+    case "audio/mp4":
+      return matchesAudioMagic(bytes, "m4a");
+    case "audio/mpeg":
+      return matchesAudioMagic(bytes, "mp3");
+    case "audio/aac":
+      return matchesAudioMagic(bytes, "aac");
+    case "audio/ogg":
+      return matchesAudioMagic(bytes, "ogg");
   }
 }
 

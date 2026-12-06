@@ -40,6 +40,13 @@ export async function readHeadBytes(bucket: BucketKind, key: string, length: num
   return Buffer.from(await res.Body!.transformToByteArray());
 }
 
+/** Bytes [start, end) of an object (audio duration probing). */
+export async function readRange(bucket: BucketKind, key: string, start: number, end: number): Promise<Uint8Array> {
+  if (end <= start) return new Uint8Array();
+  const res = await getS3().send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key, Range: `bytes=${start}-${end - 1}` }));
+  return res.Body!.transformToByteArray();
+}
+
 export async function getObjectBytes(bucket: BucketKind, key: string): Promise<Uint8Array> {
   const res = await getS3().send(new GetObjectCommand({ Bucket: bucketName(bucket), Key: key }));
   return res.Body!.transformToByteArray();

@@ -3,12 +3,14 @@ import type { ReactNode } from "react";
 
 import { SITE_NAME } from "@/shared/brand";
 
+import { AdminToastProvider } from "./AdminToast";
 import { LogoutButton } from "./LogoutButton";
 
 /** docs/07-admin.md §1 screens (English-only admin). */
 export const ADMIN_NAV = [
   { href: "/admin", label: "Dashboard" },
   { href: "/admin/resources", label: "Resources" },
+  { href: "/admin/elaborations", label: "Elaborations" },
   { href: "/admin/bulk-upload", label: "Bulk upload" },
   { href: "/admin/subjects", label: "Subjects" },
   { href: "/admin/categories", label: "Categories" },
@@ -49,7 +51,7 @@ export function AdminShell({ email, children }: { email: string; children: React
           ))}
         </nav>
         <main id="main" className="min-w-0 flex-1 p-4 md:p-6">
-          {children}
+          <AdminToastProvider>{children}</AdminToastProvider>
         </main>
       </div>
     </div>
