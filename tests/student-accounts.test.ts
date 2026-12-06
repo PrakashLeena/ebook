@@ -29,6 +29,7 @@ function matchValue(actual: unknown, cond: unknown): boolean {
   if (isOperatorObject(cond)) {
     return Object.entries(cond).every(([op, arg]) => {
       if (op === "$eq") return JSON.stringify(actual) === JSON.stringify(arg); // object arg never equals a string
+      if (op === "$ne") return JSON.stringify(actual) !== JSON.stringify(arg);
       if (op === "$exists") return (actual !== undefined) === Boolean(arg);
       throw new Error(`fake db: unsupported operator ${op}`);
     });
@@ -54,10 +55,18 @@ function fakeExec(this: RunningQuery) {
     case "updateMany":
       for (const d of hits) Object.assign(d, update.$set);
       return Promise.resolve({ matchedCount: hits.length, modifiedCount: hits.length });
+    case "findOne":
+      return Promise.resolve(hits[0] ? { ...hits[0] } : null);
     case "updateOne": {
-      if (hits[0]) Object.assign(hits[0], update.$set);
-      else if (this.getOptions().upsert) coll.push({ ...filter, ...update.$setOnInsert, ...update.$set });
-      return Promise.resolve({ matchedCount: hits.length });
+      if (hits[0]) {
+        Object.assign(hits[0], update.$set);
+        return Promise.resolve({ matchedCount: 1, modifiedCount: update.$set ? 1 : 0, upsertedCount: 0 });
+      }
+      if (this.getOptions().upsert) {
+        coll.push({ ...filter, ...update.$setOnInsert, ...update.$set });
+        return Promise.resolve({ matchedCount: 0, modifiedCount: 0, upsertedCount: 1 });
+      }
+      return Promise.resolve({ matchedCount: 0, modifiedCount: 0, upsertedCount: 0 });
     }
     default:
       throw new Error(`fake db: unsupported op ${this.op}`);

@@ -151,9 +151,13 @@ indexes: { orderId:1 } unique; { userId:1, createdAt:-1 }; { status:1, createdAt
 ### 1.7 `Entitlement` (fast "does user own this?")
 ```ts
 { userId: string, resourceId, orderId, downloadsUsed: number, lastReadPage: number, revoked: boolean, createdAt }
-indexes: { orderId:1 } unique; { userId:1, revoked:1, updatedAt:-1 }
+indexes: { orderId:1 } unique; { userId:1, resourceId:1 } unique; { userId:1, revoked:1, updatedAt:-1 }
 ```
-Created only by the notify webhook (or admin "grant"). Revoked on chargeback/refund.
+One row per student per item. Created/updated only by the notify webhook, the admin "grant" and the guest-order
+attach on sign-in, all through `grantEntitlement()` (upsert on `(userId, resourceId)`): a revoked/refunded row is
+re-activated with the new `orderId`; an active row is left alone (double notify is idempotent). A retried notify or a
+sign-in never undoes a revoke of the same order; only the admin grant does. Revoked on chargeback/refund by `orderId`.
+Checkout answers 409 while an active (non-revoked) entitlement exists.
 
 ### 1.8 `User` (Better Auth owns the base collection — extend it)
 Fields added: `role: "STUDENT" | "ADMIN"` (public default STUDENT), `preferredLang`,

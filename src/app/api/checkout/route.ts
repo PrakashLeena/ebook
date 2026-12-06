@@ -76,7 +76,7 @@ export async function POST(request: Request) {
     const { order } = await createStudentOrder(user.id, studentBuyer, resourceId, lang);
     return json({ orderId: order.orderId, ...payhereFields(order, lang) });
   } catch (err) {
-    if (err instanceof CheckoutError) return json({ error: "Not for sale" }, err.status);
+    if (err instanceof CheckoutError) return json({ error: err.status === 409 ? t(lang, "alreadyOwned") : "Not for sale" }, err.status);
     console.error("checkout failed", err instanceof Error ? err.message : err);
     return json({ error: t(lang, "errorGeneric") }, 500);
   }

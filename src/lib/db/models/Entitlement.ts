@@ -3,7 +3,9 @@ import { model, models, Schema, type InferSchemaType, type Model } from "mongoos
 import { baseOptions, intMin } from "./shared";
 
 /**
- * A student's access to one purchased resource. Kept per order for refunds and auditability.
+ * A student's access to one purchased resource: one row per (userId, resourceId). `orderId` is the
+ * order that currently backs it (refunds / revokes look it up by orderId); grants upsert on
+ * (userId, resourceId) — see src/lib/payments/entitlements.ts.
  */
 const EntitlementSchema = new Schema(
   {
@@ -18,6 +20,8 @@ const EntitlementSchema = new Schema(
 );
 
 EntitlementSchema.index({ orderId: 1 }, { unique: true });
+// One entitlement per student per item (docs/02 §1.7): a re-buy re-activates this row with the new orderId.
+EntitlementSchema.index({ userId: 1, resourceId: 1 }, { unique: true });
 EntitlementSchema.index({ resourceId: 1 });
 EntitlementSchema.index({ userId: 1, revoked: 1, updatedAt: -1 });
 

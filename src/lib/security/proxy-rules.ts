@@ -1,5 +1,5 @@
 import { ADMIN_LOGIN_PATH } from "@/lib/auth/redirect";
-import { isLang } from "@/shared/i18n/locales";
+import { isLang, type Lang } from "@/shared/i18n/locales";
 
 /**
  * Pure routing decisions for src/proxy.ts (unit-tested in tests/proxy-rules.test.ts).
@@ -45,9 +45,11 @@ export type ProxyDecision =
   | { kind: "admin-page" }
   | { kind: "admin-api" }
   /** /{lang}/(paper|books)/{slug}: archived resources answer 410 Gone (docs/09 §B2). */
-  | { kind: "resource-page"; slug: string };
+  | { kind: "resource-page"; slug: string }
+  /** A subject's Elaborations section: no session cookie → 307 to /{lang}/login?next=… (docs/14 R2). */
+  | { kind: "student-page"; lang: Lang; next: string };
 
-export function decide(pathname: string): ProxyDecision {
+export function decide(pathname: string, search = ""): ProxyDecision {
   const segments = pathname.split("/").filter(Boolean);
   const [first = "", second = ""] = segments;
 
@@ -60,6 +62,7 @@ export function decide(pathname: string): ProxyDecision {
   if (!first) return { kind: "next" }; // "/"
   if (!isLang(first)) return { kind: "not-found" };
   const third = segments[2];
+  if (isElaborationsSection(segments)) return { kind: "student-page", lang: first, next: elaborationsNext(pathname, search) };
   if (segments.length === 3 && (second === "paper" || second === "books") && third && RESOURCE_SLUG_RE.test(third)) {
     return { kind: "resource-page", slug: third };
   }
@@ -67,3 +70,23 @@ export function decide(pathname: string): ProxyDecision {
 }
 
 const RESOURCE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** /{lang}/al/{stream}/{subject}/elaborations · /{lang}/ol/{subject}/elaborations · /{lang}/grade/{n}/{subject}/elaborations */
+function isElaborationsSection(segments: string[]): boolean {
+  if (segments.at(-1) !== "elaborations") return false;
+  const [, level, ...rest] = segments;
+  const slugs = rest.slice(0, -1);
+  if (!slugs.every((s) => RESOURCE_SLUG_RE.test(s))) return false;
+  return (level === "al" && slugs.length === 2) || (level === "ol" && slugs.length === 1) || (level === "grade" && slugs.length === 2);
+}
+
+/** The login `next`: the section path plus only the validated ?type=video / ?year=… (as the page itself builds it). */
+function elaborationsNext(pathname: string, search: string): string {
+  const q = new URLSearchParams(search);
+  const out = new URLSearchParams();
+  if (q.get("type") === "video") out.set("type", "video");
+  const year = Number(q.get("year"));
+  if (Number.isInteger(year) && year >= 1990 && year <= 2100) out.set("year", String(year));
+  const s = out.toString();
+  return s ? `${pathname}?${s}` : pathname;
+}

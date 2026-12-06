@@ -54,6 +54,23 @@ describe("decide", () => {
     }
   });
 
+  it("marks a subject's Elaborations section as a student page, keeping only validated query params", () => {
+    for (const path of ["/ta/al/bio-maths/physics/elaborations", "/en/ol/maths/elaborations", "/si/grade/7/maths/elaborations"]) {
+      expect(decide(path)).toEqual({ kind: "student-page", lang: path.slice(1, 3), next: path });
+    }
+    expect(decide("/ta/al/bio-maths/physics/elaborations", "?type=video&year=2021&evil=1")).toMatchObject({
+      kind: "student-page",
+      next: "/ta/al/bio-maths/physics/elaborations?type=video&year=2021",
+    });
+    expect(decide("/ta/al/bio-maths/physics/elaborations", "?type=x&year=abc")).toMatchObject({ next: "/ta/al/bio-maths/physics/elaborations" });
+  });
+
+  it("does not gate the teaser, papers or shallow look-alikes", () => {
+    for (const path of ["/ta/elaboration/some-slug", "/ta/al/bio-maths/physics", "/ta/al/elaborations", "/ta/al/bio-maths/physics/x/elaborations"]) {
+      expect(decide(path).kind).not.toBe("student-page");
+    }
+  });
+
   it("gates admin pages and admin APIs", () => {
     expect(decide("/admin").kind).toBe("admin-page");
     expect(decide("/admin/users").kind).toBe("admin-page");

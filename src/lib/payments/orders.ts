@@ -13,6 +13,8 @@ import { decideNotify, evaluateNotify, type NotifyChecks } from "@/lib/payhere/d
 import { checkoutHash, formatAmount } from "@/lib/payhere/hash";
 import { maskCard, type NotifyPayload } from "@/lib/payhere/verify";
 import { audit } from "@/lib/security/audit";
+
+import { grantEntitlement, ownsActiveEntitlement } from "./entitlements";
 import type { BuyerInput } from "@/lib/validation/checkout.schema";
 import { SITE_NAME } from "@/shared/brand";
 
@@ -26,8 +28,8 @@ const l3 = (v: { ta?: string | null; en?: string | null; si?: string | null } | 
 
 export class CheckoutError extends Error {
   constructor(
-    public readonly status: 404,
-    public readonly reason: "not-for-sale",
+    public readonly status: 404 | 409,
+    public readonly reason: "not-for-sale" | "already-owned",
   ) {
     super(reason);
   }
@@ -46,6 +48,8 @@ export async function createStudentOrder(userId: string, buyer: BuyerInput, reso
     { title: 1, customTitle: 1, priceCents: 1 },
   ).lean();
   if (!resource || !resource.priceCents) throw new CheckoutError(404, "not-for-sale");
+  // Already owned (active, not revoked/refunded) → 409. A refunded item can be bought again.
+  if (await ownsActiveEntitlement(userId, resource._id)) throw new CheckoutError(409, "already-owned");
 
   const title = resource.customTitle?.en ? { ...l3(resource.title), ...l3(resource.customTitle) } : l3(resource.title);
   const order = await Order.create({
@@ -108,7 +112,7 @@ export type NotifyOutcome = {
  * Apply one notify call: append to notifyLog (always), then — only if authentic — change status.
  * PAID + user entitlement happen in ONE transaction and are idempotent:
  *   - the order update only matches while status != PAID (a retry changes nothing, no new token)
- *   - the Entitlement is an upsert on the unique orderId index.
+ *   - the Entitlement is an upsert on the unique (userId, resourceId) index (grantEntitlement).
  */
 export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<NotifyOutcome> {
   const conn = await connectDb();
@@ -136,6 +140,7 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
   if (decision.action === "pay") {
     const session = await conn.startSession();
     let paidNow = false;
+    let duplicateOf: string | undefined;
     try {
       await session.withTransaction(async () => {
         const now = new Date();
@@ -153,14 +158,8 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
         );
         if (res.modifiedCount === 0) return; // a concurrent retry got here first
         if (order.userId) {
-          await Entitlement.updateOne(
-            { orderId: order.orderId },
-            {
-              $setOnInsert: { userId: order.userId, resourceId, downloadsUsed: 0, lastReadPage: 1 },
-              $set: { userId: order.userId, revoked: false },
-            },
-            { upsert: true, session },
-          );
+          const granted = await grantEntitlement({ userId: order.userId, resourceId, orderId: order.orderId }, session);
+          if (granted.status === "owned-by-other-order") duplicateOf = granted.orderId;
         }
         paidNow = true;
       });
@@ -168,6 +167,8 @@ export async function applyNotify(p: NotifyPayload, ipHash: string): Promise<Not
       await session.endSession();
     }
     if (paidNow) {
+      // Two orders for one item paid in a race: the student keeps the existing access; flag it for a refund.
+      if (duplicateOf) await audit({ action: "order.duplicate-paid", targetType: "order", targetId: order.orderId, after: { activeOrderId: duplicateOf, resourceId: String(resourceId) }, ipHash });
       await audit({ action: "order.paid", targetType: "order", targetId: order.orderId, after: { amountCents: order.amountCents, resourceId: String(resourceId) }, ipHash });
       return { found: true, checks, action: "paid", orderId: order.orderId, paidNow: order.userId ? { userId: order.userId } : undefined };
     }
@@ -252,12 +253,12 @@ export async function grantOrderAccess(orderId: string, actor: Actor): Promise<A
   if (!order) return { ok: false, status: 404, error: "Order not found" };
   if (order.status !== "PAID") return notPaid(orderId, order.status);
   if (!order.userId) return { ok: false, status: 409, error: "Link this order to a student account before granting access" };
-  const before = await Entitlement.findOne({ orderId }).lean();
-  await Entitlement.updateOne(
-    { orderId },
-    { $set: { userId: order.userId, revoked: false }, $setOnInsert: { resourceId: order.items[0].resourceId } },
-    { upsert: true },
-  );
+  const resourceId = order.items[0].resourceId;
+  const before = await Entitlement.findOne({ userId: order.userId, resourceId }).lean();
+  const granted = await grantEntitlement({ userId: order.userId, resourceId, orderId, restoreSameOrder: true });
+  if (granted.status === "owned-by-other-order") {
+    return { ok: false, status: 409, error: `The student already has active access to this item through order ${granted.orderId}` };
+  }
   await audit({
     ...auditBase(orderId, actor),
     action: "entitlement.grant",

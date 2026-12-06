@@ -7,7 +7,8 @@ import { isGoneSlug } from "@/lib/seo/gone";
 import { SITE_NAME } from "@/shared/brand";
 
 /**
- * Cheap, cookie-only gate for /admin and /api/admin ONLY (docs/06-security.md §2) + branded 404
+ * Cheap, cookie-only gate for /admin and /api/admin (docs/06-security.md §2) and a subject's Elaborations
+ * section (a real 307 for signed-out visitors; the page re-checks the session) + branded 404
  * for unknown first segments + 410 Gone for archived resource pages (docs/09 §B2). Public pages (incl. checkout/download) never need a login.
  * Defence in depth only: every admin page/route still calls requireAdmin() on the server.
  */
@@ -30,7 +31,7 @@ export async function proxy(request: NextRequest) {
     return new NextResponse(null, { status: 204, headers: { "Cache-Control": "no-store", Vary: "Save-Data" } });
   }
 
-  const decision = decide(pathname);
+  const decision = decide(pathname, search);
 
   switch (decision.kind) {
     case "not-found":
@@ -56,6 +57,17 @@ export async function proxy(request: NextRequest) {
       const res = NextResponse.next();
       res.headers.set("X-Robots-Tag", "noindex, nofollow");
       return res;
+    }
+
+    case "student-page": {
+      // Cookie presence only (like /admin); the page still checks the real session (requireStudentPage).
+      if (!getSessionCookie(request)) {
+        const res = NextResponse.redirect(new URL(`/${decision.lang}/login?next=${encodeURIComponent(decision.next)}`, request.url), 307);
+        res.headers.set("Cache-Control", "no-store");
+        res.headers.set("X-Robots-Tag", "noindex, nofollow");
+        return withRememberedLang(request, res);
+      }
+      return withRememberedLang(request, NextResponse.next());
     }
 
     case "resource-page": {

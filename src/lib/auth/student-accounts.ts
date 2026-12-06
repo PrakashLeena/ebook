@@ -1,7 +1,8 @@
 import "server-only";
 
 import { connectDb } from "@/lib/db/connect";
-import { Entitlement, Order } from "@/lib/db/models";
+import { Order } from "@/lib/db/models";
+import { grantEntitlement } from "@/lib/payments/entitlements";
 import { trusted } from "@/lib/db/trusted";
 
 export const normalizeAccountEmail = (email: string) => email.trim().toLowerCase();
@@ -25,13 +26,6 @@ export async function attachGuestOrders(userId: string, email: string): Promise<
   for (const order of paidOrders) {
     const resourceId = order.items[0]?.resourceId;
     if (!resourceId) continue;
-    await Entitlement.updateOne(
-      { orderId: order.orderId },
-      {
-        $setOnInsert: { orderId: order.orderId, resourceId, revoked: false, lastReadPage: 1 },
-        $set: { userId },
-      },
-      { upsert: true },
-    );
+    await grantEntitlement({ userId, resourceId, orderId: order.orderId });
   }
 }
