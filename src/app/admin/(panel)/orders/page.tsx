@@ -2,8 +2,8 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { buttonClass, Card, formatDateTime, formatLkr, inputClass, PageTitle, Pagination, StatusBadge, TableWrap } from "@/components/admin/ui";
-import { PAGE_SIZE, pageParam } from "@/lib/admin/queries";
+import { buttonClass, Card, filterBarClass, formatDateTime, formatLkr, inputClass, PageTitle, Pagination, StatusBadge, TableWrap } from "@/components/admin/ui";
+import { listWindow, PAGE_SIZE } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order } from "@/lib/db/models";
@@ -31,7 +31,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
   const status = z.enum(ORDER_STATUSES).optional().catch(undefined).parse(typeof sp.status === "string" ? sp.status : undefined);
   const q = z.string().trim().max(200).optional().catch(undefined).parse(typeof sp.q === "string" && sp.q ? sp.q : undefined);
   const selected = orderIdSchema.optional().catch(undefined).parse(typeof sp.id === "string" ? sp.id : undefined);
-  const page = pageParam(sp.page);
+  const { page, more, skip, limit } = listWindow(sp);
 
   await connectDb();
   const now = new Date();
@@ -39,7 +39,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
   const filter = { ...effectiveStatusFilter(status, now), ...searchFilter(q) } as Parameters<typeof Order.find>[0];
   const [total, orders, detail] = await Promise.all([
     Order.countDocuments(filter),
-    Order.find(filter).sort({ createdAt: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
+    Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),
     selected ? Order.findOne({ orderId: selected }).lean() : Promise.resolve(null),
   ]);
   const access = detail ? await Entitlement.findOne({ orderId: detail.orderId }).lean() : null;
@@ -129,8 +129,8 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
         </Card>
       ) : null}
 
-      <form className="flex flex-wrap gap-2" method="get">
-        <input name="q" defaultValue={q} placeholder="Order id (EB-…) or buyer email" className={`${inputClass} w-auto min-w-64`} />
+      <form className={`${filterBarClass} flex flex-wrap gap-2`} method="get">
+        <input name="q" defaultValue={q} placeholder="Order id (EB-…) or buyer email" className={`${inputClass} w-full sm:w-auto sm:min-w-64`} />
         <select name="status" defaultValue={status ?? ""} className={`${inputClass} w-auto`} aria-label="Status">
           <option value="">All statuses</option>
           {ORDER_STATUSES.map((s) => (
@@ -185,7 +185,7 @@ export default async function AdminOrders({ searchParams }: PageProps<"/admin/or
           ) : null}
         </tbody>
       </TableWrap>
-      <Pagination page={page} total={total} pageSize={PAGE_SIZE} base="/admin/orders" query={{ status, q }} />
+      <Pagination more={more} page={page} total={total} pageSize={PAGE_SIZE} base="/admin/orders" query={{ status, q }} />
     </div>
   );
 }

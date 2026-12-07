@@ -129,6 +129,16 @@ export const pageParam = (value: unknown, max = 10_000) => {
 
 export const PAGE_SIZE = 50;
 
+/**
+ * skip/limit of an admin list. `?more=1` (phones' "Load more", docs/15 P2) returns pages 1…page
+ * in one go, capped at 20 pages; otherwise just `page`.
+ */
+export function listWindow(query: Record<string, unknown>): { page: number; more: boolean; skip: number; limit: number } {
+  const more = query.more === "1";
+  const page = pageParam(query.page, more ? 20 : 10_000);
+  return more ? { page, more, skip: 0, limit: page * PAGE_SIZE } : { page, more, skip: (page - 1) * PAGE_SIZE, limit: PAGE_SIZE };
+}
+
 /** A Date `days` days before now (kept out of render bodies). */
 export const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000);
 

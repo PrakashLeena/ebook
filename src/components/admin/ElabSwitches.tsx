@@ -1,5 +1,6 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -9,13 +10,14 @@ import { useAdminToast } from "./AdminToast";
 type Props = { id: string; title: string; isPaid: boolean; published: boolean; priceCents: number | null };
 
 /** One labelled on/off switch; flips at once (optimistic), the request follows. */
-function Switch({ on, label, onLabel, offLabel, onToggle }: { on: boolean; label: string; onLabel: string; offLabel: string; onToggle: () => void }) {
+function Switch({ on, busy, label, onLabel, offLabel, onToggle }: { on: boolean; busy: boolean; label: string; onLabel: string; offLabel: string; onToggle: () => void }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       aria-label={label}
+      aria-busy={busy}
       onClick={onToggle}
       className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-1 text-xs font-bold text-ink-2"
     >
@@ -23,6 +25,7 @@ function Switch({ on, label, onLabel, offLabel, onToggle }: { on: boolean; label
         <i className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-[left] ${on ? "left-4.5" : "left-0.5"}`} />
       </span>
       {on ? onLabel : offLabel}
+      {busy ? <Loader2 aria-hidden size={12} className="animate-spin" /> : null}
     </button>
   );
 }
@@ -37,9 +40,12 @@ export function ElabSwitches({ id, title, isPaid: paid0, published: pub0, priceC
   const [isPaid, setPaid] = useState(paid0);
   const [published, setPublished] = useState(pub0);
   const [, startTransition] = useTransition();
+  const [pending, setPending] = useState<"paid" | "published" | null>(null);
 
   async function patch(body: Record<string, unknown>, revert: () => void, message: string, undo: () => void) {
+    setPending("isPaid" in body ? "paid" : "published");
     const res = await adminApi("PATCH", `/api/admin/elaborations/${id}`, body);
+    setPending(null);
     if (!res.ok) {
       revert();
       return toast(`${title}: ${describeError(res)}`, { tone: "error" });
@@ -61,8 +67,8 @@ export function ElabSwitches({ id, title, isPaid: paid0, published: pub0, priceC
 
   return (
     <div className="flex flex-wrap items-center gap-x-3">
-      <Switch on={isPaid} label={`Paid: ${title}`} onLabel="Paid" offLabel="Free" onToggle={() => setPaidTo(!isPaid)} />
-      <Switch on={published} label={`Published: ${title}`} onLabel="Published" offLabel="Draft" onToggle={() => setPublishedTo(!published)} />
+      <Switch on={isPaid} busy={pending === "paid"} label={`Paid: ${title}`} onLabel="Paid" offLabel="Free" onToggle={() => setPaidTo(!isPaid)} />
+      <Switch on={published} busy={pending === "published"} label={`Published: ${title}`} onLabel="Published" offLabel="Draft" onToggle={() => setPublishedTo(!published)} />
     </div>
   );
 }

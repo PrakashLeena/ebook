@@ -3,8 +3,8 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { ElabSwitches } from "@/components/admin/ElabSwitches";
-import { buttonClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass, StatusBadge } from "@/components/admin/ui";
-import { loadAdminCatalog, PAGE_SIZE, pageParam } from "@/lib/admin/queries";
+import { buttonClass, filterBarClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass, StatusBadge } from "@/components/admin/ui";
+import { listWindow, loadAdminCatalog, PAGE_SIZE } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
@@ -34,7 +34,7 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
   const flat = Object.fromEntries(Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v || undefined]));
   const f = filtersSchema.parse(flat);
   const tab: Tab = f.tab;
-  const page = pageParam(flat.page);
+  const { page, more, skip, limit } = listWindow(flat);
 
   await connectDb();
   const catalog = await loadAdminCatalog();
@@ -52,8 +52,8 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
     Resource.countDocuments(filter),
     Resource.find(filter, { title: 1, customTitle: 1, medium: 1, level: 1, subjectId: 1, year: 1, grade: 1, status: 1, isPaid: 1, priceCents: 1, durationSec: 1, questionCount: 1, mobileKey: 1 })
       .sort({ updatedAt: -1 })
-      .skip((page - 1) * PAGE_SIZE)
-      .limit(PAGE_SIZE)
+      .skip(skip)
+      .limit(limit)
       .lean(),
   ]);
   const subjectName = new Map(catalog.subjects.map((s) => [s.id, s.names.en]));
@@ -92,7 +92,7 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
         ))}
       </nav>
 
-      <form className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5" method="get">
+      <form className={`${filterBarClass} grid grid-cols-2 gap-2 md:grid-cols-5`} method="get">
         <input type="hidden" name="tab" value={tab} />
         {select("medium", LANGS.map((l) => [l, MEDIUM[l]]), f.medium)}
         {select("level", LEVELS.map((l) => [l, l]), f.level)}
@@ -147,6 +147,7 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
         </ul>
       )}
       <Pagination
+        more={more}
         page={page}
         total={total}
         pageSize={PAGE_SIZE}

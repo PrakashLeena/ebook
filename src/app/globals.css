@@ -1058,3 +1058,53 @@ html[data-papers-view="list"] .papers-list .paper-card__action > * {
     }
   }
 }
+
+/* docs/15 P2: admin tables become cards below 768px — first cell is the title line, the rest wrap
+   as small meta items; checkbox cells sit at the top-right. CSS only, no second markup. */
+@media (max-width: 767.98px) {
+  .admin-table thead {
+    display: none;
+  }
+  .admin-table,
+  .admin-table tbody {
+    display: block;
+  }
+  .admin-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .admin-table tr {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background: var(--color-card);
+    padding: 0.75rem;
+  }
+  .admin-table td {
+    border: 0 !important;
+    padding: 0 !important;
+    max-width: 100%;
+  }
+  .admin-table td:empty {
+    display: none;
+  }
+  .admin-table td:first-child:not(:has(> input[type="checkbox"])),
+  .admin-table td:has(> input[type="checkbox"]) + td {
+    flex-basis: 100%;
+    font-weight: 700;
+    padding-right: 2rem !important;
+  }
+  .admin-table td:has(> input[type="checkbox"]) {
+    position: absolute;
+    top: 0.75rem;
+    right: 0.75rem;
+  }
+  .admin-table td[colspan] {
+    flex-basis: 100%;
+  }
+}

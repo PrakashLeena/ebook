@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { buttonClass, formatDateTime, inputClass, PageTitle, Pagination, StatusBadge, TableWrap } from "@/components/admin/ui";
-import { PAGE_SIZE, pageParam } from "@/lib/admin/queries";
+import { buttonClass, filterBarClass, formatDateTime, inputClass, PageTitle, Pagination, StatusBadge, TableWrap } from "@/components/admin/ui";
+import { listWindow, PAGE_SIZE } from "@/lib/admin/queries";
 import { usersCollection } from "@/lib/admin/users";
 import { requireAdminPage } from "@/lib/auth/session";
 
@@ -16,7 +16,7 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
   const me = await requireAdminPage();
   const sp = await searchParams;
   const q = z.string().trim().max(100).optional().catch(undefined).parse(typeof sp.q === "string" ? sp.q : undefined);
-  const page = pageParam(sp.page);
+  const { page, more, skip, limit } = listWindow(sp);
 
   const users = await usersCollection();
   // trusted-check-ignore: raw driver (Better Auth user collection), not sanitized
@@ -26,15 +26,15 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
     users
       .find(filter, { projection: { email: 1, name: 1, role: 1, banned: 1, createdAt: 1 } })
       .sort({ createdAt: -1 })
-      .skip((page - 1) * PAGE_SIZE)
-      .limit(PAGE_SIZE)
+      .skip(skip)
+      .limit(limit)
       .toArray(),
   ]);
 
   return (
     <div>
-      <PageTitle title="Admin users" />
-      <form className="mb-3 flex gap-2" method="get">
+      <PageTitle title="Students" />
+      <form className={`${filterBarClass} flex gap-2`} method="get">
         <input name="q" defaultValue={q} placeholder="Search email" className={inputClass} />
         <button className={buttonClass}>Search</button>
       </form>
@@ -85,7 +85,7 @@ export default async function AdminUsers({ searchParams }: PageProps<"/admin/use
           })}
         </tbody>
       </TableWrap>
-      <Pagination page={page} total={total} pageSize={PAGE_SIZE} base="/admin/users" query={{ q }} />
+      <Pagination more={more} page={page} total={total} pageSize={PAGE_SIZE} base="/admin/users" query={{ q }} />
     </div>
   );
 }

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { z } from "zod";
 
 import { ResourceTable } from "@/components/admin/ResourceTable";
-import { buttonClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass } from "@/components/admin/ui";
-import { loadAdminCatalog, PAGE_SIZE, pageParam } from "@/lib/admin/queries";
+import { buttonClass, filterBarClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass } from "@/components/admin/ui";
+import { listWindow, loadAdminCatalog, PAGE_SIZE } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
@@ -33,7 +33,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
   const sp = await searchParams;
   const flat = Object.fromEntries(Object.entries(sp).map(([k, v]) => [k, Array.isArray(v) ? v[0] : v || undefined]));
   const f = filtersSchema.parse(flat);
-  const page = pageParam(flat.page);
+  const { page, more, skip, limit } = listWindow(flat);
 
   await connectDb();
   const catalog = await loadAdminCatalog();
@@ -56,8 +56,8 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
     Resource.countDocuments(filter),
     Resource.find(filter, { title: 1, medium: 1, level: 1, subjectId: 1, categoryId: 1, year: 1, part: 1, status: 1, isPaid: 1, priceCents: 1, downloadCount: 1 })
       .sort({ updatedAt: -1 })
-      .skip((page - 1) * PAGE_SIZE)
-      .limit(PAGE_SIZE)
+      .skip(skip)
+      .limit(limit)
       .lean(),
   ]);
   const subjectName = new Map(catalog.subjects.map((s) => [s.id, s.names.en]));
@@ -74,6 +74,8 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
     part: d.part,
     status: d.status,
     price: d.isPaid ? formatLkr(d.priceCents) : "",
+    isPaid: d.isPaid,
+    priceCents: d.isPaid ? (d.priceCents ?? undefined) : undefined,
     downloads: d.downloadCount,
   }));
 
@@ -99,7 +101,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
         </Link>
       </PageTitle>
 
-      <form className="mb-4 grid grid-cols-2 gap-2 md:grid-cols-5" method="get">
+      <form className={`${filterBarClass} grid grid-cols-2 gap-2 md:grid-cols-5`} method="get">
         {select("medium", LANGS.map((l) => [l, l]), f.medium)}
         {select("level", LEVELS.map((l) => [l, l]), f.level)}
         {select("stream", STREAMS.map((s) => [s, STREAM[s].en]), f.stream)}
@@ -117,7 +119,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
       </form>
 
       <ResourceTable rows={rows} elaborations={catalog.categories.find((c) => c.id === f.category)?.slug === "elaborations"} />
-      <Pagination page={page} total={total} pageSize={PAGE_SIZE} base="/admin/resources" query={{ ...f, year: f.year ? String(f.year) : undefined } as Record<string, string | undefined>} />
+      <Pagination more={more} page={page} total={total} pageSize={PAGE_SIZE} base="/admin/resources" query={{ ...f, year: f.year ? String(f.year) : undefined } as Record<string, string | undefined>} />
     </div>
   );
 }

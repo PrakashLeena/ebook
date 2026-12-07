@@ -28,11 +28,14 @@ export function Card({ title, children, className = "" }: { title?: string; chil
   );
 }
 
-/** Tables scroll horizontally on phones instead of squashing columns. */
+/**
+ * docs/15 P2: tables on ≥ 768px; below that every row becomes a card (CSS only — see `.admin-table`
+ * in globals.css): the first cell is the title line, the rest wrap as meta chips.
+ */
 export function TableWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-      <table className="w-full min-w-[640px] border-collapse text-left text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-2 [&_th]:text-xs [&_th]:font-bold [&_th]:text-ink-2 [&_th]:uppercase">
+    <div className="md:overflow-x-auto">
+      <table className="admin-table w-full border-collapse md:min-w-[640px] text-left text-sm [&_td]:border-b [&_td]:border-line [&_td]:px-2 [&_td]:py-2 [&_th]:border-b [&_th]:border-line [&_th]:px-2 [&_th]:py-2 [&_th]:text-xs [&_th]:font-bold [&_th]:text-ink-2 [&_th]:uppercase">
         {children}
       </table>
     </div>
@@ -49,16 +52,50 @@ export function StatusBadge({ status }: { status: string }) {
   return <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${tone}`}>{status}</span>;
 }
 
-/** Server-side pagination links (?page=) preserving other query params. */
-export function Pagination({ page, total, pageSize, base, query }: { page: number; total: number; pageSize: number; base: string; query: Record<string, string | undefined> }) {
+/** Filter forms stay reachable while scrolling a long list (docs/15 P2). */
+export const filterBarClass = "sticky top-0 z-20 -mx-4 mb-3 border-b border-line bg-card/95 px-4 py-2 backdrop-blur md:static md:mx-0 md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none";
+
+/**
+ * Server-side pagination (?page=) preserving other query params. Desktop: Previous / Next.
+ * Phones: "Load more" — the next request returns pages 1…n+1 (?more=1, see listWindow()).
+ */
+export function Pagination({
+  page,
+  total,
+  pageSize,
+  base,
+  query,
+  more = false,
+}: {
+  page: number;
+  total: number;
+  pageSize: number;
+  base: string;
+  query: Record<string, string | undefined>;
+  /** The list holds pages 1…page (phones' "Load more"). */
+  more?: boolean;
+}) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const href = (p: number) => {
+  const href = (p: number, cumulative = false) => {
     const sp = new URLSearchParams(Object.entries(query).filter(([, v]) => v) as [string, string][]);
     sp.set("page", String(p));
+    if (cumulative) sp.set("more", "1");
     return `${base}?${sp.toString()}`;
   };
+  const shown = more ? Math.min(total, page * pageSize) : Math.min(total, page * pageSize) - (page - 1) * pageSize;
   return (
-    <nav className="mt-3 flex items-center justify-between text-sm text-ink-2">
+    <>
+      <nav aria-label="More results" className="mt-3 flex flex-col items-center gap-2 text-sm text-ink-2 md:hidden">
+        <span>
+          {shown} of {total}
+        </span>
+        {page < pages && page < MAX_MORE_PAGES ? (
+          <Link className={`${secondaryButtonClass} w-full`} href={href(page + 1, true)} scroll={false}>
+            Load more
+          </Link>
+        ) : null}
+      </nav>
+      <nav className="mt-3 hidden items-center justify-between text-sm text-ink-2 md:flex">
       <span>
         {total} total · page {page} of {pages}
       </span>
@@ -75,8 +112,12 @@ export function Pagination({ page, total, pageSize, base, query }: { page: numbe
         ) : null}
       </span>
     </nav>
+    </>
   );
 }
+
+/** Phones' "Load more" stops after this many pages (then use filters). */
+export const MAX_MORE_PAGES = 20;
 
 export function Field({ label, error, hint, children, className = "" }: { label: string; error?: string; hint?: string; children: ReactNode; className?: string }) {
   return (

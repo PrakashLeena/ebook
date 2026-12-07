@@ -1,8 +1,8 @@
 import { Types } from "mongoose";
 import { z } from "zod";
 
-import { buttonClass, formatDateTime, inputClass, PageTitle, Pagination, TableWrap } from "@/components/admin/ui";
-import { PAGE_SIZE, pageParam } from "@/lib/admin/queries";
+import { buttonClass, filterBarClass, formatDateTime, inputClass, PageTitle, Pagination, TableWrap } from "@/components/admin/ui";
+import { listWindow, PAGE_SIZE } from "@/lib/admin/queries";
 import { usersCollection } from "@/lib/admin/users";
 import { requireAdminPage } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
@@ -20,7 +20,7 @@ export default async function AdminAudit({ searchParams }: PageProps<"/admin/aud
     .optional()
     .catch(undefined)
     .parse(typeof sp.action === "string" && sp.action ? sp.action : undefined);
-  const page = pageParam(sp.page);
+  const { page, more, skip, limit } = listWindow(sp);
 
   await connectDb();
   const actions: string[] = (await AuditLog.distinct("action")).sort();
@@ -28,7 +28,7 @@ export default async function AdminAudit({ searchParams }: PageProps<"/admin/aud
   const filter = action ? { action: action.includes(".") ? action : trusted({ $regex: `^${action}\\.` }) } : {};
   const [total, rows] = await Promise.all([
     AuditLog.countDocuments(filter),
-    AuditLog.find(filter).sort({ at: -1 }).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE).lean(),
+    AuditLog.find(filter).sort({ at: -1 }).skip(skip).limit(limit).lean(),
   ]);
 
   const actorIds = [...new Set(rows.map((r) => r.actorId).filter(Boolean).map(String))];
@@ -41,7 +41,7 @@ export default async function AdminAudit({ searchParams }: PageProps<"/admin/aud
   return (
     <div>
       <PageTitle title="Audit log" />
-      <form className="mb-3 flex flex-wrap gap-2" method="get">
+      <form className={`${filterBarClass} flex flex-wrap gap-2`} method="get">
         <select name="action" defaultValue={action ?? ""} className={`${inputClass} w-auto`} aria-label="Action">
           <option value="">All actions</option>
           {prefixes.map((p) => (
@@ -91,7 +91,7 @@ export default async function AdminAudit({ searchParams }: PageProps<"/admin/aud
           ))}
         </tbody>
       </TableWrap>
-      <Pagination page={page} total={total} pageSize={PAGE_SIZE} base="/admin/audit" query={{ action }} />
+      <Pagination more={more} page={page} total={total} pageSize={PAGE_SIZE} base="/admin/audit" query={{ action }} />
     </div>
   );
 }

@@ -1,9 +1,11 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { adminApi, describeError } from "./adminApi";
+import { useAdminToast } from "./AdminToast";
 import { secondaryButtonClass } from "./ui";
 
 /** Button → optional confirm dialog → PATCH/POST → refresh the server page. */
@@ -23,6 +25,8 @@ export function ConfirmButton({
   className?: string;
 }) {
   const router = useRouter();
+  const toast = useAdminToast();
+  const [, startTransition] = useTransition();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   return (
@@ -30,18 +34,25 @@ export function ConfirmButton({
       <button
         type="button"
         disabled={busy}
+        aria-busy={busy}
         className={className}
         onClick={async () => {
           if (confirm && !window.confirm(confirm)) return;
           setBusy(true);
           setError(null);
           const res = await adminApi(method, url, body);
+          if (res.ok) {
+            toast(`${label}: done`);
+            startTransition(() => router.refresh());
+          } else {
+            setError(describeError(res));
+            toast(describeError(res), { tone: "error" });
+          }
           setBusy(false);
-          if (res.ok) router.refresh();
-          else setError(describeError(res));
         }}
       >
-        {busy ? "…" : label}
+        {busy ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
+        {label}
       </button>
       {error ? <span className="text-xs text-margin">{error}</span> : null}
     </span>

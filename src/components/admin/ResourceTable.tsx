@@ -1,11 +1,13 @@
 "use client";
 
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { adminApi, describeError } from "./adminApi";
-import { buttonClass, inputClass, secondaryButtonClass, StatusBadge, TableWrap } from "./ui";
+import { useAdminToast } from "./AdminToast";
+import { buttonClass, formatLkr, inputClass, secondaryButtonClass, StatusBadge, TableWrap } from "./ui";
 
 export type ResourceTableRow = {
   id: string;
@@ -18,19 +20,58 @@ export type ResourceTableRow = {
   part: string;
   status: string;
   price: string;
+  isPaid: boolean;
+  priceCents?: number;
   downloads: number;
 };
 
 type Action = "publish" | "unpublish" | "archive" | "setPrice" | "makeFree" | "makePaid";
+type Patch = Partial<Pick<ResourceTableRow, "status" | "isPaid" | "priceCents" | "price">>;
 
-/** Resource list with checkboxes + bulk publish / unpublish / archive / set price; when the list is
- *  filtered to Elaborations, also bulk Make free / Make paid (docs/13 B2 — audited server-side). */
+const LABEL: Record<Action, string> = {
+  publish: "Published",
+  unpublish: "Unpublished",
+  archive: "Archived",
+  setPrice: "Price set",
+  makeFree: "Made free",
+  makePaid: "Made paid",
+};
+
+/** What a row looks like right after `action` (optimistic; the server stays the source of truth). */
+function optimistic(r: ResourceTableRow, action: Action, priceCents?: number): Patch | null {
+  switch (action) {
+    case "publish":
+      return r.status === "published" ? null : { status: "published" };
+    case "unpublish":
+      return r.status === "draft" ? null : { status: "draft" };
+    case "archive":
+      return r.status === "archived" ? null : { status: "archived" };
+    case "setPrice":
+      return r.isPaid && priceCents ? { priceCents, price: formatLkr(priceCents) } : null;
+    case "makeFree":
+      return r.isPaid ? { isPaid: false, priceCents: undefined, price: "" } : null;
+    case "makePaid":
+      return r.isPaid ? null : { isPaid: true, ...(priceCents ? { priceCents, price: formatLkr(priceCents) } : { price: "…" }) };
+  }
+}
+
+/**
+ * Resource list with checkboxes + bulk publish / unpublish / archive / set price; when filtered to
+ * Elaborations also bulk Make free / Make paid (docs/13 B2 — audited server-side). docs/15 P2:
+ * rows change at once (optimistic, reverted on error), the pressed button spins, and publish /
+ * unpublish / free / paid get a toast with Undo (which restores each row's previous state).
+ * Below 768px the table renders as cards (TableWrap) and the action bar floats above the bottom nav while rows are selected.
+ */
 export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTableRow[]; elaborations?: boolean }) {
   const router = useRouter();
+  const toast = useAdminToast();
+  const [, startTransition] = useTransition();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [price, setPrice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Action | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [patches, setPatches] = useState<Record<string, Patch>>({});
+  const view = rows.map((r) => ({ ...r, ...patches[r.id] }));
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -40,52 +81,103 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
       return next;
     });
 
+  /** Send one bulk action for `ids`; returns false (and reverts) on error. */
+  async function send(action: Action, ids: string[], priceCents?: number): Promise<boolean> {
+    const before = new Map(view.filter((r) => ids.includes(r.id)).map((r) => [r.id, r]));
+    const applied: Record<string, Patch> = {};
+    for (const r of before.values()) {
+      const p = optimistic(r, action, priceCents);
+      if (p) applied[r.id] = p;
+    }
+    setPatches((cur) => {
+      const next = { ...cur };
+      for (const [id, p] of Object.entries(applied)) next[id] = { ...next[id], ...p };
+      return next;
+    });
+    const res = await adminApi<{ matched: number; changed: number }>("POST", "/api/admin/resources/actions", {
+      ids,
+      action,
+      ...(priceCents ? { priceCents } : {}),
+    });
+    if (!res.ok) {
+      setPatches((cur) => {
+        const next = { ...cur };
+        for (const id of Object.keys(applied)) {
+          const r = before.get(id)!;
+          next[id] = { status: r.status, isPaid: r.isPaid, priceCents: r.priceCents, price: r.price };
+        }
+        return next;
+      });
+      toast(describeError(res), { tone: "error" });
+      return false;
+    }
+    startTransition(() => router.refresh());
+    return true;
+  }
+
   async function run(action: Action) {
     if (action === "archive" && !window.confirm(`Archive ${selected.size} resource(s)? They disappear from the site.`)) return;
     if (action === "makeFree" && !window.confirm(`Make ${selected.size} elaboration(s) free? Signed-in students can then open them without buying.`)) return;
     // Make paid: the typed price, or the category default (Rs 500) when the box is empty.
     const priceCents = action === "setPrice" || (action === "makePaid" && price !== "") ? Math.round(Number(price) * 100) : undefined;
     if ((action === "setPrice" || (action === "makePaid" && price !== "")) && !(priceCents && priceCents >= 100)) return setMessage("Enter a price of at least Rs. 1.");
-    setBusy(true);
-    const res = await adminApi<{ matched: number; changed: number }>("POST", "/api/admin/resources/actions", {
-      ids: [...selected],
-      action,
-      ...(priceCents ? { priceCents } : {}),
-    });
-    setBusy(false);
-    if (!res.ok) return setMessage(describeError(res));
-    setMessage(`${res.data.changed} of ${res.data.matched} changed.`);
+    setMessage(null);
+    const ids = [...selected];
+    const prev = view.filter((r) => selected.has(r.id));
+    setBusy(action);
+    const ok = await send(action, ids, priceCents);
+    setBusy(null);
+    if (!ok) return;
     setSelected(new Set());
-    router.refresh();
+    // Undo restores each row's own previous state (status, or paid + its own price).
+    const undo = (() => {
+      if (action === "publish") return () => void send("unpublish", prev.filter((r) => r.status === "draft").map((r) => r.id));
+      if (action === "unpublish") return () => void send("publish", prev.filter((r) => r.status === "published").map((r) => r.id));
+      if (action === "makePaid") return () => void send("makeFree", prev.filter((r) => !r.isPaid).map((r) => r.id));
+      if (action === "makeFree")
+        return () => {
+          const byPrice = new Map<number | undefined, string[]>();
+          for (const r of prev.filter((x) => x.isPaid)) byPrice.set(r.priceCents, [...(byPrice.get(r.priceCents) ?? []), r.id]);
+          for (const [cents, group] of byPrice) void send("makePaid", group, cents);
+        };
+      return undefined;
+    })();
+    toast(`${LABEL[action]}: ${ids.length} item${ids.length === 1 ? "" : "s"}`, { undo });
   }
+
+  const actionButton = (action: Action, label: string, primary = false, title?: string) => (
+    <button
+      type="button"
+      title={title}
+      className={primary ? buttonClass : secondaryButtonClass}
+      disabled={busy != null || !selected.size}
+      aria-busy={busy === action}
+      onClick={() => run(action)}
+    >
+      {busy === action ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
+      {label}
+    </button>
+  );
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2 text-sm">
+      <div
+        className={`mb-2 flex flex-wrap items-center gap-2 text-sm max-md:fixed max-md:inset-x-0 max-md:bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-md:z-30 max-md:mb-0 max-md:border-t max-md:border-line max-md:bg-card/95 max-md:px-4 max-md:py-2 max-md:backdrop-blur ${
+          selected.size ? "" : "max-md:hidden"
+        }`}
+      >
         <span className="text-ink-2">{selected.size} selected</span>
-        <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("publish")}>
-          Publish
-        </button>
-        <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("unpublish")}>
-          Unpublish
-        </button>
-        <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("archive")}>
-          Archive
-        </button>
+        {actionButton("publish", "Publish")}
+        {actionButton("unpublish", "Unpublish")}
+        {actionButton("archive", "Archive")}
         <span className="flex items-center gap-1">
-          <input className={`${inputClass} w-28`} type="number" min={1} placeholder="Rs." value={price} onChange={(e) => setPrice(e.target.value)} />
-          <button type="button" className={buttonClass} disabled={busy || !selected.size} onClick={() => run("setPrice")}>
-            Set price
-          </button>
+          <input className={`${inputClass} w-24`} type="number" min={1} placeholder="Rs." value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Price (Rs.)" />
+          {actionButton("setPrice", "Set price", true)}
         </span>
         {elaborations ? (
           <>
-            <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("makeFree")}>
-              Make free
-            </button>
-            <button type="button" className={secondaryButtonClass} disabled={busy || !selected.size} onClick={() => run("makePaid")} title="Uses the price box, or the category default">
-              Make paid
-            </button>
+            {actionButton("makeFree", "Make free")}
+            {actionButton("makePaid", "Make paid", false, "Uses the price box, or the category default")}
           </>
         ) : null}
         {message ? <span className="text-ink-2">{message}</span> : null}
@@ -113,26 +205,29 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => (
+          {view.map((r) => (
             <tr key={r.id}>
               <td>
                 <input type="checkbox" aria-label={`Select ${r.title}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
               </td>
-              <td className="max-w-[320px]">
+              <td className="md:max-w-[320px]">
                 <Link className="font-semibold underline" href={`/admin/resources/${r.id}`}>
                   {r.title}
                 </Link>
               </td>
-              <td>{r.medium}</td>
-              <td>{r.subject}</td>
-              <td>{r.category}</td>
-              <td>{r.year ?? ""}</td>
-              <td>{r.part}</td>
+              <td className="text-xs md:text-sm">{r.medium}</td>
+              <td className="text-xs md:text-sm">{r.subject}</td>
+              <td className="text-xs md:text-sm">{r.category}</td>
+              <td className="text-xs md:text-sm">{r.year ?? ""}</td>
+              <td className="text-xs md:text-sm">{r.part}</td>
               <td>
                 <StatusBadge status={r.status} />
               </td>
-              <td className="whitespace-nowrap">{r.price || "Free"}</td>
-              <td>{r.downloads}</td>
+              <td className="text-xs whitespace-nowrap md:text-sm">{r.price || "Free"}</td>
+              <td className="text-xs md:text-sm">
+                <span className="md:hidden">↓ </span>
+                {r.downloads}
+              </td>
             </tr>
           ))}
           {rows.length === 0 ? (

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileUp, TriangleAlert } from "lucide-react";
+import { Check, FileUp, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -239,9 +239,65 @@ export function ResourceForm({
 
   const err = (name: keyof ResourceMetaInput) => formState.errors[name]?.message as string | undefined;
 
+  // ── docs/15 P2: new uploads are a 3-step wizard (Details → File → Review); editing stays one form.
+  const wizard = !editing;
+  const [step, setStep] = useState<0 | 1 | 2>(0);
+  const STEPS = ["Details", "File", "Review"] as const;
+  /** Fields of a step stay mounted (form state is kept); only the current step is shown. */
+  const stepClass = (n: 0 | 1 | 2) => (!wizard || step === n ? "contents" : "hidden");
+  async function goTo(next: 0 | 1 | 2) {
+    setError(null);
+    if (next > step && step === 0) {
+      const ok = await form.trigger();
+      if (!ok) return setError("Fix the highlighted fields first.");
+      if (override && !(v.customTitle?.en && v.customTitle.si && v.customTitle.ta)) return setError("Fill all three override titles, or untick override.");
+    }
+    if (next === 2 && !upload) return setError(file ? "Wait for the upload to finish." : "Choose the PDF first.");
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  const reviewRows: [string, string | undefined][] = [
+    ["Medium", v.medium ? MEDIUM_LABEL[v.medium] : undefined],
+    ["Level", v.level ? LEVEL_LABEL[v.level] : undefined],
+    ["Subject", subject?.names.en],
+    ["Category", category?.names.en],
+    ["Grade / term", v.grade ? `Grade ${v.grade}${v.term ? ` · Term ${v.term}` : ""}` : undefined],
+    ["Year", v.year ? String(v.year) : undefined],
+    ["Source", source?.names.en],
+    ["Part", v.part ? PART_LABEL[v.part] : undefined],
+    ["Price", isAlwaysFreeCategory(category?.slug) || !v.isPaid ? "Free" : v.priceCents ? `Rs. ${v.priceCents / 100}` : "—"],
+    ["File", file ? `${file.name} · ${formatMb(file.size)}` : undefined],
+  ];
+
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
       <form className="grid grid-cols-1 content-start gap-3 md:grid-cols-2" onSubmit={(e) => e.preventDefault()} noValidate>
+        {wizard ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2">
+            <ol aria-label="Upload steps" className="flex items-center gap-1.5 text-sm font-semibold">
+              {STEPS.map((label, i) => {
+                const done = i < step;
+                const on = i === step;
+                return (
+                  <li key={label} className="flex items-center gap-1.5">
+                    {i > 0 ? <span aria-hidden className="h-px w-4 bg-line" /> : null}
+                    <span
+                      aria-current={on ? "step" : undefined}
+                      className={`flex size-6 items-center justify-center rounded-full text-xs font-bold ${on ? "bg-ink text-white" : done ? "bg-free text-white" : "bg-line text-ink-2"}`}
+                    >
+                      {done ? <Check aria-hidden size={14} /> : i + 1}
+                    </span>
+                    <span className={on ? "text-ink" : "text-ink-2"}>{label}</span>
+                  </li>
+                );
+              })}
+            </ol>
+            <Link href="/admin/bulk-upload" className="text-xs font-semibold text-ink-2 underline">
+              Many files? Bulk upload
+            </Link>
+          </div>
+        ) : null}
+        <div className={stepClass(0)}>
         <Field label="1. Medium" error={err("medium")}>
           <select className={inputClass} {...register("medium")}>
             {LANGS.map((l) => (
@@ -422,6 +478,8 @@ export function ResourceForm({
           </>)}
         </fieldset>
 
+        </div>
+        <div className={stepClass(1)}>
         <div className="flex flex-col gap-2 rounded-xl border-2 border-dashed border-line p-4 text-center text-sm text-ink-2 md:col-span-2">
           <label className="flex cursor-pointer flex-col items-center gap-1">
             <FileUp aria-hidden size={22} />
@@ -463,6 +521,8 @@ export function ResourceForm({
           ) : null}
         </div>
 
+        </div>
+        <div className={stepClass(0)}>
         <fieldset className="flex flex-col gap-2 rounded-lg border border-line p-3 md:col-span-2">
           <label className="flex items-center gap-2 text-sm font-semibold">
             <input
@@ -484,6 +544,20 @@ export function ResourceForm({
               ))
             : null}
         </fieldset>
+        </div>
+
+        {wizard && step === 2 ? (
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl border border-line p-3 text-sm md:col-span-2">
+            {reviewRows
+              .filter(([, value]) => value)
+              .map(([k, value]) => (
+                <div key={k} className="contents">
+                  <dt className="text-ink-2">{k}</dt>
+                  <dd className="font-semibold break-words">{value}</dd>
+                </div>
+              ))}
+          </dl>
+        ) : null}
 
         {error ? (
           <p role="alert" className="rounded-lg bg-margin/10 p-2 text-sm text-margin md:col-span-2">
@@ -492,8 +566,19 @@ export function ResourceForm({
         ) : null}
 
         <div className="flex flex-wrap gap-2 md:col-span-2">
-          {editing ? (
+          {wizard && step > 0 ? (
+            <button type="button" className={secondaryButtonClass} disabled={busy} onClick={() => goTo((step - 1) as 0 | 1)}>
+              Back
+            </button>
+          ) : null}
+          {wizard && step < 2 ? (
+            <button type="button" className={buttonClass} disabled={step === 1 && file != null && !upload} onClick={() => goTo((step + 1) as 1 | 2)}>
+              {step === 1 && file != null && !upload ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
+              Next
+            </button>
+          ) : editing ? (
             <button type="button" className={buttonClass} disabled={busy || (file != null && !upload)} onClick={submit(null)}>
+              {busy ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
               {busy ? "Saving…" : "Save changes"}
             </button>
           ) : (
@@ -502,6 +587,7 @@ export function ResourceForm({
                 Save draft
               </button>
               <button type="button" className={`${buttonClass} bg-free`} disabled={busy || !upload} onClick={submit("published")}>
+                {busy ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
                 {busy ? "Publishing…" : "Publish"}
               </button>
             </>
@@ -509,7 +595,7 @@ export function ResourceForm({
         </div>
       </form>
 
-      <aside className="rounded-xl border border-line bg-paper p-3 lg:sticky lg:top-4 lg:self-start">
+      <aside className={`rounded-xl border border-line bg-paper p-3 lg:sticky lg:top-4 lg:block lg:self-start ${wizard && step !== 2 ? "hidden" : ""}`}>
         <LabelPreview
           labels={labels}
           customTitle={override ? (v.customTitle as L3 | undefined) : undefined}
