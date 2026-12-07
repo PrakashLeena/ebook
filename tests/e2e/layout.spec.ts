@@ -42,6 +42,7 @@ const ROUTES: { key: string; path: (lang: Lang) => string | null | Promise<strin
   { key: "/[lang]/login?mode=signup", path: (l) => `/${l}/login?mode=signup` },
   { key: "elaboration teaser", path: (l) => discover(l, "elaboration") },
   { key: "/[lang]/al/bio-maths/physics/elaborations", path: (l) => signedIn(`/${l}/al/bio-maths/physics/elaborations`), auth: true },
+  { key: "/[lang]/elaborations", path: (l) => signedIn(`/${l}/elaborations?type=video`), auth: true },
   { key: "/[lang]/library/saved", path: (l) => signedIn(`/${l}/library/saved`), auth: true },
 ];
 

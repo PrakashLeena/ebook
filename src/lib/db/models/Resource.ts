@@ -186,6 +186,7 @@ ResourceSchema.pre("validate", async function () {
 });
 
 ResourceSchema.index({ subjectId: 1, medium: 1, categoryId: 1, status: 1, year: -1 }); // subject tab lists
+ResourceSchema.index({ categoryId: 1, medium: 1, status: 1, year: -1 }); // Elaborations hub (docs/16 N2)
 ResourceSchema.index({ level: 1, grade: 1, subjectId: 1, medium: 1, term: 1, sourceId: 1 }); // grade pages
 ResourceSchema.index({ slug: 1 }, { unique: true });
 ResourceSchema.index({ previousSlugs: 1 }, { unique: true, sparse: true }); // old URL → 308

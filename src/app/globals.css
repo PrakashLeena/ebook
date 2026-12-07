@@ -1022,3 +1022,39 @@ html[data-papers-view="list"] .papers-list .paper-card__action {
 html[data-papers-view="list"] .papers-list .paper-card__action > * {
   width: auto;
 }
+
+/* docs/16 N2: home shortcuts — lift on hover, icon nudge, press scale; CSS only, ≤ 200 ms. */
+@layer components {
+  .shortcut {
+    transition:
+      transform 160ms ease-out,
+      box-shadow 160ms ease-out,
+      border-color 160ms ease-out;
+  }
+  .shortcut .shortcut-icon {
+    transition: transform 160ms ease-out;
+  }
+  @media (hover: hover) {
+    .shortcut:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgb(0 0 0 / 0.08);
+    }
+    .shortcut:hover .shortcut-icon {
+      transform: translateX(2px);
+    }
+  }
+  .shortcut:active {
+    transform: scale(0.98);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shortcut,
+    .shortcut .shortcut-icon {
+      transition: none;
+    }
+    .shortcut:hover,
+    .shortcut:hover .shortcut-icon,
+    .shortcut:active {
+      transform: none;
+    }
+  }
+}

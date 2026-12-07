@@ -9,7 +9,7 @@ import { Resource } from "@/lib/db/models";
 import { LANGS, type L3, type Lang, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 
-import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag } from "./tags";
+import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag, SITEMAP_TAG } from "./tags";
 
 /** What a public list row needs — never r2Key / sha256 / internal fields. */
 export type ResourceItem = {
@@ -49,12 +49,9 @@ const PART_ORDER: Record<Part, number> = {
 export const compareResources = (a: ResourceItem, b: ResourceItem) =>
   (b.year ?? 0) - (a.year ?? 0) || (a.term ?? 0) - (b.term ?? 0) || PART_ORDER[a.part] - PART_ORDER[b.part];
 
-async function loadSubjectResources(subjectId: string, medium: Lang): Promise<ResourceItem[]> {
-  await connectDb();
-  const docs = await Resource.find(
-    { subjectId: new Types.ObjectId(subjectId), medium, status: "published" },
-    {
-      slug: 1,
+/** Fields a public list row needs (never r2Key / sha256 / internal fields). */
+const ITEM_PROJECTION = {
+  slug: 1,
       categoryId: 1,
       sourceId: 1,
       year: 1,
@@ -73,10 +70,13 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
       durationSec: 1,
       questionCount: 1,
       relatedPaperIds: 1,
-    },
-  ).lean();
+    } as const;
 
-  const items: ResourceItem[] = docs.map((d) => ({
+type ItemDoc = Awaited<ReturnType<typeof findItems>>[number];
+type ItemFilter = { medium: Lang; status: "published" } & ({ subjectId: Types.ObjectId } | { categoryId: Types.ObjectId });
+const findItems = (filter: ItemFilter) =>
+  Resource.find(filter, { ...ITEM_PROJECTION, subjectId: 1, level: 1 }).lean();
+const toItem = (d: ItemDoc): ResourceItem => ({
     id: String(d._id),
     slug: d.slug,
     categoryId: String(d.categoryId),
@@ -99,9 +99,31 @@ async function loadSubjectResources(subjectId: string, medium: Lang): Promise<Re
     durationSec: d.durationSec ?? undefined,
     questionCount: d.questionCount ?? undefined,
     relatedPaperIds: d.relatedPaperIds?.length ? d.relatedPaperIds.map(String) : undefined,
-  }));
-  return items.sort(compareResources);
+  });
+
+async function loadSubjectResources(subjectId: string, medium: Lang): Promise<ResourceItem[]> {
+  await connectDb();
+  const docs = await findItems({ subjectId: new Types.ObjectId(subjectId), medium, status: "published" });
+  return docs.map(toItem).sort(compareResources);
 }
+
+/** A hub row (docs/16 N2): a list item plus where it belongs. */
+export type HubItem = ResourceItem & { subjectId: string; level: Level };
+
+async function loadCategoryResources(categoryId: string, medium: Lang): Promise<HubItem[]> {
+  await connectDb();
+  const docs = await findItems({ categoryId: new Types.ObjectId(categoryId), medium, status: "published" });
+  return docs.map((d) => ({ ...toItem(d), subjectId: String(d.subjectId), level: d.level as Level })).sort(compareResources);
+}
+
+/** Every published item of one category in one medium (the Elaborations hub), cached like subject lists. */
+export const getCategoryResources = cache((categoryId: string, medium: Lang): Promise<HubItem[]> => {
+  if (!Types.ObjectId.isValid(categoryId) || !LANGS.includes(medium)) return Promise.resolve([]);
+  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v1", categoryId, medium], {
+    tags: [SITEMAP_TAG],
+    revalidate: PUBLIC_REVALIDATE,
+  })();
+});
 
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {

@@ -62,7 +62,8 @@ export function decide(pathname: string, search = ""): ProxyDecision {
   if (!first) return { kind: "next" }; // "/"
   if (!isLang(first)) return { kind: "not-found" };
   const third = segments[2];
-  if (isElaborationsSection(segments)) return { kind: "student-page", lang: first, next: elaborationsNext(pathname, search) };
+  // docs/16 N2: the medium-wide Elaborations hub (/{lang}/elaborations?type=notes|video) is gated the same way.
+  if (isElaborationsSection(segments) || (segments.length === 2 && second === "elaborations")) return { kind: "student-page", lang: first, next: elaborationsNext(pathname, search) };
   // docs/16 F4: profile-menu targets have loading.tsx skeletons; gate them here too so a signed-out
   // visitor still gets a real 307 instead of a streamed skeleton + client redirect.
   if (isStudentAreaPage(segments)) return { kind: "student-page", lang: first, next: `/${segments.join("/")}` };

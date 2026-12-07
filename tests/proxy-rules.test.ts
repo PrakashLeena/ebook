@@ -65,6 +65,12 @@ describe("decide", () => {
     expect(decide("/ta/al/bio-maths/physics/elaborations", "?type=x&year=abc")).toMatchObject({ next: "/ta/al/bio-maths/physics/elaborations" });
   });
 
+  it("gates the medium-wide Elaborations hub (docs/16 N2), keeping ?type=video", () => {
+    expect(decide("/si/elaborations")).toEqual({ kind: "student-page", lang: "si", next: "/si/elaborations" });
+    expect(decide("/ta/elaborations", "?type=video&x=1")).toEqual({ kind: "student-page", lang: "ta", next: "/ta/elaborations?type=video" });
+    expect(decide("/ta/elaborations/extra").kind).not.toBe("student-page");
+  });
+
   it("does not gate the teaser, papers or shallow look-alikes", () => {
     for (const path of ["/ta/elaboration/some-slug", "/ta/al/bio-maths/physics", "/ta/al/elaborations", "/ta/al/bio-maths/physics/x/elaborations"]) {
       expect(decide(path).kind).not.toBe("student-page");

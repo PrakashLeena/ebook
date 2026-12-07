@@ -96,6 +96,14 @@ export const ui = {
   elabInteractive: { en: "Interactive notes", si: "අන්තර්ක්‍රියාකාරී සටහන්", ta: "ஊடாடும் குறிப்புகள்" },
   elabAnimated: { en: "Animated video lesson", si: "සජීවිකරණ වීඩියෝ පාඩම", ta: "அனிமேஷன் காணொளி பாடம்" },
   elabPdfNotes: { en: "Notes for the Library reader", si: "පුස්තකාල කියවනය සඳහා සටහන්", ta: "நூலக வாசிப்பானுக்கான குறிப்புகள்" },
+  elabHubBooks: { en: "Elaboration Books", si: "විවරණ පොත්", ta: "விளக்க நூல்கள்" },
+  elabHubVideos: { en: "Elaboration Videos", si: "විවරණ වීඩියෝ", ta: "விளக்கக் காணொளிகள்" },
+  elabHubIntro: {
+    en: "Every elaboration in your medium, newest first.",
+    si: "ඔබේ මාධ්‍යයේ සියලු විවරණ, අලුත්ම ඒවා මුලින්.",
+    ta: "உங்கள் மொழிமூலத்திலுள்ள அனைத்து விளக்கங்களும், புதியவை முதலில்.",
+  },
+  premiumTag: { en: "Premium", si: "ප්‍රිමියම්", ta: "பிரீமியம்" },
   elabCount: { en: "{n} elaborations", si: "විවරණ {n}", ta: "{n} விளக்கங்கள்" },
   elabEmpty: {
     en: "Elaborations for this subject are coming soon.",
