@@ -75,7 +75,9 @@ export function ElaborationViewer({ id, lang, title, backHref, frameSrc, startSe
   }, [id, trackPosition]);
 
   return (
-    <div ref={box} className="elab-viewer flex min-h-[70dvh] flex-col overflow-hidden rounded-2xl border border-line bg-card">
+    // docs/17: on phones the viewer fills the screen below the sticky site header (h-14), so the
+    // 9:16 stage isn't letter-boxed into a short box; ≥ 1024px keeps the boxed layout.
+    <div ref={box} className="elab-viewer flex h-[calc(100dvh-3.5rem)] scroll-mt-14 flex-col overflow-hidden rounded-2xl border border-line bg-card lg:h-auto lg:min-h-[70dvh]">
       <div className="flex min-h-12 items-center gap-2 border-b border-line px-2">
         <a href={backHref} aria-label={labels.back} className="grid size-10 shrink-0 place-items-center rounded-full hover:bg-paper">
           <ArrowLeft aria-hidden size={19} />
@@ -102,7 +104,7 @@ export function ElaborationViewer({ id, lang, title, backHref, frameSrc, startSe
         sandbox="allow-scripts allow-top-navigation-by-user-activation"
         allow="fullscreen; autoplay"
         referrerPolicy="no-referrer"
-        className="min-h-[60dvh] w-full flex-1 border-0 bg-white"
+        className="min-h-0 w-full flex-1 border-0 bg-white lg:min-h-[60dvh]"
       />
     </div>
   );

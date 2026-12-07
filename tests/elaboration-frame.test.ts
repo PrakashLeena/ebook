@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { AUDIO_GUARD, audioTtlSec, buildFrameHtml, frameCsp, injectAudioGuard, pickView, stripAudioCrossorigin, watermarkDataUri } from "@/lib/elaborations/frame";
+import { AUDIO_GUARD, audioTtlSec, buildFrameHtml, frameCsp, injectAudioGuard, injectMobileControls, MOBILE_CONTROLS_PATCH, pickView, stripAudioCrossorigin, watermarkDataUri } from "@/lib/elaborations/frame";
 
 // docs/15 P1.4 / docs/13 C3: GET /api/elaborations/[id]/frame.
 class AuthError extends Error {
@@ -227,5 +227,37 @@ describe("audio guard (docs/16 F1)", () => {
     expect(stripAudioCrossorigin(link)).toBe(link);
     const html = buildFrameHtml(page, { audioUrl: AUDIO_URL, watermark: { name: "", email: "", date: "" } });
     expect(html).not.toMatch(/<audio[^>]*crossorigin/i);
+  });
+});
+
+describe("mobile chalkboard controls (docs/17)", () => {
+  const wm = { name: "", email: "", date: "" };
+  const count = (s: string) => s.split('id="__slb_mobile"').length - 1;
+
+  it("is injected before </body> when the page has the chalkboard #controls bar", () => {
+    const html = buildFrameHtml('<html><body><div id="controls"><button id="btnPlay">▶</button></div></body></html>', { watermark: wm });
+    expect(count(html)).toBe(1);
+    expect(html.indexOf('id="__slb_mobile"')).toBeLessThan(html.search(/<\/body>/));
+    expect(html).toContain(MOBILE_CONTROLS_PATCH);
+  });
+
+  it("is injected when the page has the #startOverlay (and only once with both)", () => {
+    const html = buildFrameHtml('<html><body><div id="startOverlay"><button id="bigStart">▶ Start</button></div><div id="controls"></div></body></html>', { watermark: wm });
+    expect(count(html)).toBe(1);
+  });
+
+  it("is not injected into other pages (e.g. HTML notes)", () => {
+    const html = buildFrameHtml('<html><body><h1>Notes</h1><div id="controls-panel"></div></body></html>', { watermark: wm });
+    expect(count(html)).toBe(0);
+    expect(html).not.toContain("__slb_start");
+  });
+
+  it("is idempotent", () => {
+    const once = injectMobileControls('<body><div id="controls"></div></body>');
+    expect(injectMobileControls(once)).toBe(once);
+  });
+
+  it("works without a </body> tag", () => {
+    expect(count(injectMobileControls('<div id="startOverlay"></div>'))).toBe(1);
   });
 });

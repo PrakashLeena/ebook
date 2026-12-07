@@ -90,8 +90,43 @@ export function stripAudioCrossorigin(html: string): string {
 }
 
 /** Swap {{AUDIO_URL}} for the presigned URL, add the audio guard first in <head> and the protection script before </body>. */
+/**
+ * docs/17: chalkboard template controls on phones. Its fixed control bar (~795px) overflows a
+ * phone screen to the left and ▶ Start is tiny inside the scaled stage. On small screens this wraps
+ * the bar inside the viewport (seek on top, 44px buttons), adds a large fixed Start button that
+ * clicks the original, and lets any touch wake the auto-hidden controls. Serve-time only — the
+ * uploaded file is unchanged.
+ */
+export const MOBILE_CONTROLS_PATCH = `<style id="__slb_mobile">
+@media (max-width: 820px), (max-height: 500px) {
+  #controls{left:6px!important;right:6px!important;bottom:6px!important;max-width:calc(100vw - 12px);flex-wrap:wrap;justify-content:center;gap:6px!important;padding:6px!important;box-sizing:border-box}
+  #controls #seek{order:-1;flex:1 1 100%;width:auto!important;min-width:0;height:28px}
+  #controls #timer{min-width:0!important;font-size:13px!important}
+  #controls #hint{display:none!important}
+  #controls button{padding:8px 10px!important;font-size:13px!important;min-height:44px;min-width:44px}
+  #startOverlay button{visibility:hidden}
+  #__slb_start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483646;font:700 20px system-ui,sans-serif;padding:16px 34px;min-height:56px;border:0;border-radius:14px;background:#ffe27a;color:#14251d;box-shadow:0 8px 30px rgba(0,0,0,.45);cursor:pointer}
+}
+@media (min-width: 821px) and (min-height: 501px){#__slb_start{display:none}}
+</style>
+<script>(function(){function init(){var o=document.getElementById("startOverlay"),b=document.getElementById("bigStart");if(!o||!b||document.getElementById("__slb_start"))return;
+var m=document.createElement("button");m.id="__slb_start";m.type="button";m.textContent=b.textContent||"▶ Start";m.addEventListener("click",function(){b.click();});document.body.appendChild(m);
+function sync(){m.style.display=getComputedStyle(o).display==="none"?"none":"";}new MutationObserver(sync).observe(o,{attributes:true,attributeFilter:["style","class"]});sync();
+document.addEventListener("touchstart",function(){try{window.dispatchEvent(new MouseEvent("mousemove"));}catch(e){}},{passive:true,capture:true});}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();})();</script>`;
+
+/** The chalkboard template is recognised by its control bar / start overlay ids. */
+export const isChalkboard = (html: string) => html.includes('id="controls"') || html.includes('id="startOverlay"');
+
+/** docs/17: insert MOBILE_CONTROLS_PATCH before </body> on chalkboard pages, once only. */
+export function injectMobileControls(html: string): string {
+  if (!isChalkboard(html) || html.includes('id="__slb_mobile"')) return html;
+  const at = html.search(/<\/body\s*>/i);
+  return at >= 0 ? html.slice(0, at) + MOBILE_CONTROLS_PATCH + html.slice(at) : html + MOBILE_CONTROLS_PATCH;
+}
+
 export function buildFrameHtml(html: string, opts: { audioUrl?: string; watermark: FrameWatermark; startSec?: number }): string {
-  const withAudio = injectAudioGuard(stripAudioCrossorigin(html.split(AUDIO_PLACEHOLDER).join(opts.audioUrl ? escapeAttr(opts.audioUrl) : "")));
+  const withAudio = injectMobileControls(injectAudioGuard(stripAudioCrossorigin(html.split(AUDIO_PLACEHOLDER).join(opts.audioUrl ? escapeAttr(opts.audioUrl) : ""))));
   const script = frameScript({ watermark: watermarkDataUri(opts.watermark), startSec: Math.max(0, Math.floor(opts.startSec ?? 0)) });
   const at = withAudio.search(/<\/body\s*>/i);
   return at >= 0 ? `${withAudio.slice(0, at)}${script}${withAudio.slice(at)}` : `${withAudio}${script}`;
