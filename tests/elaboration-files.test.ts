@@ -50,6 +50,9 @@ describe("elaboration HTML checks", () => {
     expect(nested.replaced).toBe(2);
     expect(nested.html).toContain("<img src=x.png>");
     expect(withAudioPlaceholder("<p>no audio</p>").replaced).toBe(0);
+    // docs/16 F1: crossorigin on the audio would demand CORS from R2 → removed at finalize.
+    const co = withAudioPlaceholder('<audio id="a" crossorigin="anonymous" src="x.m4a"></audio><link href="f" crossorigin>');
+    expect(co.html).toBe(`<audio id="a" src="${AUDIO_PLACEHOLDER}"></audio><link href="f" crossorigin>`);
   });
 
   it("decodes strict UTF-8 only (Tamil text ok, Latin-1 bytes rejected)", () => {

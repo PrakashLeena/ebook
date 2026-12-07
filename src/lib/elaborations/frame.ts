@@ -58,9 +58,40 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 })();</script>`;
 }
 
-/** Swap {{AUDIO_URL}} for the presigned URL and add the protection script before </body>. */
+/**
+ * docs/16 F1 — audio guard. Pages like the chalkboard animation route the <audio> element through
+ * Web Audio (`createMediaElementSource` → analyser) to drive a "talking" mouth. Our frame runs in an
+ * opaque origin and the audio is a presigned R2 URL on another origin without CORS, so the browser
+ * treats it as tainted and the Web Audio graph outputs silence. Making createMediaElementSource
+ * throw sends those pages down their own fallback (simulated levels) while the element plays
+ * normally to the speakers. Must run before any page script → first element in <head>.
+ */
+export const AUDIO_GUARD =
+  '<script>(function(){try{var A=window.AudioContext||window.webkitAudioContext;if(A&&A.prototype){A.prototype.createMediaElementSource=function(){throw new Error("disabled")};}}catch(e){}})();</script>';
+
+/** Put the audio guard first inside <head> (creating one after <html> / at the very start if missing). */
+export function injectAudioGuard(html: string): string {
+  const head = /<head\b[^>]*>/i.exec(html);
+  if (head) return html.slice(0, head.index + head[0].length) + AUDIO_GUARD + html.slice(head.index + head[0].length);
+  const root = /<html\b[^>]*>/i.exec(html);
+  if (root) return html.slice(0, root.index + root[0].length) + `<head>${AUDIO_GUARD}</head>` + html.slice(root.index + root[0].length);
+  const doctype = /^\s*<!doctype[^>]*>/i.exec(html);
+  const at = doctype ? doctype[0].length : 0;
+  return html.slice(0, at) + AUDIO_GUARD + html.slice(at);
+}
+
+/**
+ * Drop `crossorigin` from <audio> / <source> tags: it would make the browser require CORS from R2
+ * (which we don't loosen) and the request would fail. Also applied at finalize; repeated here for
+ * files stored before docs/16.
+ */
+export function stripAudioCrossorigin(html: string): string {
+  return html.replace(/<(?:audio|source)\b[^>]*>/gi, (tag) => tag.replace(/\s+crossorigin(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/gi, ""));
+}
+
+/** Swap {{AUDIO_URL}} for the presigned URL, add the audio guard first in <head> and the protection script before </body>. */
 export function buildFrameHtml(html: string, opts: { audioUrl?: string; watermark: FrameWatermark; startSec?: number }): string {
-  const withAudio = html.split(AUDIO_PLACEHOLDER).join(opts.audioUrl ? escapeAttr(opts.audioUrl) : "");
+  const withAudio = injectAudioGuard(stripAudioCrossorigin(html.split(AUDIO_PLACEHOLDER).join(opts.audioUrl ? escapeAttr(opts.audioUrl) : "")));
   const script = frameScript({ watermark: watermarkDataUri(opts.watermark), startSec: Math.max(0, Math.floor(opts.startSec ?? 0)) });
   const at = withAudio.search(/<\/body\s*>/i);
   return at >= 0 ? `${withAudio.slice(0, at)}${script}${withAudio.slice(at)}` : `${withAudio}${script}`;

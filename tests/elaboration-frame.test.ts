@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { audioTtlSec, buildFrameHtml, frameCsp, pickView, watermarkDataUri } from "@/lib/elaborations/frame";
+import { AUDIO_GUARD, audioTtlSec, buildFrameHtml, frameCsp, injectAudioGuard, pickView, stripAudioCrossorigin, watermarkDataUri } from "@/lib/elaborations/frame";
 
 // docs/15 P1.4 / docs/13 C3: GET /api/elaborations/[id]/frame.
 class AuthError extends Error {
@@ -162,5 +162,34 @@ describe("frame helpers", () => {
     const html = buildFrameHtml("<html><body></body></html>", { watermark: { name: "</script><script>alert(1)</script>", email: "", date: "" } });
     expect(html).not.toContain("</script><script>alert(1)");
     expect(frameCsp()).toContain("media-src 'none'");
+  });
+});
+
+describe("audio guard (docs/16 F1)", () => {
+  const page = `<!DOCTYPE html><html lang="ta"><head><meta charset="utf-8"><script>var early=1;</script></head><body><audio id="audio" crossorigin="anonymous" preload="auto" src="{{AUDIO_URL}}"></audio><script>late()</script></body></html>`;
+
+  it("is the first element inside <head>, before any page script", () => {
+    const html = buildFrameHtml(page, { audioUrl: AUDIO_URL, watermark: { name: "", email: "", date: "" } });
+    const headOpen = html.indexOf("<head>") + "<head>".length;
+    expect(html.slice(headOpen, headOpen + AUDIO_GUARD.length)).toBe(AUDIO_GUARD);
+    expect(html.indexOf(AUDIO_GUARD)).toBeLessThan(html.indexOf("var early=1"));
+    expect(html.match(/createMediaElementSource/g)).toHaveLength(1);
+    // the protection script still goes before </body>
+    expect(html.indexOf("__slb_wm")).toBeGreaterThan(html.indexOf("late()"));
+  });
+
+  it("works without <head> (and without <html>)", () => {
+    expect(injectAudioGuard("<html><body>x</body></html>")).toBe(`<html><head>${AUDIO_GUARD}</head><body>x</body></html>`);
+    expect(injectAudioGuard("<!doctype html><p>x</p>")).toBe(`<!doctype html>${AUDIO_GUARD}<p>x</p>`);
+    expect(injectAudioGuard('<head data-x="1"><title>t</title>')).toBe(`<head data-x="1">${AUDIO_GUARD}<title>t</title>`);
+  });
+
+  it("strips crossorigin from <audio> / <source> only", () => {
+    expect(stripAudioCrossorigin('<audio crossorigin="anonymous" src="a"></audio>')).toBe('<audio src="a"></audio>');
+    expect(stripAudioCrossorigin("<audio controls crossorigin><source crossorigin=use-credentials src=b></audio>")).toBe("<audio controls><source src=b></audio>");
+    const link = '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>';
+    expect(stripAudioCrossorigin(link)).toBe(link);
+    const html = buildFrameHtml(page, { audioUrl: AUDIO_URL, watermark: { name: "", email: "", date: "" } });
+    expect(html).not.toMatch(/<audio[^>]*crossorigin/i);
   });
 });

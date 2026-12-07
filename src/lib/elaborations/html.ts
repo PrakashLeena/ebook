@@ -74,7 +74,9 @@ const SRC_ATTR = /(\ssrc\s*=\s*)("[^"]*"|'[^']*'|[^\s>]+)/i;
  */
 export function withAudioPlaceholder(html: string): { html: string; replaced: number } {
   let replaced = 0;
-  const setSrc = (tag: string) => {
+  const setSrc = (raw: string) => {
+    // docs/16 F1: `crossorigin` would make the browser demand CORS from R2 → drop it.
+    const tag = raw.replace(/\s+crossorigin(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?(?=[\s/>])/gi, "");
     if (!SRC_ATTR.test(tag)) return tag;
     replaced++;
     return tag.replace(SRC_ATTR, `$1"${AUDIO_PLACEHOLDER}"`);
