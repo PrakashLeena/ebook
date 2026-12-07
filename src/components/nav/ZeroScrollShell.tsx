@@ -7,6 +7,8 @@ import { siteConfig } from "@/config/site";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
+import { SearchStrip } from "@/components/search/SearchStrip";
+
 import { Header } from "./Header";
 
 type ZeroScrollShellProps = {
@@ -26,6 +28,7 @@ export function ZeroScrollShell({ lang, backHref, langPaths, crumbs, below, land
   return (
     <div className={`zs-shell${landing ? " landing-surface" : ""}`}>
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
+      <SearchStrip lang={lang} />
       {crumbs ? <Breadcrumbs lang={lang} items={crumbs} /> : null}
       {crumbs ? <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} /> : null}
       <main id="main" className="zs-main">

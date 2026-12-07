@@ -7,6 +7,8 @@ import { siteConfig } from "@/config/site";
 import { breadcrumbList } from "@/lib/seo/jsonld";
 
 import { Breadcrumbs, type Crumb } from "./Breadcrumbs";
+import { SearchStrip } from "@/components/search/SearchStrip";
+
 import { Header } from "./Header";
 
 type PageShellProps = {
@@ -29,6 +31,7 @@ export function PageShell({ lang, crumbs, langPaths, crumbsEndAtParent = false, 
   return (
     <div className="flex min-h-dvh flex-col">
       <Header lang={lang} backHref={backHref} langPaths={langPaths} />
+      <SearchStrip lang={lang} />
       <Breadcrumbs lang={lang} items={crumbs} lastIsPage={!crumbsEndAtParent} wide={wide} />
       <JsonLd data={breadcrumbList(siteConfig.url, crumbs)} />
       <main id="main" className={`mx-auto w-full min-w-0 flex-1 px-4 pt-3 pb-6 ${wide ? "max-w-[1536px] lg:px-8" : "max-w-3xl"}`}>

@@ -4,6 +4,7 @@ import type { Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 
 import { ProfileMenu } from "@/components/account/ProfileMenu";
+import { HeaderSearch } from "@/components/search/SearchStrip";
 
 import { BackButton } from "./BackButton";
 import { HeaderLogo } from "./Hero";
@@ -16,7 +17,8 @@ type HeaderProps =
 /**
  * One sticky header bar on every page (docs/11 §2), inside the same container as the content
  * (max 1536px, px-4 / lg:px-8) so the logo lines up with the page and clears the margin line:
- *   [←] [SL Book logo] │ tagline (md+)      [Sign in | profile] [த|EN|සි]
+ *   [←] [SL Book logo] │ tagline (md+)   [search (lg+)]   [Sign in | profile] [த|EN|සි]
+ * Below lg the search field is a strip under the header (SearchStrip, docs/16 N1).
  * The combined logo (illustration + wordmark) at every width (HeaderLogo, docs/13 A1).
  * Back and the language switch are absent on "/" (no `lang`).
  */
@@ -33,6 +35,7 @@ export function Header({ lang, backHref, langPaths }: HeaderProps) {
             {t(taglineLang, "heroTagline")}
           </span>
         </Link>
+        {lang ? <HeaderSearch lang={lang} /> : null}
         {lang ? (
           <ProfileMenu
             lang={lang}

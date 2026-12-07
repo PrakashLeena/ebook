@@ -160,6 +160,27 @@ export const ui = {
   pages: { en: "Pages", si: "පිටු", ta: "பக்கங்கள்" },
   year: { en: "Year", si: "වර්ෂය", ta: "ஆண்டு" },
   search: { en: "Search", si: "සොයන්න", ta: "தேடு" },
+  // ── Global search (docs/16 N1). REVIEW ta/si.
+  searchPlaceholder: {
+    en: "Search papers, elaborations, subjects…",
+    si: "ප්‍රශ්න පත්‍ර, විවරණ, විෂයයන් සොයන්න…",
+    ta: "வினாத்தாள்கள், விளக்கங்கள், பாடங்களைத் தேடுங்கள்…",
+  },
+  searchLabel: { en: "Search the site", si: "වෙබ් අඩවිය සොයන්න", ta: "தளத்தில் தேடுங்கள்" },
+  searchGroupPapers: { en: "Past papers", si: "පසුගිය ප්‍රශ්න පත්‍ර", ta: "கடந்தகால வினாத்தாள்கள்" },
+  searchGroupElaborations: { en: "Elaborations", si: "විවරණ", ta: "விளக்கங்கள்" },
+  searchGroupBooks: { en: "Books", si: "පොත්", ta: "நூல்கள்" },
+  searchGroupSubjects: { en: "Subjects", si: "විෂයයන්", ta: "பாடங்கள்" },
+  searchSeeAll: { en: "See all results", si: "සියලු ප්‍රතිඵල බලන්න", ta: "எல்லா முடிவுகளையும் பார்க்க" },
+  searchNoResults: {
+    en: "Nothing found. Try a subject and a year, e.g. “physics 2021”.",
+    si: "කිසිවක් හමු නොවීය. විෂයයක් සහ වර්ෂයක් උත්සාහ කරන්න, උදා. “physics 2021”.",
+    ta: "எதுவும் கிடைக்கவில்லை. பாடமும் ஆண்டும் தேடுங்கள், எ.கா. “physics 2021”.",
+  },
+  searchRecent: { en: "Recent searches", si: "මෑත සෙවීම්", ta: "சமீபத்திய தேடல்கள்" },
+  searchLoading: { en: "Loading…", si: "පූරණය වෙමින්…", ta: "ஏற்றுகிறது…" },
+  searchClear: { en: "Clear", si: "මකන්න", ta: "அழி" },
+  searchResultsFor: { en: "Results for “{q}”", si: "“{q}” සඳහා ප්‍රතිඵල", ta: "“{q}” க்கான முடிவுகள்" },
 
   // ── Phase 3 additions (REVIEW) ─────────────────────────────────────────────
   levelHintAl: {

@@ -38,6 +38,7 @@ const ROUTES: { key: string; path: (lang: Lang) => string | null | Promise<strin
   { key: "paper page", path: (l) => discover(l, "paper") },
   { key: "/[lang]/terms", path: (l) => `/${l}/terms` },
   { key: "/[lang]/login", path: (l) => `/${l}/login` },
+  { key: "/[lang]/search?q=", path: (l) => `/${l}/search?q=physics` },
   { key: "/[lang]/login?mode=signup", path: (l) => `/${l}/login?mode=signup` },
   { key: "elaboration teaser", path: (l) => discover(l, "elaboration") },
   { key: "/[lang]/al/bio-maths/physics/elaborations", path: (l) => signedIn(`/${l}/al/bio-maths/physics/elaborations`), auth: true },
