@@ -23,7 +23,8 @@ export function SectionTabs({ lang, active, papersHref, elaborationsHref }: { la
           <Link
             key={key}
             href={href}
-            prefetch={false}
+            // docs/16 F3: prefetch (the static shell / loading skeleton of a dynamic route) so the tab opens at once.
+            prefetch={on ? false : null}
             aria-current={on ? "page" : undefined}
             className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[15px] leading-tight font-bold transition-colors duration-150 ${
               on ? "btn-primary" : "text-ink-2 hover:bg-paper hover:text-ink"

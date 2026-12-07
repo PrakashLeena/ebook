@@ -61,15 +61,33 @@ export async function requireAdmin(): Promise<AppUser> {
   return assertAdmin(await getSession(), serverEnv().ADMIN_EMAILS);
 }
 
+/**
+ * docs/16 F3: the "newest two sessions" of a student, remembered per server instance for 60 s so
+ * the frame / library APIs don't query the session collection on every request. A device signed
+ * out by a newer sign-in loses access within a minute at most; a miss always re-checks the DB.
+ */
+const DEVICE_CHECK_TTL_MS = 60_000;
+const allowedSessionCache = new Map<string, { ids: string[]; at: number }>();
+function rememberAllowedSessions(userId: string, ids: string[]) {
+  if (allowedSessionCache.size > 5000) allowedSessionCache.clear(); // bounded; a cold miss is just one query
+  allowedSessionCache.set(userId, { ids, at: Date.now() });
+}
+
 /** Require a signed-in student/admin on a currently active (one of the newest two) student device. */
 export async function requireLibraryUser(): Promise<{ user: AppUser; session: AppSession }> {
   const session = await getSession();
   const user = assertUser(session);
   if (user.role !== "STUDENT" && user.role !== "ADMIN") throw new AuthError(403, "forbidden");
   if (user.role === "STUDENT") {
-    const conn = await connectDb();
-    const allowed = await activeSessionIds(conn.connection.db!.collection("session"), user.id);
-    if (!allowed.includes(String(session!.session.id))) throw new AuthError(401, "device_limit");
+    const current = String(session!.session.id);
+    const hit = allowedSessionCache.get(user.id);
+    let allowed = hit && Date.now() - hit.at < DEVICE_CHECK_TTL_MS ? hit.ids : null;
+    if (!allowed || !allowed.includes(current)) {
+      const conn = await connectDb();
+      allowed = await activeSessionIds(conn.connection.db!.collection("session"), user.id);
+      rememberAllowedSessions(user.id, allowed);
+    }
+    if (!allowed.includes(current)) throw new AuthError(401, "device_limit");
   }
   return { user, session: session! };
 }

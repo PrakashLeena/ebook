@@ -5,10 +5,9 @@ import { ElaborationsSection } from "@/components/elaborations/ElaborationsSecti
 import { PageShell } from "@/components/nav/PageShell";
 import { findCatalogSubject, getCatalog, getSubjectResources, inMedium } from "@/lib/db/queries";
 import { type AppUser, requireStudentPage } from "@/lib/auth/session";
-import { profileView } from "@/lib/library/profile";
-import { elabAccess } from "@/lib/elaborations/access";
+import { loadElabSection } from "@/lib/elaborations/section-data";
 import { WithProfileAside } from "@/components/account/ProfileAside";
-import { sectionPath, sectionQuery, splitSections } from "@/lib/elaborations/section";
+import { sectionPath, sectionQuery } from "@/lib/elaborations/section";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
@@ -39,10 +38,9 @@ export default async function GradeElaborationsPage(props: Props) {
   const gradeName = GRADE_LABEL(grade)[lang];
   const { type, year } = sectionQuery(await props.searchParams);
   // docs/14 R2: signed-out visitors never see the list — straight to Sign in / Sign up.
+  const resources = getSubjectResources(subject.id, lang); // public, cached — started before the session check
   const session = await requireStudentPage(lang, sectionPath(sectionHref, { type, year }));
-  const all = (await getSubjectResources(subject.id, lang)).filter((r) => r.grade === grade);
-  const { elaborations, papers } = splitSections(catalog, all);
-  const access = await elabAccess((session.user as AppUser).id, elaborations);
+  const { elaborations, papers, access, profile } = await loadElabSection("grade-elab", session.user as AppUser, catalog, resources, (r) => r.grade === grade);
   const langPaths = Object.fromEntries(
     LANGS.map((l) => [l, inMedium(subject, l) ? `/${l}/grade/${grade}/${subject.slug}/elaborations` : `/${l}/grade/${grade}`]),
   ) as Record<Lang, string>;
@@ -60,7 +58,7 @@ export default async function GradeElaborationsPage(props: Props) {
         { label: t(lang, "sectionElaborations"), href: sectionHref },
       ]}
     >
-      <WithProfileAside lang={lang} profile={await profileView(session.user as AppUser)}>
+      <WithProfileAside lang={lang} profile={profile}>
         <ElaborationsSection
           lang={lang}
           catalog={catalog}
