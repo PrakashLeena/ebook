@@ -1,7 +1,8 @@
 import { expect, ownConsoleErrors, test } from "./fixtures";
 
-// "Open in Library" ownership check (BuyOrOpen → GET /api/me/owned) must stay silent for
-// anonymous visitors: always 200, never a console error.
+// "Open in Library" ownership check (BuyOrOpen → the shared me-store, docs/16 F4) must stay
+// silent for anonymous visitors: always 200, never a console error, ONE /api/me per page.
+// /api/me/owned stays for the mobile app.
 test("owned | anonymous: /api/me/owned is 200 {signedIn:false}", async ({ request }) => {
   const res = await request.get("/api/me/owned");
   expect(res.status()).toBe(200);
@@ -12,15 +13,14 @@ test("owned | anonymous: /api/me/owned is 200 {signedIn:false}", async ({ reques
 for (const path of ["/en/books", "/ta/books"]) {
   test(`owned | anonymous ${path}: zero console errors, Buy shown`, async ({ page, baseURL }) => {
     const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
-    const owned: number[] = [];
+    const me: number[] = [];
     page.on("response", (r) => {
-      if (r.url().endsWith("/api/me/owned")) owned.push(r.status());
+      if (new URL(r.url()).pathname.startsWith("/api/me")) me.push(r.status());
     });
     await page.goto(path);
     await page.waitForLoadState("networkidle");
-    // One shared request when the page lists books (a medium may have none yet).
-    const buys = await page.locator("main a[href*='/checkout/']").count();
-    expect(owned).toEqual(buys > 0 ? [200] : []);
+    // Header menu + every Buy/Open button share one request (docs/16 F4).
+    expect(me).toEqual([200]);
     expect(errors).toEqual([]);
     await expect(page.locator("main a[href*='/library/']")).toHaveCount(0);
   });
@@ -29,7 +29,7 @@ for (const path of ["/en/books", "/ta/books"]) {
 // Header profile island (docs/13 B5): GET /api/me is 200 {signedIn:false} and the header shows
 // "Sign in" with zero console errors.
 test("me | anonymous: /api/me is 200 {signedIn:false}", async ({ request }) => {
-  const res = await request.get("/api/me");
+  const res = await request.get("/api/me?include=owned,saved,progress");
   expect(res.status()).toBe(200);
   expect(res.headers()["cache-control"]).toContain("no-store");
   expect(await res.json()).toEqual({ signedIn: false });

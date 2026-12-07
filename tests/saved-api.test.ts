@@ -16,14 +16,20 @@ vi.mock("@/lib/auth/session", () => ({
   },
 }));
 vi.mock("@/lib/db/connect", () => ({ connectDb: vi.fn(async () => ({})) }));
+const ReadingProgress = { find: vi.fn(() => ({ limit: () => ({ lean: async () => [{ resourceId: "v1", lastPositionSec: 90 }] }) })) };
 const SavedItem = { exists: vi.fn(), countDocuments: vi.fn(), updateOne: vi.fn(), deleteOne: vi.fn() };
-vi.mock("@/lib/db/models", () => ({ SavedItem }));
+vi.mock("@/lib/db/models", () => ({ SavedItem, ReadingProgress }));
 const openableIds = vi.fn();
-vi.mock("@/lib/library/owned", () => ({ openableIds: (u: string, ids: string[]) => openableIds(u, ids) }));
-vi.mock("@/lib/library/saved", () => ({ SAVED_MAX: 3, listSaved: vi.fn(async () => []) }));
+vi.mock("@/lib/library/owned", () => ({
+  openableIds: (u: string, ids: string[]) => openableIds(u, ids),
+  ownedLibrary: vi.fn(async () => ({ resources: [{ _id: "r1" }] })),
+}));
+vi.mock("@/lib/library/saved", () => ({ SAVED_MAX: 3, listSaved: vi.fn(async () => []), savedIdSet: vi.fn(async () => new Set(["s1", "s2"])) }));
 const rateLimit = vi.fn();
 vi.mock("@/lib/security/ratelimit", () => ({ rateLimit: (n: string, id: string) => rateLimit(n, id) }));
-vi.mock("@/lib/library/profile", () => ({ profileView: vi.fn(async () => ({ name: "Kavya", email: "k@example.lk", counts: { owned: 1, saved: 2 } })) }));
+vi.mock("@/lib/library/profile", () => ({
+  profileWithCounts: (_u: unknown, counts: { owned: number; saved: number }) => ({ name: "Kavya", email: "k@example.lk", counts }),
+}));
 
 const ID = "0123456789abcdef01234567";
 const req = (method: string, origin: string | null = "http://localhost:3000") =>
@@ -88,16 +94,28 @@ describe("GET /api/me", () => {
   it("answers 200 { signedIn: false } for visitors", async () => {
     requireLibraryUser.mockRejectedValueOnce(new AuthError(401));
     const { GET } = await import("@/app/api/me/route");
-    const res = await GET();
+    const res = await GET(new Request("http://localhost:3000/api/me?include=owned,saved"));
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ signedIn: false });
     expect(res.headers.get("Cache-Control")).toContain("no-store");
   });
 
-  it("returns the profile and counts when signed in", async () => {
+  it("returns the profile and counts when signed in (no lists unless included)", async () => {
     const { GET } = await import("@/app/api/me/route");
-    const body = (await (await GET()).json()) as { signedIn: boolean; profile: { counts: { saved: number } } };
+    const body = (await (await GET(new Request("http://localhost:3000/api/me"))).json()) as Record<string, unknown> & { profile: { counts: { saved: number; owned: number } } };
     expect(body.signedIn).toBe(true);
-    expect(body.profile.counts.saved).toBe(2);
+    expect(body.profile.counts).toEqual({ owned: 1, saved: 2 });
+    expect(body.owned).toBeUndefined();
+  });
+
+  it("include=owned,saved,progress returns everything in one response; junk include is ignored", async () => {
+    const { GET } = await import("@/app/api/me/route");
+    const body = (await (await GET(new Request("http://localhost:3000/api/me?include=owned,saved,progress"))).json()) as Record<string, unknown>;
+    expect(body.owned).toEqual(["r1"]);
+    expect(body.saved).toEqual(["s1", "s2"]);
+    expect(body.progress).toEqual({ v1: 90 });
+    const junk = (await (await GET(new Request("http://localhost:3000/api/me?include=$where"))).json()) as Record<string, unknown>;
+    expect(junk.signedIn).toBe(true);
+    expect(junk.owned).toBeUndefined();
   });
 });

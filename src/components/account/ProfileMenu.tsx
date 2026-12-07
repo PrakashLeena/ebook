@@ -1,12 +1,13 @@
 "use client";
 
-import { BookOpen, Heart, LogIn, LogOut, UserRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { BookOpen, Heart, LoaderCircle, LogIn, LogOut, UserRound } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import type { Lang } from "@/shared/i18n/locales";
 import { initials } from "@/shared/initials";
 
-type Me = { signedIn: false } | { signedIn: true; profile: { name: string; email: string } };
+import { clearMe, useMe } from "./me-store";
 
 type Props = {
   lang: Lang;
@@ -15,26 +16,15 @@ type Props = {
 
 /**
  * Header right (docs/13 B5): "Sign in" for visitors; avatar (initials) + first name (≥ 640px) with
- * a menu for signed-in students. A client island on GET /api/me (always 200), so the pages around
- * it stay ISR-cached. Until /api/me answers, an empty slot of the same size (no layout shift).
+ * a menu for signed-in students. A client island on the shared me-store (one GET /api/me per page,
+ * cached 60 s — docs/16 F4), so the pages around it stay ISR-cached and opening the menu never
+ * waits for the network. Until the state is known, an empty slot of the same size (no layout shift).
  */
 export function ProfileMenu({ lang, labels }: Props) {
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useMe();
   const [open, setOpen] = useState(false);
+  const [signingOut, startSignOut] = useTransition();
   const root = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let live = true;
-    fetch("/api/me", { cache: "no-store", credentials: "same-origin" })
-      .then(async (res) => (res.ok ? ((await res.json()) as Me) : { signedIn: false as const }))
-      .catch(() => ({ signedIn: false as const }))
-      .then((m) => {
-        if (live) setMe(m);
-      });
-    return () => {
-      live = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -71,9 +61,12 @@ export function ProfileMenu({ lang, labels }: Props) {
 
   const { name, email } = me.profile;
   const first = name.trim().split(/\s+/)[0] || email.split("@")[0];
-  async function signOut() {
-    await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
-    window.location.replace(`/${lang}`);
+  function signOut() {
+    startSignOut(async () => {
+      await fetch("/api/auth/sign-out", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => undefined);
+      clearMe();
+      window.location.replace(`/${lang}`);
+    });
   }
   const item = "flex min-h-11 items-center gap-2.5 rounded-lg px-3 text-[15px] font-semibold text-ink hover:bg-paper";
 
@@ -85,7 +78,7 @@ export function ProfileMenu({ lang, labels }: Props) {
         aria-expanded={open}
         aria-label={labels.menu}
         onClick={() => setOpen((o) => !o)}
-        className="flex min-h-10 items-center gap-2 rounded-full border border-line bg-card p-1 pr-1 text-sm font-bold sm:pr-3"
+        className="flex min-h-10 items-center gap-2 rounded-full border border-line bg-card p-1 pr-1 text-sm font-bold transition-transform duration-100 active:scale-[.97] motion-reduce:transition-none sm:pr-3"
       >
         <span aria-hidden className="grid size-8 place-items-center rounded-full bg-ink text-[13px] font-extrabold text-white">
           {initials(name, email)}
@@ -95,20 +88,21 @@ export function ProfileMenu({ lang, labels }: Props) {
       {open ? (
         <div role="menu" className="profile-menu absolute right-0 z-40 mt-2 w-60 rounded-xl border border-line bg-card p-1.5 shadow-lg">
           <p className="truncate px-3 pt-1.5 pb-2 text-xs text-ink-2">{email}</p>
-          <a role="menuitem" href={`/${lang}/library`} className={item}>
+          {/* Client-side navigation with prefetch (docs/16 F4): the loading skeleton shows at once. */}
+          <Link role="menuitem" href={`/${lang}/library`} prefetch onClick={() => setOpen(false)} className={item}>
             <BookOpen aria-hidden size={17} />
             {labels.library}
-          </a>
-          <a role="menuitem" href={`/${lang}/library/saved`} className={item}>
+          </Link>
+          <Link role="menuitem" href={`/${lang}/library/saved`} prefetch onClick={() => setOpen(false)} className={item}>
             <Heart aria-hidden size={17} />
             {labels.saved}
-          </a>
-          <a role="menuitem" href={`/${lang}/account`} className={item}>
+          </Link>
+          <Link role="menuitem" href={`/${lang}/account`} prefetch onClick={() => setOpen(false)} className={item}>
             <UserRound aria-hidden size={17} />
             {labels.account}
-          </a>
-          <button role="menuitem" type="button" onClick={() => void signOut()} className={`${item} w-full text-left`}>
-            <LogOut aria-hidden size={17} />
+          </Link>
+          <button role="menuitem" type="button" onClick={signOut} disabled={signingOut} aria-busy={signingOut} className={`${item} w-full text-left`}>
+            {signingOut ? <LoaderCircle aria-hidden size={17} className="animate-spin motion-reduce:animate-none" /> : <LogOut aria-hidden size={17} />}
             {labels.signOut}
           </button>
         </div>

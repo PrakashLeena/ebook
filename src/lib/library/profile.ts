@@ -21,6 +21,11 @@ export type ProfileView = {
 export async function profileView(user: AppUser): Promise<ProfileView> {
   await connectDb();
   const [{ resources }, saved] = await Promise.all([ownedLibrary(user.id), SavedItem.countDocuments({ userId: user.id })]);
+  return profileWithCounts(user, { owned: resources.length, saved });
+}
+
+/** The profile card from counts the caller already has (GET /api/me loads owned + saved once). */
+export function profileWithCounts(user: AppUser, counts: ProfileView["counts"]): ProfileView {
   const u = user as AppUser & { preferredMedium?: string | null; level?: string | null; grade?: number | null; stream?: string | null };
   return {
     name: u.name ?? "",
@@ -30,6 +35,6 @@ export async function profileView(user: AppUser): Promise<ProfileView> {
     ...(u.level ? { level: u.level } : {}),
     ...(u.grade != null ? { grade: u.grade } : {}),
     ...(u.stream ? { stream: u.stream } : {}),
-    counts: { owned: resources.length, saved },
+    counts,
   };
 }

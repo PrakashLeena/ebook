@@ -54,7 +54,7 @@ export default async function SavedPage({ params }: PageProps<"/[lang]/library/s
               const isVideo = i.format === "html-video" || i.format === "mp4";
               const open = i.elaboration ? elaborationViewerUrl(lang, i.id) : i.isPaid ? `/${lang}/library/${i.id}` : resourceUrl({ slug: i.slug, medium: i.medium, isPaid: false });
               return (
-                <li key={i.id} className="card paper-card flex min-w-0 flex-col overflow-hidden rounded-xl">
+                <li key={i.id} data-saved-card className="card paper-card flex min-w-0 flex-col overflow-hidden rounded-xl">
                   <Link href={open} prefetch={false} className="paper-cover-link block">
                     <PaperCover
                       subject={subject}

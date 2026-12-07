@@ -1,8 +1,9 @@
 "use client";
 
 import { Heart, Lock } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
+
+import { setSavedInStore } from "./me-store";
 
 type Props = {
   id: string;
@@ -10,7 +11,7 @@ type Props = {
   /** The student can open the item (free, or owned): otherwise a lock, "Buy to save". */
   canSave: boolean;
   labels: { save: string; saved: string; buyToSave: string; remove?: string };
-  /** "remove": the Saved page's button (refreshes the list after removing). */
+  /** "remove": the Saved page's button (hides its card after removing — no page refresh). */
   variant?: "heart" | "remove";
   className?: string;
 };
@@ -19,7 +20,7 @@ type Props = {
 export function SaveButton({ id, initialSaved, canSave, labels, variant = "heart", className = "" }: Props) {
   const [saved, setSaved] = useState(initialSaved);
   const [busy, setBusy] = useState(false);
-  const router = useRouter();
+  const button = useRef<HTMLButtonElement>(null);
 
   if (!canSave) {
     return (
@@ -35,18 +36,21 @@ export function SaveButton({ id, initialSaved, canSave, labels, variant = "heart
     const next = variant === "remove" ? false : !saved;
     setBusy(true);
     setSaved(next);
+    setSavedInStore(id, next); // optimistic: heart, header counts
+    const card = variant === "remove" ? button.current?.closest<HTMLElement>("[data-saved-card]") : null;
+    if (card) card.hidden = true;
     const res = await fetch(`/api/saved/${id}`, { method: next ? "PUT" : "DELETE", credentials: "same-origin" }).catch(() => null);
     setBusy(false);
     if (!res?.ok) {
       setSaved(!next);
-      return;
+      setSavedInStore(id, !next);
+      if (card) card.hidden = false;
     }
-    if (variant === "remove") router.refresh();
   }
 
   if (variant === "remove") {
     return (
-      <button type="button" onClick={() => void toggle()} disabled={busy} className={`text-sm font-semibold text-ink-2 underline underline-offset-2 ${className}`}>
+      <button ref={button} type="button" onClick={() => void toggle()} disabled={busy} className={`text-sm font-semibold text-ink-2 underline underline-offset-2 ${className}`}>
         {labels.remove ?? labels.saved}
       </button>
     );

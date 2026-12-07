@@ -63,6 +63,9 @@ export function decide(pathname: string, search = ""): ProxyDecision {
   if (!isLang(first)) return { kind: "not-found" };
   const third = segments[2];
   if (isElaborationsSection(segments)) return { kind: "student-page", lang: first, next: elaborationsNext(pathname, search) };
+  // docs/16 F4: profile-menu targets have loading.tsx skeletons; gate them here too so a signed-out
+  // visitor still gets a real 307 instead of a streamed skeleton + client redirect.
+  if (isStudentAreaPage(segments)) return { kind: "student-page", lang: first, next: `/${segments.join("/")}` };
   if (segments.length === 3 && (second === "paper" || second === "books") && third && RESOURCE_SLUG_RE.test(third)) {
     return { kind: "resource-page", slug: third };
   }
@@ -70,6 +73,17 @@ export function decide(pathname: string, search = ""): ProxyDecision {
 }
 
 const RESOURCE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** /{lang}/account · /{lang}/library · /{lang}/library/saved · /{lang}/library/{id} · /{lang}/library/elaboration/{id} */
+function isStudentAreaPage(segments: string[]): boolean {
+  const [, area, a, b] = segments;
+  const id = (v?: string) => v != null && /^[0-9a-f]{24}$/i.test(v);
+  if (area === "account") return segments.length === 2;
+  if (area !== "library") return false;
+  if (segments.length === 2) return true;
+  if (segments.length === 3) return a === "saved" || id(a);
+  return segments.length === 4 && a === "elaboration" && id(b);
+}
 
 /** /{lang}/al/{stream}/{subject}/elaborations · /{lang}/ol/{subject}/elaborations · /{lang}/grade/{n}/{subject}/elaborations */
 function isElaborationsSection(segments: string[]): boolean {

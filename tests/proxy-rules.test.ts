@@ -92,9 +92,9 @@ describe("decide", () => {
     }
   });
 
-  it("the old public login/account URLs are ordinary (404) language pages now", () => {
+  it("login is an ordinary language page; /[lang]/account is the student account page (gated, docs/16 F4)", () => {
     expect(decide("/en/login").kind).toBe("next");
-    expect(decide("/si/account").kind).toBe("next");
+    expect(decide("/si/account")).toEqual({ kind: "student-page", lang: "si", next: "/si/account" });
   });
 
   it("lets /admin/login through without a cookie (no redirect loop)", () => {
@@ -110,5 +110,15 @@ describe("decide", () => {
     expect(safeAdminNext("/administrator")).toBe("/admin");
     expect(safeAdminNext("/admin/login?next=/admin")).toBe("/admin");
     expect(safeAdminNext("//evil.com/admin")).toBe("/admin");
+  });
+
+  it("gates the student area (library, saved, viewer, account) with a cookie check (docs/16 F4)", () => {
+    const id = "0123456789abcdef01234567";
+    for (const path of ["/ta/library", "/si/library/saved", `/en/library/${id}`, `/ta/library/elaboration/${id}`, "/ta/account"]) {
+      expect(decide(path)).toEqual({ kind: "student-page", lang: path.split("/")[1], next: path });
+    }
+    for (const path of ["/ta/library/x", "/ta/account/x", "/ta/library/elaboration/x", "/ta/librarys"]) {
+      expect(decide(path).kind).not.toBe("student-page");
+    }
   });
 });

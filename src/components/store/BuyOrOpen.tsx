@@ -3,34 +3,19 @@
 import { BookOpen, ShoppingCart } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { loadMe } from "@/components/account/me-store";
 import type { Lang } from "@/shared/i18n/locales";
 
-/** Refetch ownership at most once a minute within one tab (store grid, book page, navigations). */
-const OWNED_TTL_MS = 60_000;
 type OwnedState = { signedIn: boolean; ids: ReadonlySet<string> };
-let owned: { at: number; state: Promise<OwnedState> } | null = null;
 
 /**
- * Resource ids the signed-in student owns, from GET /api/me/owned (private, no-store; always 200,
- * so anonymous visitors get no console error). Fetched after hydration so store and book pages
- * stay ISR-cached.
+ * Resource ids the signed-in student owns — from the shared me-store (the page's single
+ * GET /api/me?include=owned,saved, cached 60 s; docs/16 F4). Loaded after hydration so store and
+ * book pages stay ISR-cached.
  */
-export function ownedState(): Promise<OwnedState> {
-  if (!owned || Date.now() - owned.at > OWNED_TTL_MS) {
-    const none: OwnedState = { signedIn: false, ids: new Set<string>() };
-    const state = fetch("/api/me/owned", { cache: "no-store", credentials: "same-origin" })
-      .then(async (res): Promise<OwnedState> => {
-        if (!res.ok) return none;
-        const body = (await res.json()) as { signedIn?: unknown; ids?: unknown };
-        return {
-          signedIn: body.signedIn === true,
-          ids: new Set(Array.isArray(body.ids) ? body.ids.filter((id): id is string => typeof id === "string") : []),
-        };
-      })
-      .catch(() => none);
-    owned = { at: Date.now(), state };
-  }
-  return owned.state;
+export async function ownedState(): Promise<OwnedState> {
+  const me = await loadMe();
+  return me.signedIn ? { signedIn: true, ids: new Set(me.owned) } : { signedIn: false, ids: new Set<string>() };
 }
 
 const ownedIds = async () => (await ownedState()).ids;

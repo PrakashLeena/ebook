@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
+
+import { clearMe, patchMe } from "@/components/account/me-store";
 
 type Device = { id: string; createdAt: string | null; userAgent: string; current: boolean };
 type Labels = Record<
@@ -27,34 +30,50 @@ export function AccountSettings({
   const [phone, setPhone] = useState(initial.phone);
   const [devices, setDevices] = useState<Device[]>(initial.sessions);
   const [message, setMessage] = useState("");
+  // docs/16 F4: every button shows its pending state at once; small changes update local state /
+  // the me-store instead of refetching or refreshing the page.
+  const [saving, startSave] = useTransition();
+  const [deleting, startDelete] = useTransition();
+  const [removing, setRemoving] = useState<string | null>(null);
 
-  async function loadDevices() {
-    const response = await fetch("/api/account", { cache: "no-store" });
-    const data = (await response.json().catch(() => null)) as { sessions?: Device[] } | null;
-    if (response.ok) setDevices(data?.sessions ?? []);
-  }
-  async function save(event: React.FormEvent) {
+  function save(event: React.FormEvent) {
     event.preventDefault();
     setMessage("");
-    const response = await fetch("/api/account", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, preferredLang: medium, grade: grade ? Number(grade) : null, ...(phone ? { phone } : {}) }),
+    startSave(async () => {
+      const response = await fetch("/api/account", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, preferredLang: medium, grade: grade ? Number(grade) : null, ...(phone ? { phone } : {}) }),
+      }).catch(() => null);
+      setMessage(response?.ok ? labels.saved : labels.saveFailed);
+      if (response?.ok) patchMe((me) => (me.signedIn ? { ...me, profile: { ...me.profile, name } } : me));
     });
-    setMessage(response.ok ? labels.saved : labels.saveFailed);
   }
 
   async function signOutDevice(id: string) {
-    const response = await fetch(`/api/account/sessions/${encodeURIComponent(id)}`, { method: "DELETE" });
-    if (response.ok) await loadDevices();
+    const before = devices;
+    setRemoving(id);
+    setDevices((list) => list.filter((d) => d.id !== id)); // optimistic
+    const response = await fetch(`/api/account/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }).catch(() => null);
+    setRemoving(null);
+    if (!response?.ok) setDevices(before);
+    else if (before.find((d) => d.id === id)?.current) {
+      clearMe();
+      window.location.replace(`/${lang}`);
+    }
   }
 
-  async function deleteAccount() {
+  function deleteAccount() {
     if (!window.confirm(labels.deleteConfirm)) return;
-    const response = await fetch("/api/account", { method: "DELETE" });
-    if (response.ok) router.push(`/${lang}`);
-    else setMessage(labels.deleteFailed);
+    startDelete(async () => {
+      const response = await fetch("/api/account", { method: "DELETE" }).catch(() => null);
+      if (response?.ok) {
+        clearMe();
+        router.push(`/${lang}`);
+      } else setMessage(labels.deleteFailed);
+    });
   }
+  const spin = <LoaderCircle aria-hidden size={16} className="animate-spin motion-reduce:animate-none" />;
 
   return (
     <div className="grid gap-5">
@@ -90,7 +109,10 @@ export function AccountSettings({
           </select>
         </label>
         {message ? <p role="status" className="text-sm">{message}</p> : null}
-        <button type="submit" className="min-h-11 rounded-lg bg-free px-4 font-bold text-white">{labels.save}</button>
+        <button type="submit" disabled={saving} aria-busy={saving} className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-free px-4 font-bold text-white transition-transform duration-100 active:scale-[.98] disabled:opacity-80 motion-reduce:transition-none">
+          {saving ? spin : null}
+          {labels.save}
+        </button>
       </form>
 
       <section className="grid gap-2 rounded-xl border border-line bg-card p-4">
@@ -98,11 +120,12 @@ export function AccountSettings({
         {devices.map((device) => (
           <div key={device.id} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm">
             <span className="min-w-0 break-words">{device.userAgent}{device.current ? ` · ${labels.current}` : ""}</span>
-            <button type="button" onClick={() => void signOutDevice(device.id)} className="shrink-0 underline">{labels.signOut}</button>
+            <button type="button" onClick={() => void signOutDevice(device.id)} disabled={removing === device.id} className="shrink-0 underline">{labels.signOut}</button>
           </div>
         ))}
       </section>
-      <button type="button" onClick={() => void deleteAccount()} className="min-h-11 rounded-lg border border-margin px-4 font-semibold text-margin">
+      <button type="button" onClick={deleteAccount} disabled={deleting} aria-busy={deleting} className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-margin px-4 font-semibold text-margin">
+        {deleting ? spin : null}
         {labels.delete}
       </button>
     </div>

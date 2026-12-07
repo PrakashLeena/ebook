@@ -19,7 +19,7 @@ type Props = {
 
 /**
  * The teaser's one action (docs/14 R2). First paint (ISR, anonymous): "Sign in to open" for a free
- * elaboration, "Buy" for a paid one. After hydration, GET /api/me/owned decides: signed in → Open
+ * elaboration, "Buy" for a paid one. After hydration, the shared me-store (GET /api/me?include=owned,saved) decides: signed in → Open
  * (free, or paid and owned); signed in but not owned → Buy.
  */
 export function ElaborationAction({ lang, id, isPaid, path, labels, className }: Props) {
