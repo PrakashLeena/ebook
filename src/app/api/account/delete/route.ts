@@ -1,5 +1,5 @@
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
-import { Types } from "mongoose";
+import { authId, authRef } from "@/lib/auth/ids";
 import { connectDb } from "@/lib/db/connect";
 import { Entitlement, Order } from "@/lib/db/models";
 import { rejectCrossSiteOrBearer } from "@/lib/security/origin";
@@ -14,10 +14,9 @@ export async function POST(request: Request) {
     const { user } = await requireLibraryUser();
     if (user.role !== "STUDENT") return Response.json({ error: "Student account required" }, { status: 403 });
     const conn = await connectDb();
-    const userId = user.id as unknown as Types.ObjectId;
-    await conn.connection.db!.collection("session").deleteMany({ userId });
-    await conn.connection.db!.collection("account").deleteMany({ userId });
-    await conn.connection.db!.collection("user").deleteOne({ _id: userId });
+    await conn.connection.db!.collection("session").deleteMany({ userId: authRef(user.id) });
+    await conn.connection.db!.collection("account").deleteMany({ userId: authRef(user.id) });
+    await conn.connection.db!.collection("user").deleteOne({ _id: authId(user.id) });
     await Order.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
     await Entitlement.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

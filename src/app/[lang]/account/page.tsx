@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AccountSettings } from "@/components/auth/AccountSettings";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { connectDb } from "@/lib/db/connect";
+import { authRef } from "@/lib/auth/ids";
 import { getSession } from "@/lib/auth/session";
 import { t } from "@/shared/i18n/ui";
 import { langParam } from "../params";
@@ -23,7 +24,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
   const conn = await connectDb();
   const sessions = await conn.connection.db!
     .collection("session")
-    .find({ userId: session.user.id, expiresAt: { $gt: new Date() } })
+    .find({ userId: authRef(session.user.id), expiresAt: { $gt: new Date() } })
     .sort({ createdAt: -1 })
     .limit(2)
     .project<{ _id: unknown; createdAt?: Date; userAgent?: string }>({ _id: 1, createdAt: 1, userAgent: 1 })

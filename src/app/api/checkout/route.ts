@@ -8,7 +8,7 @@ import { rejectCrossSite } from "@/lib/security/origin";
 import { rateLimit, tooManyRequests } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { checkoutSchema } from "@/lib/validation/checkout.schema";
-import { Types } from "mongoose";
+import { authId } from "@/lib/auth/ids";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     if (!profile.phone?.trim()) {
       const conn = await connectDb();
       await conn.connection.db!.collection("user").updateOne(
-        { _id: user.id as unknown as Types.ObjectId },
+        { _id: authId(user.id) },
         { $set: { phone } },
       );
     }

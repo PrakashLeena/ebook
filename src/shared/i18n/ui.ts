@@ -35,6 +35,38 @@ export const ui = {
   elabYears: { en: "Year", si: "වසර", ta: "ஆண்டு" },
   // ── Elaboration cards + viewer (docs/14 R5).
   elabFullscreen: { en: "Full screen", si: "සම්පූර්ණ තිරය", ta: "முழுத் திரை" },
+  // ── Frame error page (docs/16 F2). REVIEW ta/si.
+  elabErrNoSession: {
+    en: "Your sign-in has ended on this device. Please sign in again.",
+    si: "මෙම උපාංගයේ ඔබගේ පිවිසුම අවසන් වී ඇත. කරුණාකර නැවත පිවිසෙන්න.",
+    ta: "இந்தச் சாதனத்தில் உங்கள் உள்நுழைவு முடிந்துவிட்டது. மீண்டும் உள்நுழையுங்கள்.",
+  },
+  elabErrDeviceLimit: {
+    en: "You were signed out here because this account is now used on 2 other devices. Sign in again to use it on this device.",
+    si: "මෙම ගිණුම දැන් වෙනත් උපාංග 2ක භාවිත වන නිසා මෙහි පිවිසුම ඉවත් විය. මෙම උපාංගයේ භාවිතයට නැවත පිවිසෙන්න.",
+    ta: "இந்தக் கணக்கு இப்போது வேறு 2 சாதனங்களில் பயன்படுவதால் இங்கே வெளியேற்றப்பட்டீர்கள். இந்தச் சாதனத்தில் பயன்படுத்த மீண்டும் உள்நுழையுங்கள்.",
+  },
+  elabErrNotOwned: {
+    en: "This elaboration is paid. Buy it to open it.",
+    si: "මෙම විවරණය මුදල් ගෙවිය යුතු එකකි. විවෘත කිරීමට මිලදී ගන්න.",
+    ta: "இந்த விளக்கம் கட்டணத்திற்குரியது. திறக்க வாங்குங்கள்.",
+  },
+  elabErrNotFound: {
+    en: "This elaboration isn't available any more.",
+    si: "මෙම විවරණය තවදුරටත් ලබා ගත නොහැක.",
+    ta: "இந்த விளக்கம் இப்போது கிடைக்கவில்லை.",
+  },
+  elabErrRateLimited: {
+    en: "Too many requests. Wait a minute and try again.",
+    si: "ඉල්ලීම් වැඩියි. මිනිත්තුවක් රැඳී නැවත උත්සාහ කරන්න.",
+    ta: "அதிகமான கோரிக்கைகள். ஒரு நிமிடம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
+  },
+  elabErrForbidden: {
+    en: "This account can't open this elaboration.",
+    si: "මෙම ගිණුමට මෙම විවරණය විවෘත කළ නොහැක.",
+    ta: "இந்தக் கணக்கால் இந்த விளக்கத்தைத் திறக்க முடியாது.",
+  },
+  elabSignInAgain: { en: "Sign in again", si: "නැවත පිවිසෙන්න", ta: "மீண்டும் உள்நுழையுங்கள்" },
   elabPrev: { en: "Previous", si: "පෙර", ta: "முந்தையது" },
   elabNext: { en: "Next", si: "ඊළඟ", ta: "அடுத்தது" },
   elabRelatedPaper: { en: "Related past paper →", si: "අදාළ පසුගිය ප්‍රශ්න පත්‍රය →", ta: "தொடர்புடைய கடந்தகால வினாத்தாள் →" },

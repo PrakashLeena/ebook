@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Types } from "mongoose";
+import { authId, authRef } from "@/lib/auth/ids";
 
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
@@ -13,12 +13,12 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/account/d
   if (crossSite) return crossSite;
   try {
     const { user } = await requireLibraryUser();
-    const id = z.string().min(1).max(128).safeParse((await ctx.params).id);
+    const id = z.string().regex(/^[0-9a-f]{24}$/i).safeParse((await ctx.params).id);
     if (!id.success) return Response.json({ error: "Not found" }, { status: 404 });
     const conn = await connectDb();
     const result = await conn.connection.db!.collection("session").deleteOne({
-      _id: id.data as unknown as Types.ObjectId,
-      userId: user.id as unknown as Types.ObjectId,
+      _id: authId(id.data),
+      userId: authRef(user.id),
     });
     return result.deletedCount ? new Response(null, { status: 204 }) : Response.json({ error: "Not found" }, { status: 404 });
   } catch (error) {

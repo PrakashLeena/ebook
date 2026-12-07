@@ -1,4 +1,4 @@
-import { Types } from "mongoose";
+import { authId, authRef } from "@/lib/auth/ids";
 import { z } from "zod";
 
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
@@ -15,12 +15,12 @@ export async function DELETE(request: Request, ctx: RouteContext<"/api/account/s
   try {
     const { user } = await requireLibraryUser();
     if (user.role !== "STUDENT") return Response.json({ error: "Student account required" }, { status: 403, headers: NO_INDEX });
-    const sessionId = z.string().min(1).max(128).safeParse((await ctx.params).sessionId);
+    const sessionId = z.string().regex(/^[0-9a-f]{24}$/i).safeParse((await ctx.params).sessionId);
     if (!sessionId.success) return Response.json({ error: "Not found" }, { status: 404, headers: NO_INDEX });
     const conn = await connectDb();
     const result = await conn.connection.db!.collection("session").deleteOne({
-      _id: sessionId.data as unknown as Types.ObjectId,
-      userId: user.id as unknown as Types.ObjectId,
+      _id: authId(sessionId.data),
+      userId: authRef(user.id),
     });
     return result.deletedCount
       ? Response.json({ ok: true }, { headers: NO_INDEX })

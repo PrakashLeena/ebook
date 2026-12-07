@@ -1,3 +1,4 @@
+import { authRef } from "@/lib/auth/ids";
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 
@@ -10,7 +11,7 @@ export async function GET() {
     const conn = await connectDb();
     const devices = await conn.connection.db!
       .collection("session")
-      .find({ userId: user.id, expiresAt: { $gt: new Date() } })
+      .find({ userId: authRef(user.id), expiresAt: { $gt: new Date() } })
       .sort({ createdAt: -1 })
       .project<{ _id: unknown; createdAt?: Date; userAgent?: string; ipAddress?: string }>({
         _id: 1,

@@ -18,6 +18,7 @@
     "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
     "check:trusted": "tsx scripts/check-trusted.ts",
+    "diag:sessions": "tsx --conditions=react-server scripts/diag-sessions.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",
     "media:install": "npm ci --prefix tools/media --no-audit --no-fund",
     "preloader:optimize": "tsx scripts/optimize-preloader.ts",

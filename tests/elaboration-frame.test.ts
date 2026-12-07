@@ -4,7 +4,10 @@ import { AUDIO_GUARD, audioTtlSec, buildFrameHtml, frameCsp, injectAudioGuard, p
 
 // docs/15 P1.4 / docs/13 C3: GET /api/elaborations/[id]/frame.
 class AuthError extends Error {
-  constructor(public readonly status: 401 | 403) {
+  constructor(
+    public readonly status: 401 | 403,
+    public readonly reason: string = status === 401 ? "unauthenticated" : "forbidden",
+  ) {
     super("auth");
   }
 }
@@ -14,6 +17,7 @@ vi.mock("@/lib/auth/session", () => ({
   AuthError,
   requireLibraryUser: () => requireLibraryUser(),
   requireAdmin: () => requireAdmin(),
+  authReasonCode: (e: AuthError) => (e.reason === "unauthenticated" ? "no_session" : e.reason),
   authErrorResponse: (e: unknown) => {
     if (e instanceof AuthError) return Response.json({ error: "Unauthorized" }, { status: e.status });
     throw e;
@@ -61,17 +65,42 @@ beforeEach(() => {
 });
 
 describe("GET /api/elaborations/[id]/frame", () => {
-  it("anonymous → 401, nothing read", async () => {
+  it("anonymous → 401 HTML page (not JSON) with a top-window 'Sign in again' back to the viewer", async () => {
     requireLibraryUser.mockRejectedValue(new AuthError(401));
-    const res = await (await load())(req(), ctx());
+    const res = await (await load())(req("?view=pc&lang=ta"), ctx());
     expect(res.status).toBe(401);
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(res.headers.get("x-elab-reason")).toBe("no_session");
+    const csp = res.headers.get("content-security-policy")!;
+    expect(csp).toMatch(/^sandbox allow-top-navigation-by-user-activation;/);
+    expect(csp).not.toContain("allow-scripts");
+    const html = await res.text();
+    expect(html).not.toMatch(/^\s*\{/);
+    expect(html).toContain('lang="ta"');
+    expect(html).toContain("மீண்டும் உள்நுழையுங்கள்");
+    expect(html).toContain(`href="/ta/login?next=${encodeURIComponent(`/ta/library/elaboration/${ID}`)}" target="_top"`);
+    expect(html).not.toContain("<script");
     expect(getObjectBytes).not.toHaveBeenCalled();
   });
 
-  it("paid and not owned → 403, nothing read", async () => {
+  it("device limit → 401 page explaining the 2-device rule", async () => {
+    requireLibraryUser.mockRejectedValue(new AuthError(401, "device_limit"));
+    const res = await (await load())(req("?lang=en"), ctx());
+    expect(res.status).toBe(401);
+    expect(res.headers.get("x-elab-reason")).toBe("device_limit");
+    const html = await res.text();
+    expect(html).toContain("2 other devices");
+    expect(html).toContain("Sign in again");
+  });
+
+  it("paid and not owned → 403 page with Buy (viewer → teaser), nothing read", async () => {
     openableIds.mockResolvedValue(new Set());
-    const res = await (await load())(req(), ctx());
+    const res = await (await load())(req("?lang=si"), ctx());
     expect(res.status).toBe(403);
+    expect(res.headers.get("x-elab-reason")).toBe("not_owned");
+    const html = await res.text();
+    expect(html).toContain(`href="/si/library/elaboration/${ID}" target="_top"`);
+    expect(html).toContain("මිලදී ගන්න");
     expect(getObjectBytes).not.toHaveBeenCalled();
     expect(presignGet).not.toHaveBeenCalled();
   });
@@ -130,15 +159,22 @@ describe("GET /api/elaborations/[id]/frame", () => {
     expect(frameItem).toHaveBeenCalledWith(ID, { preview: true });
     expect(openableIds).not.toHaveBeenCalled();
     frameItem.mockResolvedValue(null);
-    expect((await (await load())(req(), ctx())).status).toBe(404);
+    const gone = await (await load())(req(), ctx());
+    expect(gone.status).toBe(404);
+    expect(gone.headers.get("x-elab-reason")).toBe("not_found");
+    expect(await gone.text()).toContain("isn't available");
     expect((await (await load())(req(), ctx("nope"))).status).toBe(404);
   });
 
   it("rate limited → 429 with Retry-After", async () => {
     rateLimit.mockResolvedValueOnce({ ok: false, retryAfter: 60 });
-    const res = await (await load())(req(), ctx());
+    const res = await (await load())(req("?view=pc&lang=en"), ctx());
     expect(res.status).toBe(429);
     expect(res.headers.get("retry-after")).toBe("60");
+    expect(res.headers.get("x-elab-reason")).toBe("rate_limited");
+    const html = await res.text();
+    // "Try again" reloads the frame itself (no target="_top")
+    expect(html).toContain(`href="/api/elaborations/${ID}/frame?view=pc&amp;lang=en">Try again</a>`);
   });
 });
 

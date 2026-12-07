@@ -8,6 +8,7 @@ import { serverEnv } from "@/lib/env";
 import { connectDb } from "@/lib/db/connect";
 
 import { isAdminEmail } from "./admin-gate";
+import { activeSessionIds } from "./ids";
 import { getAuth, type Auth } from "./auth";
 import { adminLoginPath } from "./redirect";
 
@@ -20,7 +21,7 @@ export const ADMIN_FRESH_MS = 12 * 60 * 60 * 1000;
 export class AuthError extends Error {
   constructor(
     public readonly status: 401 | 403,
-    public readonly reason: "unauthenticated" | "stale" | "banned" | "forbidden",
+    public readonly reason: "unauthenticated" | "device_limit" | "stale" | "banned" | "forbidden",
   ) {
     super(reason);
     this.name = "AuthError";
@@ -67,15 +68,8 @@ export async function requireLibraryUser(): Promise<{ user: AppUser; session: Ap
   if (user.role !== "STUDENT" && user.role !== "ADMIN") throw new AuthError(403, "forbidden");
   if (user.role === "STUDENT") {
     const conn = await connectDb();
-    const sessions = await conn.connection.db!
-      .collection("session")
-      .find({ userId: user.id, expiresAt: { $gt: new Date() } })
-      .sort({ createdAt: -1 })
-      .limit(2)
-      .project<{ _id?: unknown; id?: unknown }>({ _id: 1, id: 1 })
-      .toArray();
-    const currentId = String(session!.session.id);
-    if (!sessions.some((row) => String(row._id ?? row.id) === currentId)) throw new AuthError(401, "unauthenticated");
+    const allowed = await activeSessionIds(conn.connection.db!.collection("session"), user.id);
+    if (!allowed.includes(String(session!.session.id))) throw new AuthError(401, "device_limit");
   }
   return { user, session: session! };
 }
@@ -90,11 +84,17 @@ export async function requireStudentPage(lang: string, next: string): Promise<Ap
   return session;
 }
 
+/** Machine-readable reason in 401/403 bodies and logs (docs/16 F2). */
+export type AuthReasonCode = "no_session" | "device_limit" | "stale" | "banned" | "forbidden";
+export const authReasonCode = (err: AuthError): AuthReasonCode => (err.reason === "unauthenticated" ? "no_session" : err.reason);
+
 /** Convert AuthError into a JSON response (route handlers); rethrow anything else. */
 export function authErrorResponse(err: unknown): Response {
   if (err instanceof AuthError) {
+    const reason = authReasonCode(err);
+    if (reason !== "no_session") console.warn("auth: denied", err.status, reason);
     return Response.json(
-      { error: err.status === 401 ? "Unauthorized" : "Forbidden" },
+      { error: err.status === 401 ? "Unauthorized" : "Forbidden", reason },
       { status: err.status, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } },
     );
   }

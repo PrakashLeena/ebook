@@ -130,3 +130,46 @@ export function frameHeaders(mediaOrigin?: string): Record<string, string> {
 
 /** Watermark date in Asia/Colombo (dates in UTC in DB; display in Colombo). */
 export const colomboDate = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: "Asia/Colombo", day: "2-digit", month: "short", year: "numeric" });
+
+// ── Error page (docs/16 F2): never raw JSON inside the frame ──────────────────────────────────
+
+export type FrameErrorReason = "no_session" | "device_limit" | "not_owned" | "not_found" | "rate_limited" | "forbidden";
+
+export const FRAME_ERROR_STATUS: Record<FrameErrorReason, number> = {
+  no_session: 401,
+  device_limit: 401,
+  not_owned: 403,
+  forbidden: 403,
+  not_found: 404,
+  rate_limited: 429,
+};
+
+export type FrameErrorText = { message: string; action?: string };
+
+/**
+ * A small styled page for 401 / 403 / 404 / 429. The action link opens in the top window
+ * (`target="_top"`, a user click — the viewer's sandbox and this page's CSP both allow
+ * `allow-top-navigation-by-user-activation`); "Try again" reloads the frame itself. No script.
+ */
+export function frameErrorHtml(opts: { lang: string; reason: FrameErrorReason; text: FrameErrorText; href?: string; top?: boolean }): string {
+  const { lang, reason, text, href, top = true } = opts;
+  const link =
+    text.action && href
+      ? `<a class="btn" href="${escapeAttr(href)}"${top ? ' target="_top"' : ""}>${escapeXml(text.action)}</a>`
+      : "";
+  return `<!DOCTYPE html><html lang="${escapeAttr(lang)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<style>html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#f7f5ef;color:#1d2433;font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Tamil","Noto Sans Sinhala",sans-serif}
+.box{max-width:420px;margin:16px;padding:24px;border:1px solid #e3dfd3;border-radius:16px;background:#fff;text-align:center}
+.box p{margin:0 0 16px}.btn{display:inline-block;min-height:44px;line-height:44px;padding:0 20px;border-radius:999px;background:#13294b;color:#fff;font-weight:700;text-decoration:none}
+.btn:focus-visible{outline:3px solid #d4a017;outline-offset:2px}</style></head>
+<body><div class="box" data-reason="${reason}" role="alert"><p>${escapeXml(text.message)}</p>${link}</div></body></html>`;
+}
+
+/** CSP of the error page: no scripts at all; top navigation only from a user click. */
+export function frameErrorCsp(): string {
+  return ["sandbox allow-top-navigation-by-user-activation", "default-src 'none'", "style-src 'unsafe-inline'", "form-action 'none'", "base-uri 'none'", "frame-ancestors 'self'"].join("; ");
+}
+
+export function frameErrorHeaders(): Record<string, string> {
+  return { ...frameHeaders(), "Content-Security-Policy": frameErrorCsp() };
+}

@@ -22,6 +22,7 @@ import { verifyTurnstile } from "@/lib/security/turnstile";
 import { TURNSTILE_HEADER } from "@/lib/security/turnstile-keys";
 
 import { decideOtpSend, emailKey, GENERIC_OTP_RESPONSE, isAdminEmail } from "./admin-gate";
+import { rotateStudentSessions } from "./ids";
 import { attachGuestOrders } from "./student-accounts";
 import { SITE_NAME } from "@/shared/brand";
 
@@ -185,16 +186,6 @@ function createAuth(client: MongoClient, db: Db) {
             if (!user || user.banned) return false;
             if (user.role === "ADMIN") return isAdminEmail(user.email, serverEnv().ADMIN_EMAILS) ? undefined : false;
             if (user.role !== "STUDENT") return false;
-
-            const sessions = await db
-              .collection("session")
-              .find({ userId: session.userId, expiresAt: { $gt: new Date() } })
-              .sort({ createdAt: 1 })
-              .toArray();
-            while (sessions.length > 1) {
-              const oldest = sessions.shift();
-              if (oldest) await db.collection("session").deleteOne({ _id: oldest._id });
-            }
           },
           // Audit admin logins (docs/06-security.md §10).
           after: async (session, ctx) => {
@@ -211,12 +202,9 @@ function createAuth(client: MongoClient, db: Db) {
             }
             if ((user as { role?: string } | null)?.role === "STUDENT") {
               await attachGuestOrders(session.userId, (user as { email: string }).email);
-              const sessions = await db
-                .collection("session")
-                .find({ userId: session.userId, expiresAt: { $gt: new Date() } })
-                .sort({ createdAt: -1 })
-                .toArray();
-              for (const old of sessions.slice(2)) await db.collection("session").deleteOne({ _id: old._id });
+              // docs/16 F2 / docs/10 C1: the new device stays signed in, the oldest beyond two is signed out.
+              const removed = await rotateStudentSessions(db.collection("session"), String(session.userId));
+              if (removed) console.info("auth: student sign-in rotated out", removed, "older session(s)");
             }
           },
         },

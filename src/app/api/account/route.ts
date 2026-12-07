@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { Types } from "mongoose";
 
 import { accountResponseSchema } from "@/shared/account";
 import { LANGS, LEVELS, isLang, isLevel } from "@/shared/i18n/locales";
+import { authId, authRef } from "@/lib/auth/ids";
 import { authErrorResponse, requireLibraryUser, type AppUser } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
 import { Order, Entitlement } from "@/lib/db/models";
@@ -38,7 +38,7 @@ async function accountResponse(user: AccountUser, currentSessionId: string, curr
   const conn = await connectDb();
   const sessions = await conn.connection.db!
     .collection("session")
-    .find({ userId: user.id, expiresAt: { $gt: new Date() } })
+    .find({ userId: authRef(user.id), expiresAt: { $gt: new Date() } })
     .sort({ createdAt: -1 })
     .limit(2)
     .project<{ _id: unknown; createdAt?: Date | string; userAgent?: string }>({ _id: 1, createdAt: 1, userAgent: 1 })
@@ -107,7 +107,7 @@ export async function PATCH(request: Request) {
     else if (grade !== undefined) update.grade = grade;
     if (phone !== undefined) update.phone = phone;
     await conn.connection.db!.collection("user").updateOne(
-      { _id: user.id as unknown as Types.ObjectId },
+      { _id: authId(user.id) },
       { ...(Object.keys(update).length ? { $set: update } : {}), ...(Object.keys(unset).length ? { $unset: unset } : {}) },
     );
 
@@ -127,10 +127,9 @@ export async function DELETE(request: Request) {
     const { user } = await requireLibraryUser();
     if (user.role !== "STUDENT") return Response.json({ error: "Student account required" }, { status: 403, headers: NO_INDEX });
     const conn = await connectDb();
-    const userId = user.id as unknown as Types.ObjectId;
-    await conn.connection.db!.collection("session").deleteMany({ userId });
-    await conn.connection.db!.collection("account").deleteMany({ userId });
-    await conn.connection.db!.collection("user").deleteOne({ _id: userId });
+    await conn.connection.db!.collection("session").deleteMany({ userId: authRef(user.id) });
+    await conn.connection.db!.collection("account").deleteMany({ userId: authRef(user.id) });
+    await conn.connection.db!.collection("user").deleteOne({ _id: authId(user.id) });
     await Order.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
     await Entitlement.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
     return Response.json({ ok: true }, { headers: NO_INDEX });

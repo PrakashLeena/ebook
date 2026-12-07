@@ -5,6 +5,8 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 type Props = {
   id: string;
+  /** UI language of the frame's error page (docs/16 F2). */
+  lang: string;
   title: string;
   backHref: string;
   /** The protected frame (GET /api/elaborations/[id]/frame, docs/13 C3), without query. */
@@ -28,17 +30,17 @@ const SAVE_EVERY_MS = 15_000;
  * The frame is sandboxed WITHOUT allow-same-origin, so it can never read our cookies or call our
  * APIs; a video frame reports its position with postMessage({ type: "elab:position", sec }).
  */
-export function ElaborationViewer({ id, title, backHref, frameSrc, startSec, hasMobile, trackPosition = true, labels, save }: Props) {
+export function ElaborationViewer({ id, lang, title, backHref, frameSrc, startSec, hasMobile, trackPosition = true, labels, save }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   // The page (PC / mobile) is decided once in the browser from the viewport, then the frame is
   // pointed at it — no server render of the src, so the frame is requested a single time.
   useEffect(() => {
     const view = hasMobile && window.matchMedia("(max-width: 767.98px)").matches ? "mobile" : "pc";
-    const q = new URLSearchParams({ view });
+    const q = new URLSearchParams({ view, lang });
     if (startSec) q.set("t", String(Math.floor(startSec)));
     if (frame.current) frame.current.src = `${frameSrc}?${q.toString()}`;
-  }, [frameSrc, hasMobile, startSec]);
+  }, [frameSrc, hasMobile, startSec, lang]);
 
   useEffect(() => {
     if (!trackPosition) return;
@@ -95,7 +97,9 @@ export function ElaborationViewer({ id, title, backHref, frameSrc, startSec, has
       <iframe
         ref={frame}
         title={title}
-        sandbox="allow-scripts"
+        // allow-top-navigation-by-user-activation: only the error page's "Sign in again" / "Buy"
+        // link (a user click) may leave; content pages keep `sandbox allow-scripts` in their own CSP.
+        sandbox="allow-scripts allow-top-navigation-by-user-activation"
         allow="fullscreen; autoplay"
         referrerPolicy="no-referrer"
         className="min-h-[60dvh] w-full flex-1 border-0 bg-white"

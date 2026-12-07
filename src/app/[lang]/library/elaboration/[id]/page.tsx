@@ -78,6 +78,7 @@ export default async function ElaborationViewerPage({ params }: PageProps<"/[lan
       <WithProfileAside lang={lang} profile={profile}>
         <ElaborationViewer
           id={id.data}
+          lang={lang}
           title={title}
           backHref={sectionHref}
           frameSrc={`/api/elaborations/${id.data}/frame`}

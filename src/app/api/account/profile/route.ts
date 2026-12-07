@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Types } from "mongoose";
+import { authId } from "@/lib/auth/ids";
 
 import { requireLibraryUser, authErrorResponse } from "@/lib/auth/session";
 import { connectDb } from "@/lib/db/connect";
@@ -30,7 +30,7 @@ export async function PATCH(request: Request) {
     const conn = await connectDb();
     const { name, preferredLang, grade, phone, preferredMedium, level, stream } = input.data;
     await conn.connection.db!.collection("user").updateOne(
-      { _id: user.id as unknown as Types.ObjectId },
+      { _id: authId(user.id) },
       {
         $set: {
           name,
