@@ -12,6 +12,9 @@ export const resourcesTag = (subjectId: string) => `resources:${subjectId}`;
 export const resourceTag = (resourceId: string) => `resource:${resourceId}`;
 /** slug → resource lookup (current or previous slug). Revalidate old + new slugs on a change. */
 export const resourceSlugTag = (slug: string) => `resource-slug:${slug}`;
+/** MCQ Practice sets (docs/18 S5): subject lists, paper buttons, practice pages. */
+export const PRACTICE_TAG = "practice";
+export const practiceSetTag = (slug: string) => `practice:${slug}`;
 /** Sitemaps (catalog + resource pages). */
 export const SITEMAP_TAG = "sitemap";
 

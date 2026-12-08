@@ -55,6 +55,14 @@ export const RATE_LIMITS = {
     { limit: 120, window: "1 m" },
     { limit: 1200, window: "1 d" },
   ], // public mobile catalog reads per IP
+  practiceStart: [
+    { limit: 20, window: "10 m" },
+    { limit: 120, window: "1 d" },
+  ], // MCQ practice attempts per IP (docs/18 S5)
+  practiceSubmit: [
+    { limit: 20, window: "10 m" },
+    { limit: 150, window: "1 d" },
+  ], // MCQ practice submits per IP
   contact: [{ limit: 3, window: "1 h" }], // per IP
   adminApi: [{ limit: 120, window: "1 m" }], // per admin
   notify: [{ limit: 60, window: "1 m" }], // per IP

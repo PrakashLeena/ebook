@@ -8,6 +8,8 @@ export { Order, ORDER_ID_RE, ORDER_TTL_MS, type OrderAttrs } from "./Order";
 export { ReadingProgress, type ReadingProgressAttrs } from "./ReadingProgress";
 export { SavedItem, type SavedItemAttrs } from "./SavedItem";
 export { PackagePreset, type PackagePresetAttrs } from "./PackagePreset";
+export { McqAttempt, type McqAttemptAttrs } from "./McqAttempt";
+export { McqSet, type McqSetAttrs } from "./McqSet";
 export { MIN_PRICE_CENTS, Resource, type ResourceAttrs } from "./Resource";
 export { ResourceTombstone, type ResourceTombstoneAttrs } from "./ResourceTombstone";
 export { Source, type SourceAttrs } from "./Source";

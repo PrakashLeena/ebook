@@ -5,6 +5,7 @@ import { ElaborationsSection } from "@/components/elaborations/ElaborationsSecti
 import { PageShell } from "@/components/nav/PageShell";
 import { findCatalogSubject, getCatalog, getSubjectResources, inMedium } from "@/lib/db/queries";
 import { type AppUser, requireStudentPage } from "@/lib/auth/session";
+import { getSubjectPracticeSets } from "@/lib/db/queries/practice";
 import { loadElabSection } from "@/lib/elaborations/section-data";
 import { WithProfileAside } from "@/components/account/ProfileAside";
 import { sectionPath, sectionQuery } from "@/lib/elaborations/section";
@@ -65,6 +66,7 @@ export default async function AlElaborationsPage(props: Props) {
           title={subject.names[lang]}
           subjectName={subject.names[lang]}
           papersHref={basePath}
+          practiceHref={(await getSubjectPracticeSets(subject.id, lang)).length > 0 ? `${basePath}/practice` : undefined}
           sectionHref={sectionHref}
           items={elaborations}
           papers={papers}

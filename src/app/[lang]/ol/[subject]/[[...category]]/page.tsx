@@ -17,6 +17,7 @@ import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
+import { getSubjectPracticeSets } from "@/lib/db/queries/practice";
 import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam } from "../../../params";
@@ -68,6 +69,7 @@ export default async function OlSubjectPage(props: Props) {
   const data = await load(props);
   const { lang, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/ol/${subject.slug}`;
+  const practiceSets = await getSubjectPracticeSets(subject.id, lang);
   if (categorySlug && active.id === defaultCat?.id) permanentRedirect(basePath);
 
   const tail = `/ol/${subject.slug}${active.id === defaultCat?.id ? "" : `/${active.slug}`}`;
@@ -97,6 +99,7 @@ export default async function OlSubjectPage(props: Props) {
         basePath={basePath}
         elaborationsHref={`${basePath}/elaborations`}
         elaborationFor={elaborationLinks(elaborations, lang)}
+        practiceHref={practiceSets.length > 0 ? `${basePath}/practice` : undefined}
         seo={seoOf(data)}
       />
     </PageShell>

@@ -1,7 +1,7 @@
 import { authErrorResponse, requireLibraryUser } from "@/lib/auth/session";
 import { authId, authRef } from "@/lib/auth/ids";
 import { connectDb } from "@/lib/db/connect";
-import { Entitlement, Order } from "@/lib/db/models";
+import { Entitlement, McqAttempt, Order } from "@/lib/db/models";
 import { rejectCrossSiteOrBearer } from "@/lib/security/origin";
 
 export const runtime = "nodejs";
@@ -19,6 +19,7 @@ export async function POST(request: Request) {
     await conn.connection.db!.collection("user").deleteOne({ _id: authId(user.id) });
     await Order.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
     await Entitlement.updateMany({ userId: user.id }, { $unset: { userId: 1 } });
+    await McqAttempt.deleteMany({ userId: user.id }); // practice history is personal data (docs/18 S5)
     return Response.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return authErrorResponse(error);

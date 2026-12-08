@@ -17,6 +17,7 @@ import { LEVEL_SHORT, STREAM } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang, STREAMS } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 import { subjectPageSeo } from "@/lib/seo/subjectPage";
+import { getSubjectPracticeSets } from "@/lib/db/queries/practice";
 import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 
 import { categoryParam, langParam, slugParam, streamParam } from "../../../../params";
@@ -79,6 +80,7 @@ export default async function AlSubjectPage(props: Props) {
   const data = await load(props);
   const { lang, stream, subject, catalog, resources, elaborations, tabs, active, defaultCat, categorySlug } = data;
   const basePath = `/${lang}/al/${stream}/${subject.slug}`;
+  const practiceSets = await getSubjectPracticeSets(subject.id, lang);
 
   // The default tab lives at the base URL only (one URL per page).
   if (categorySlug && active.id === defaultCat?.id) permanentRedirect(basePath);
@@ -111,6 +113,7 @@ export default async function AlSubjectPage(props: Props) {
         basePath={basePath}
         elaborationsHref={`${basePath}/elaborations`}
         elaborationFor={elaborationLinks(elaborations, lang)}
+        practiceHref={practiceSets.length > 0 ? `${basePath}/practice` : undefined}
         seo={seoOf(data)}
       />
     </PageShell>

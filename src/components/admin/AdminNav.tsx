@@ -16,6 +16,7 @@ export const ADMIN_PRIMARY = [
 /** Everything else lives under Settings (/admin/settings on phones, a sidebar group on desktop). */
 export const ADMIN_SETTINGS = [
   { href: "/admin/bulk-upload", label: "Bulk upload", hint: "Many PDFs at once" },
+  { href: "/admin/mcq", label: "MCQ Practice", hint: "Timed quizzes from past papers" },
   { href: "/admin/subjects", label: "Subjects", hint: "Names, streams, mediums" },
   { href: "/admin/categories", label: "Categories", hint: "Past papers, books, defaults" },
   { href: "/admin/sources", label: "Sources", hint: "DoE, schools, provinces" },

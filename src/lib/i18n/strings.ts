@@ -4,6 +4,7 @@ import type { PackageErrorStrings } from "@/components/package/usePackageRequest
 import type { GradeBrowserStrings } from "@/components/resources/GradeBrowser";
 import type { RowStrings } from "@/components/resources/ResourceRow";
 import type { YearRangeStrings } from "@/components/resources/YearRangeDownload";
+import { PRACTICE_STRING_KEYS, type PracticeStrings } from "@/components/practice/strings";
 
 import { TERM } from "./dictionary";
 import type { Lang } from "./locales";
@@ -71,3 +72,7 @@ export const packageStrings = (lang: Lang): PackageBuilderStrings => ({
   downloadZip: t(lang, "downloadZip"),
   subjectsCount: t(lang, "subjectsCount"),
 });
+
+/** MCQ Practice (docs/18 S5). */
+export const practiceStrings = (lang: Lang): PracticeStrings =>
+  Object.fromEntries(PRACTICE_STRING_KEYS.map((k) => [k, t(lang, k)])) as PracticeStrings;

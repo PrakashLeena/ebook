@@ -1,0 +1,192 @@
+/**
+ * Upload → normalised, sanitised MCQ draft (docs/18 S5). Pure (unit-tested).
+ *
+ * Two inputs give the same draft:
+ *  - JSON (mcqJsonSchema), with `image: "q1.png"` names resolved from the images sent alongside;
+ *  - the standardized MCQ HTML (`<article class="q">` blocks: `.stem`, `ol.opts > li` with
+ *    `.on` "(1)" + `.ot`, the right option marked `li.ok`, `.answer .badge`, `section.ex`).
+ * Issues are "error" (cannot be saved) or "warning" (shown in the preview; a question without an
+ * answer blocks publishing, see canPublish()).
+ */
+import { MCQ_KEY_RE, MCQ_MAX_QUESTIONS, type McqLayout } from "@/shared/mcq";
+import { mcqJsonSchema } from "@/lib/validation/mcq.schema";
+
+import { byClass, byTag, findAll, findFirst, type HtmlElement, hasClass, innerHtml, parseHtml, sanitizeHtml, textOf } from "./html";
+import { jsonPathLines, jsonSyntaxLine, lineForPath } from "./jsonLocate";
+
+export type DraftOption = { key: string; html: string };
+export type DraftQuestion = {
+  n: number;
+  html: string;
+  options: DraftOption[];
+  answer: string | null;
+  explanation?: string;
+  marks: number;
+  layout: McqLayout;
+};
+export type McqIssue = { level: "error" | "warning"; message: string; q?: number; line?: number };
+export type McqDraft = {
+  titleHint?: string;
+  yearHint?: number;
+  durationSec?: number;
+  questions: DraftQuestion[];
+  issues: McqIssue[];
+};
+
+export type DraftOptions = { imageOrigins: string[] };
+
+const clean = (html: string, n: number, opts: DraftOptions, issues: McqIssue[], where: string) => {
+  const r = sanitizeHtml(html, { idPrefix: `q${n}-`, imageOrigins: opts.imageOrigins, allowDataImages: true });
+  if (r.droppedImages) issues.push({ level: "warning", q: n, message: `Q${n} ${where}: ${r.droppedImages} image(s) removed (only uploaded images are allowed)` });
+  return r.html;
+};
+
+/** Shared checks after either parser: numbering, duplicates, answers, empty options. */
+function check(questions: DraftQuestion[], issues: McqIssue[]) {
+  if (questions.length === 0) issues.push({ level: "error", message: "No questions found" });
+  if (questions.length > MCQ_MAX_QUESTIONS) issues.push({ level: "error", message: `At most ${MCQ_MAX_QUESTIONS} questions` });
+  const seen = new Set<number>();
+  for (const q of questions) {
+    if (seen.has(q.n)) issues.push({ level: "error", q: q.n, message: `Q${q.n} appears twice` });
+    seen.add(q.n);
+    const keys = q.options.map((o) => o.key);
+    if (new Set(keys).size !== keys.length) issues.push({ level: "error", q: q.n, message: `Q${q.n} has duplicate option keys` });
+    if (q.options.length < 2) issues.push({ level: "error", q: q.n, message: `Q${q.n} has fewer than 2 options` });
+    if (q.answer == null) issues.push({ level: "warning", q: q.n, message: `Q${q.n} has no answer` });
+    else if (!keys.includes(q.answer)) issues.push({ level: "error", q: q.n, message: `Q${q.n}: answer (${q.answer}) is not one of its options` });
+    if (!q.html) issues.push({ level: "error", q: q.n, message: `Q${q.n} has no question text` });
+    for (const o of q.options) if (!o.html) issues.push({ level: "warning", q: q.n, message: `Q${q.n} option (${o.key}) is empty` });
+    if (!q.explanation) issues.push({ level: "warning", q: q.n, message: `Q${q.n} has no explanation` });
+  }
+  const sorted = [...seen].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] !== sorted[i - 1] + 1) issues.push({ level: "warning", message: `Numbering jumps from Q${sorted[i - 1]} to Q${sorted[i]}` });
+  }
+  questions.sort((a, b) => a.n - b.n);
+}
+
+// ── JSON ─────────────────────────────────────────────────────────────────────────────────────
+
+export function draftFromJson(text: string, images: Record<string, string>, opts: DraftOptions): McqDraft {
+  const issues: McqIssue[] = [];
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch (err) {
+    return { questions: [], issues: [{ level: "error", line: jsonSyntaxLine(text, err), message: `Not valid JSON: ${err instanceof Error ? err.message : "syntax error"}` }] };
+  }
+  const parsed = mcqJsonSchema.safeParse(raw);
+  if (!parsed.success) {
+    const lines = jsonPathLines(text);
+    return {
+      questions: [],
+      issues: parsed.error.issues.slice(0, 50).map((i) => ({
+        level: "error" as const,
+        line: lineForPath(lines, i.path as (string | number)[]),
+        message: `${i.path.join(".") || "file"}: ${i.message}`,
+      })),
+    };
+  }
+  const data = parsed.data;
+  const questions: DraftQuestion[] = data.questions.map((q) => {
+    let html = q.text;
+    if (q.image) {
+      const src = q.image.startsWith("data:image/") ? q.image : images[q.image];
+      if (src) html += `<figure><img src="${src}" alt=""></figure>`;
+      else issues.push({ level: "warning", q: q.n, message: `Q${q.n}: image "${q.image}" was not uploaded` });
+    }
+    return {
+      n: q.n,
+      html: clean(html, q.n, opts, issues, "text"),
+      options: q.options.map((o) => ({ key: o.key, html: clean(o.text, q.n, opts, issues, `option ${o.key}`) })),
+      answer: q.answer ?? null,
+      explanation: q.explanation ? clean(q.explanation, q.n, opts, issues, "explanation") || undefined : undefined,
+      marks: q.marks ?? 1,
+      layout: q.layout ?? (q.options.some((o) => /<(svg|img)\b/i.test(o.text)) ? "figure" : "list"),
+    };
+  });
+  check(questions, issues);
+  return { titleHint: data.title?.en, durationSec: data.durationSec, questions, issues };
+}
+
+// ── Standardized HTML ────────────────────────────────────────────────────────────────────────
+
+const LAYOUTS: [string, McqLayout][] = [
+  ["o-5", "row"],
+  ["o-3", "grid"],
+  ["o-1", "list"],
+  ["o-fig", "figure"],
+];
+
+/** "(3)" / "3" / "(c)" → "3" / "c". */
+const keyOf = (s: string) => {
+  const m = /^\s*\(?\s*([0-9a-hA-H])\s*\)?\s*\.?\s*$/.exec(s);
+  return m && MCQ_KEY_RE.test(m[1]) ? m[1] : null;
+};
+
+function questionNumber(el: HtmlElement): number | null {
+  const no = findFirst(el, byClass("qno"));
+  const fromNo = no ? parseInt(textOf(no).replace(/\D/g, ""), 10) : NaN;
+  if (Number.isInteger(fromNo) && fromNo > 0) return fromNo;
+  const fromId = /^q(\d{1,3})$/.exec(el.attrs.id ?? "");
+  return fromId ? Number(fromId[1]) : null;
+}
+
+export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
+  const issues: McqIssue[] = [];
+  const doc = parseHtml(text);
+  const blocks = findAll(doc, (e) => hasClass(e, "q") && (e.tag === "article" || e.tag === "section" || e.tag === "div"));
+  if (blocks.length === 0) {
+    return { questions: [], issues: [{ level: "error", message: 'This is not the standardized MCQ HTML (no <article class="q"> blocks found)' }] };
+  }
+
+  const questions: DraftQuestion[] = [];
+  blocks.forEach((block, index) => {
+    const n = questionNumber(block) ?? index + 1;
+    const stem = findFirst(block, byClass("stem"));
+    const list = findFirst(block, (e) => hasClass(e, "opts") && (e.tag === "ol" || e.tag === "ul"));
+    const items = list ? list.children.filter((c): c is HtmlElement => c.type === "el" && c.tag === "li") : [];
+    const layout = LAYOUTS.find(([cls]) => list && hasClass(list, cls))?.[1] ?? "grid";
+
+    let marked: string | null = null;
+    const options: DraftOption[] = [];
+    items.forEach((li, i) => {
+      const on = findFirst(li, byClass("on"));
+      const ot = findFirst(li, byClass("ot"));
+      const k = (on && keyOf(textOf(on))) ?? String(i + 1);
+      const body = ot ? innerHtml(ot) : innerHtml({ ...li, children: li.children.filter((c) => c !== on) });
+      options.push({ key: k, html: clean(body, n, opts, issues, `option ${k}`) });
+      if (hasClass(li, "ok")) marked = marked ?? k;
+    });
+
+    const badge = findFirst(block, byClass("badge"));
+    const badgeKey = badge ? keyOf(textOf(badge)) : null;
+    if (marked && badgeKey && marked !== badgeKey) {
+      issues.push({ level: "warning", q: n, message: `Q${n}: marked option (${marked}) ≠ answer badge (${badgeKey}) — using (${marked})` });
+    }
+
+    const ex = findFirst(block, byClass("ex"));
+    const exHtml = ex ? innerHtml({ ...ex, children: ex.children.filter((c) => !(c.type === "el" && /^h[1-6]$/.test(c.tag))) }) : "";
+
+    if (!list) issues.push({ level: "error", q: n, message: `Q${n}: no options list (ol.opts)` });
+    questions.push({
+      n,
+      html: stem ? clean(innerHtml(stem), n, opts, issues, "text") : "",
+      options,
+      answer: marked ?? badgeKey,
+      explanation: exHtml ? clean(exHtml, n, opts, issues, "explanation") || undefined : undefined,
+      marks: 1,
+      layout,
+    });
+  });
+
+  check(questions, issues);
+  const h1 = findFirst(doc, byTag("h1"));
+  const titleHint = h1 ? textOf(h1).replace(/\s+/g, " ").trim() : undefined;
+  const year = /\b(19[89]\d|20\d\d)\b/.exec(titleHint ?? "");
+  return { titleHint, yearHint: year ? Number(year[1]) : undefined, questions, issues };
+}
+
+/** Errors block saving; a missing answer blocks publishing. */
+export const hasErrors = (d: McqDraft) => d.issues.some((i) => i.level === "error");
+export const canPublish = (d: Pick<McqDraft, "questions">) => d.questions.length > 0 && d.questions.every((q) => q.answer != null);

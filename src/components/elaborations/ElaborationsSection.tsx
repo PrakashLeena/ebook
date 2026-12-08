@@ -25,6 +25,8 @@ type Props = {
   subjectName: string;
   /** Past Papers section URL (the subject page). */
   papersHref: string;
+  /** MCQ Practice section URL, when the subject has published sets (docs/18 S5). */
+  practiceHref?: string;
   /** This section's URL, without query. */
   sectionHref: string;
   items: ResourceItem[];
@@ -70,7 +72,7 @@ export function toElabCard(r: ResourceItem, lang: Lang, subjectName: string, ela
  * The Elaborations section of a subject page (docs/14 R1/R5): section tabs, Notes | Video sub-tabs,
  * year chips, then the cards — or a friendly empty state. Never hidden, never a 404.
  */
-export function ElaborationsSection({ lang, catalog, title, subjectName, papersHref, sectionHref, items, papers, access, type, year }: Props) {
+export function ElaborationsSection({ lang, catalog, title, subjectName, papersHref, sectionHref, practiceHref, items, papers, access, type, year }: Props) {
   const singular = catalog.categories.find((c) => c.slug === "elaborations")?.singular[lang] ?? t(lang, "sectionElaborations");
   const strings: ElabCardStrings = {
     free: t(lang, "free"),
@@ -150,7 +152,7 @@ export function ElaborationsSection({ lang, catalog, title, subjectName, papersH
   return (
     <article className="elab-section">
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{title}</h1>
-      <SectionTabs lang={lang} active="elaborations" papersHref={papersHref} elaborationsHref={sectionHref} />
+      <SectionTabs lang={lang} active="elaborations" papersHref={papersHref} elaborationsHref={sectionHref} practiceHref={practiceHref} />
       {/* docs/16 F3: both sub-tabs come with the page; switching is client-side (no round trip).
           A year filter applies to the tab it was chosen on; the other tab shows all years. */}
       <ElabTypeSwitch

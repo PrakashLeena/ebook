@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getPaperPracticeSet } from "@/lib/db/queries/practice";
+import { practiceUrl } from "@/shared/mcq";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import type { Crumb } from "@/components/nav/Breadcrumbs";
@@ -38,6 +40,8 @@ export type ResourcePageData = {
   /** Subject page on this resource's category tab ("← Back to Physics past papers"). */
   listHref: string;
   isDefaultCategory: boolean;
+  /** Published MCQ Practice made from this paper (docs/18 S5). */
+  practiceHref?: string;
 };
 
 /**
@@ -59,7 +63,7 @@ export async function loadResourcePage(lang: Lang, slug: string, section: Resour
   const category = catalog.categories.find((c) => c.id === r.categoryId);
   if (!subject || !category) notFound();
   const source = r.sourceId ? catalog.sources.find((s) => s.id === r.sourceId) : undefined;
-  const rel = await getRelatedResources(r);
+  const [rel, practice] = await Promise.all([getRelatedResources(r), section === "paper" ? getPaperPracticeSet(r.id) : null]);
 
   const stream = canonicalStream(subject);
   const defaultCat = defaultCategoryFor(categoriesFor(catalog, subject, stream), subject.level);
@@ -79,6 +83,7 @@ export async function loadResourcePage(lang: Lang, slug: string, section: Resour
     crumbs: resourceCrumbs(lang, subject, r, { label: category.names[lang], href: listHref }),
     listHref,
     isDefaultCategory,
+    ...(practice ? { practiceHref: practiceUrl(practice.medium, practice.slug) } : {}),
   };
 }
 

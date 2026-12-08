@@ -116,6 +116,8 @@ type SubjectPapersProps = {
   elaborationsHref: string;
   /** paperId → elaboration teaser ("Elaboration →" chip on the card). */
   elaborationFor?: Map<string, string>;
+  /** docs/18 S5: the subject's MCQ Practice section (only when it has published sets). */
+  practiceHref?: string;
   /** Intro paragraph, "Also searched as" line and CollectionPage JSON-LD. */
   seo?: Pick<SubjectPageSeo, "intro" | "alsoSearchedAs" | "jsonLd">;
 };
@@ -132,6 +134,7 @@ export function SubjectPapers({
   basePath,
   elaborationsHref,
   elaborationFor,
+  practiceHref,
   seo,
 }: SubjectPapersProps) {
   const withElab = (row: RowView): RowView => {
@@ -190,7 +193,7 @@ export function SubjectPapers({
           <span className="text-ink-2">{t(lang, "papersCount").replace("{n}", String(resources.length))}</span>
         </p>
       </header>
-      <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={elaborationsHref} />
+      <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={elaborationsHref} practiceHref={practiceHref} />
       {tabs.length > 1 ? (
         <CategoryTabs
           label={subject.names[lang]}

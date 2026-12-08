@@ -5,7 +5,11 @@ import { AccountSettings } from "@/components/auth/AccountSettings";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { connectDb } from "@/lib/db/connect";
 import { authRef } from "@/lib/auth/ids";
+import Link from "next/link";
+
 import { getSession } from "@/lib/auth/session";
+import { practiceHistory } from "@/lib/db/queries/practice";
+import { practiceUrl } from "@/shared/mcq";
 import { t } from "@/shared/i18n/ui";
 import { langParam } from "../params";
 
@@ -29,6 +33,7 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
     .limit(2)
     .project<{ _id: unknown; createdAt?: Date; userAgent?: string }>({ _id: 1, createdAt: 1, userAgent: 1 })
     .toArray();
+  const history = await practiceHistory(session.user.id);
   const user = session.user as typeof session.user & { preferredLang?: string; preferredMedium?: string; grade?: number | null; phone?: string };
   return (
     <PageShell lang={lang} langPaths={samePathAllLangs("/account")} crumbs={[]}>
@@ -68,6 +73,35 @@ export default async function AccountPage({ params }: PageProps<"/[lang]/account
             unknown: t(lang, "unknownDevice"),
           }}
         />
+        {/* docs/18 S5: the student's latest MCQ Practice attempts. */}
+        <section className="card rounded-2xl p-4">
+          <h2 className="mb-2 text-base font-extrabold">{t(lang, "practiceHistory")}</h2>
+          {history.length === 0 ? (
+            <p className="text-sm text-ink-2">{t(lang, "practiceHistoryEmpty")}</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-line">
+              {history.map((h) => (
+                <li key={h.id} className="flex items-center gap-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1">
+                    {h.slug && h.medium ? (
+                      <Link href={practiceUrl(h.medium, h.slug)} prefetch={false} className="line-clamp-2 font-semibold hover:underline">
+                        {h.title?.[lang] ?? h.slug}
+                      </Link>
+                    ) : (
+                      <span className="line-clamp-2 font-semibold text-ink-2">{h.title?.[lang] ?? "—"}</span>
+                    )}
+                    <span className="block text-xs text-ink-2">
+                      {new Intl.DateTimeFormat(`${lang}-LK`, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo" }).format(new Date(h.submittedAt))}
+                    </span>
+                  </span>
+                  <span className="shrink-0 rounded-full bg-ink/8 px-2.5 py-1 font-extrabold tabular-nums">
+                    {h.score}/{h.total}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </main>
     </PageShell>
   );

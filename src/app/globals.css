@@ -1260,7 +1260,8 @@ html[data-papers-view="list"] .paper-card__elab {
 }
 
 /* ZIP builder: bottom sheet on phones, popover under the bar ≥ 640px (top layer, no layout shift). */
-.zip-sheet {
+.zip-sheet,
+.bottom-sheet {
   position: fixed;
   inset: auto 0 0 0;
   width: 100%;
@@ -1271,10 +1272,12 @@ html[data-papers-view="list"] .paper-card__elab {
   padding-bottom: calc(1rem + env(safe-area-inset-bottom));
   overscroll-behavior: contain;
 }
-.zip-sheet:popover-open {
+.zip-sheet:popover-open,
+.bottom-sheet:popover-open {
   display: flex;
 }
-.zip-sheet::backdrop {
+.zip-sheet::backdrop,
+.bottom-sheet::backdrop {
   background: rgb(15 23 42 / 0.4);
 }
 @media (min-width: 640px) {
@@ -1290,7 +1293,19 @@ html[data-papers-view="list"] .paper-card__elab {
     background: transparent;
   }
 }
+/* Practice palette / submit confirm: bottom sheet on phones, a centred panel ≥ 640px. */
+@media (min-width: 640px) {
+  .bottom-sheet {
+    inset: 0;
+    margin: auto;
+    width: min(28rem, calc(100vw - 2rem));
+    height: fit-content;
+    max-height: 80dvh;
+    border-radius: 1rem;
+  }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .bottom-sheet:popover-open,
   .zip-sheet:popover-open {
     animation: zip-sheet-in 180ms ease-out;
   }
@@ -1300,6 +1315,52 @@ html[data-papers-view="list"] .paper-card__elab {
       transform: translateY(1.5rem);
     }
   }
+}
+
+/* ── MCQ content (docs/18 S5): sanitised question / option / explanation HTML. */
+.mcq-html p {
+  margin: 0 0 0.5rem;
+}
+.mcq-html p:last-child {
+  margin-bottom: 0;
+}
+.mcq-html img {
+  display: inline-block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 0.375rem;
+  background: #fff;
+}
+.mcq-html svg {
+  display: block;
+  max-width: min(100%, 500px);
+  height: auto;
+  max-height: 380px;
+  margin: 0.5rem auto;
+}
+.mcq-html button svg,
+.mcq-html li svg {
+  margin: 0;
+}
+.mcq-html figure {
+  margin: 0.5rem 0;
+  text-align: center;
+}
+.mcq-html table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 0.5rem 0;
+}
+.mcq-html td,
+.mcq-html th {
+  border: 1px solid #9aa3b2;
+  padding: 0.2rem 0.6rem;
+  text-align: center;
+}
+.mcq-html {
+  overflow-wrap: anywhere;
 }
 
 /* docs/16 N2: home shortcuts — lift on hover, icon nudge, press scale; CSS only, ≤ 200 ms. */

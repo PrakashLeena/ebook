@@ -19,9 +19,9 @@ export function ConfirmButton({
 }: {
   label: string;
   confirm?: string;
-  method?: "POST" | "PATCH";
+  method?: "POST" | "PATCH" | "DELETE";
   url: string;
-  body: unknown;
+  body?: unknown;
   className?: string;
 }) {
   const router = useRouter();

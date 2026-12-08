@@ -1,6 +1,6 @@
 import "server-only";
 
-import { ArrowLeft, Check, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Check, ListChecks, ShoppingCart } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -188,6 +188,18 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
             text={`${t(lang, "downloadPdf")} — ${t(lang, "free")} · ${fileFacts(r, lang)}`}
           />
         )}
+
+        {d.practiceHref ? (
+          /* docs/18 S5: the same paper as a timed MCQ test, marked on the server. */
+          <Link
+            href={d.practiceHref}
+            prefetch={false}
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-ink bg-card px-4 py-2.5 text-[15px] font-bold text-ink hover:bg-paper"
+          >
+            <ListChecks aria-hidden size={20} />
+            {t(lang, "practiceThisPaper")}
+          </Link>
+        ) : null}
 
         {showZip ? (
           <YearZipButton
