@@ -17,6 +17,7 @@
     "migrate:free-papers": "tsx --conditions=react-server scripts/migrate-free-papers.ts",
     "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
+    "brand:backfill": "tsx --conditions=react-server scripts/brand-backfill.ts",
     "check:trusted": "tsx scripts/check-trusted.ts",
     "diag:sessions": "tsx --conditions=react-server scripts/diag-sessions.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",

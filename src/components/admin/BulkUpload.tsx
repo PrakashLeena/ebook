@@ -152,7 +152,7 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
       setBusy(false);
       return setMessage("Nothing uploaded.");
     }
-    const res = await adminApi<{ created: { index: number; id: string; title: string }[]; failed: { index: number; error: string }[] }>(
+    const res = await adminApi<{ created: { index: number; id: string; title: string; warning?: string }[]; failed: { index: number; error: string }[] }>(
       "POST",
       "/api/admin/resources/bulk",
       {
@@ -171,6 +171,7 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
       return setMessage(describeError(res));
     }
     res.data.created.forEach((c) => patch(ready[c.index].key, { state: "created", message: c.id }));
+    const unbranded = res.data.created.filter((c) => c.warning).length;
     res.data.failed.forEach((f) => patch(ready[f.index].key, { state: "error", message: f.error, upload: undefined }));
 
     // Keep page-1 previews for books and other resources; free past papers use PaperCover.
@@ -185,7 +186,8 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
     setBusy(false);
     setMessage(
       `Created ${res.data.created.length} resource(s)${res.data.failed.length ? `, ${res.data.failed.length} failed` : ""}.` +
-        (thumbFailures ? ` ${thumbFailures} preview image(s) failed — run npm run thumbs:backfill.` : ""),
+        (thumbFailures ? ` ${thumbFailures} preview image(s) failed — run npm run thumbs:backfill.` : "") +
+        (unbranded ? ` ${unbranded} PDF(s) are encrypted or unreadable — published without the website line.` : ""),
     );
   }
 

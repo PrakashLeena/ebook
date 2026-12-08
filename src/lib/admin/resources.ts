@@ -11,8 +11,9 @@ import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, s
 import type { L3, Lang, Level, Part, Term } from "@/shared/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
 import { finaliseUpload, UploadError } from "@/lib/r2/finalise";
-import { freeKey, paidKey, thumbKey } from "@/lib/r2/keys";
-import { copyObject, deleteObject, IMMUTABLE_CACHE } from "@/lib/r2/objects";
+import { freeKey, originalKey, paidKey, thumbKey } from "@/lib/r2/keys";
+import { brandMeta, publishFreePdf, type PublishedFree } from "@/lib/pdf/publishFree";
+import { copyObject, deleteObject } from "@/lib/r2/objects";
 import { audit } from "@/lib/security/audit";
 import {
   type BulkCreateInput,
@@ -171,7 +172,8 @@ async function matchingPastPaper(meta: Meta): Promise<Types.ObjectId[]> {
 /** Existing resources with the same file in the same medium (duplicate-upload warning). */
 export async function findDuplicates(sha256: string, medium: Lang) {
   await connectDb();
-  const rows = await Resource.find({ sha256: sha256.toLowerCase(), medium }, { title: 1, status: 1, slug: 1 }).limit(10).lean();
+  const hash = sha256.toLowerCase();
+  const rows = await Resource.find({ $or: [{ sha256: hash }, { originalSha256: hash }], medium }, { title: 1, status: 1, slug: 1 }).limit(10).lean();
   return rows.map((r) => ({ id: String(r._id), title: r.title.en ?? r.slug, status: r.status }));
 }
 
@@ -196,17 +198,32 @@ async function createOne(
   const relatedPaperIds = elab ? await matchingPastPaper(meta) : [];
 
   let file: { size: number; pages?: number };
+  /** Free PDFs (docs/18 S2): the upload lands in originals/ (private), the branded copy is served. */
+  const free = target.bucket === "public";
+  const landing = free ? { bucket: "private" as const, key: originalKey(String(id), upload.sha256) } : target;
   try {
     file = await finaliseUpload({
       tmpKey: upload.tmpKey,
       expectedSize: upload.size,
       expectedSha256: upload.sha256,
       mime: "application/pdf",
-      target,
+      target: landing,
     });
   } catch (err) {
     if (err instanceof UploadError) throw new AdminError(400, uploadMessage(err));
     throw err;
+  }
+  let branded: PublishedFree | undefined;
+  if (free) {
+    branded = await publishFreePdf({
+      id: String(id),
+      source: landing,
+      keyFor: (sha) => locationFor(meta, refs, String(id), sha).key,
+      medium: meta.medium,
+      slug,
+      meta: brandMeta({ title: labels.title, medium: meta.medium, subject: refs.subject.names, year: meta.year, part: meta.part }),
+    });
+    target.key = branded.key;
   }
 
   const actualStatus = needsPages && status === "published" ? "draft" : status;
@@ -229,9 +246,12 @@ async function createOne(
       bucket: target.bucket,
       r2Key: target.key,
       fileName: buildFileName(slug),
-      sizeBytes: file.size,
+      sizeBytes: branded?.size ?? file.size,
       mime: "application/pdf",
-      sha256: upload.sha256.toLowerCase(),
+      sha256: branded?.sha256 ?? upload.sha256.toLowerCase(),
+      ...(branded
+        ? { originalKey: branded.originalKey, originalSha256: branded.originalSha256, brandStatus: branded.brandStatus, brandedAt: new Date() }
+        : {}),
       ...(file.pages ? { pages: file.pages } : {}),
       ...(needsPages
         ? { pagesPrefix: `pages/${String(id)}/${upload.sha256.slice(0, 8)}/`, pagesReady: false, pageWidths: [800, 1400] }
@@ -247,6 +267,7 @@ async function createOne(
     });
   } catch (err) {
     await deleteObject(target.bucket, target.key).catch(() => undefined); // don't leave orphans
+    if (free) await deleteObject("private", landing.key).catch(() => undefined);
     throw err;
   }
 
@@ -259,6 +280,7 @@ async function createOne(
     id: String(id),
     slug,
     title: labels.title,
+    ...(branded?.warning ? { warning: branded.warning } : {}),
     subjectId: String(refs.subject._id),
     page: { id: String(id), slugs: [slug], after: { slug, medium: meta.medium, isPaid: meta.isPaid, status: actualStatus, elaboration: elab } },
   };
@@ -278,7 +300,7 @@ export async function createResource(input: CreateResourceInput, actor: Actor) {
 export async function bulkCreateResources(input: BulkCreateInput, actor: Actor) {
   await connectDb();
   const dict = await getLabelDictionary();
-  const created: { index: number; id: string; title: string }[] = [];
+  const created: { index: number; id: string; title: string; warning?: string }[] = [];
   const pages: Parameters<typeof revalidateResourcePages>[0] = [];
   const failed: { index: number; error: string }[] = [];
   const { status, ...shared } = input.shared;
@@ -292,7 +314,7 @@ export async function bulkCreateResources(input: BulkCreateInput, actor: Actor) 
         actor,
         dict,
       );
-      created.push({ index, id: r.id, title: r.title.en });
+      created.push({ index, id: r.id, title: r.title.en, ...(r.warning ? { warning: r.warning } : {}) });
       pages.push(r.page);
     } catch (err) {
       failed.push({ index, error: err instanceof AdminError ? err.message : "Could not create this file" });
@@ -392,30 +414,63 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
 
   // ── File: replace with a new upload, or move if bucket/key must change (free ↔ paid etc.).
   const oldLocation = { bucket: doc.bucket as BucketKind, key: doc.r2Key };
+  const originalBefore = doc.originalKey ?? undefined;
   let sha256 = doc.sha256;
   let newLocation = locationFor(meta, refs, id, sha256);
   let file: { size: number; pages?: number } | undefined;
 
+  /** docs/18 S2: free PDFs are served branded; the untouched original stays private. */
+  let branded: PublishedFree | undefined;
+  /** Objects this edit created (deleted again if saving fails). */
+  const created: { bucket: BucketKind; key: string }[] = [];
+  const brandFrom = async (source: { bucket: BucketKind; key: string }) => {
+    branded = await publishFreePdf({
+      id,
+      source,
+      keyFor: (sha) => locationFor(meta, refs, id, sha).key,
+      medium: meta.medium,
+      slug: doc.slug,
+      meta: brandMeta({ title: labels.title, medium: meta.medium, subject: refs.subject.names, year: meta.year, part: meta.part }),
+    });
+    sha256 = branded.sha256;
+    newLocation = { bucket: "public", key: branded.key };
+    if (branded.originalKey !== source.key) created.push({ bucket: "private", key: branded.originalKey });
+  };
+
   if (patch.upload) {
     sha256 = patch.upload.sha256.toLowerCase();
     newLocation = locationFor(meta, refs, id, sha256);
+    const free = newLocation.bucket === "public";
+    const landing = free ? { bucket: "private" as const, key: originalKey(id, sha256) } : newLocation;
     try {
       file = await finaliseUpload({
         tmpKey: patch.upload.tmpKey,
         expectedSize: patch.upload.size,
         expectedSha256: sha256,
         mime: "application/pdf",
-        target: newLocation,
+        target: landing,
       });
     } catch (err) {
       if (err instanceof UploadError) throw new AdminError(400, uploadMessage(err));
       throw err;
     }
+    if (free) {
+      created.push(landing);
+      await brandFrom(landing);
+    }
   } else if (newLocation.bucket !== oldLocation.bucket || newLocation.key !== oldLocation.key) {
-    await copyObject(oldLocation, newLocation, {
-      contentType: doc.mime,
-      cacheControl: newLocation.bucket === "public" ? IMMUTABLE_CACHE : "private, no-store",
-    });
+    const original = doc.originalKey ? { bucket: "private" as const, key: doc.originalKey } : null;
+    if (newLocation.bucket === "public") {
+      // Re-brand from the untouched original (never stamp an already branded file twice).
+      await brandFrom(original ?? oldLocation);
+    } else {
+      // Free → paid: the paid copy is the original upload, not the branded one.
+      if (original && doc.originalSha256) {
+        sha256 = doc.originalSha256;
+        newLocation = locationFor(meta, refs, id, sha256);
+      }
+      await copyObject(original ?? oldLocation, newLocation, { contentType: doc.mime, cacheControl: "private, no-store" });
+    }
   }
   const moved = newLocation.bucket !== oldLocation.bucket || newLocation.key !== oldLocation.key;
 
@@ -455,6 +510,17 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     doc.set("sizeBytes", file.size);
     doc.set("pages", file.pages);
   }
+  if (branded) {
+    doc.set({
+      sizeBytes: branded.size,
+      originalKey: branded.originalKey,
+      originalSha256: branded.originalSha256,
+      brandStatus: branded.brandStatus,
+      brandedAt: new Date(),
+    });
+  } else if (newLocation.bucket === "private" && doc.originalKey) {
+    doc.set({ originalKey: undefined, originalSha256: undefined, brandStatus: undefined, brandedAt: undefined });
+  }
   if (patch.status) {
     doc.set("status", patch.status);
     if (patch.status === "published" && !doc.publishedAt) doc.set("publishedAt", new Date());
@@ -475,9 +541,15 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     await doc.save();
   } catch (err) {
     if (moved) await deleteObject(newLocation.bucket, newLocation.key).catch(() => undefined);
+    await Promise.all(created.map((o) => deleteObject(o.bucket, o.key).catch(() => undefined)));
     throw err;
   }
   if (moved) await deleteObject(oldLocation.bucket, oldLocation.key).catch((e) => console.error("old object delete failed", e));
+  if (moved && doc.bucket === "private" && originalBefore) {
+    await deleteObject("private", originalBefore).catch((e) => console.error("old original delete failed", e));
+  } else if (originalBefore && doc.originalKey && originalBefore !== doc.originalKey) {
+    await deleteObject("private", originalBefore).catch((e) => console.error("old original delete failed", e));
+  }
 
   // ── Audit: one row per kind of change.
   const after = {
@@ -500,7 +572,7 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     const action = after.status === "published" ? "resource.publish" : after.status === "archived" ? "resource.archive" : "resource.unpublish";
     await audit({ ...base, action, before: { status: before.status }, after: { status: after.status } });
   }
-  if (patch.upload) await audit({ ...base, action: "resource.replace-file", before: { r2Key: before.r2Key }, after: { r2Key: after.r2Key } });
+  if (patch.upload) await audit({ ...base, action: "resource.replace-file", before: { r2Key: before.r2Key }, after: { r2Key: after.r2Key, brandStatus: doc.brandStatus } });
   if (before.slug !== doc.slug) await audit({ ...base, action: "resource.slug-change", before: { slug: before.slug }, after: { slug: doc.slug } });
   // Metadata edits: only when a value really changed (forms send every field).
   const metaAfter = metaSnapshot(doc);
@@ -526,7 +598,15 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
       after: { slug: doc.slug, medium: doc.medium, isPaid: doc.isPaid, status: doc.status, elaboration: elab },
     },
   ]);
-  return { id, slug: doc.slug, title: doc.title, status: doc.status, isPaid: doc.isPaid, bucket: doc.bucket };
+  return {
+    id,
+    slug: doc.slug,
+    title: doc.title,
+    status: doc.status,
+    isPaid: doc.isPaid,
+    bucket: doc.bucket,
+    ...((branded as PublishedFree | undefined)?.warning ? { warning: (branded as PublishedFree | undefined)?.warning } : {}),
+  };
 }
 
 // ── Bulk actions ────────────────────────────────────────────────────────────────────────────

@@ -16,6 +16,7 @@ import { LANGS, type L3, type Level, LEVELS, PARTS, STREAMS, type Stream, type T
 import { type ResourceMetaInput, resourceMetaSchema } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";
+import { useAdminToast } from "./AdminToast";
 import { LabelPreview } from "./LabelPreview";
 import { buttonClass, Field, inputClass, secondaryButtonClass } from "./ui";
 import { uploadThumbnail } from "./thumbnail";
@@ -63,6 +64,7 @@ export function ResourceForm({
   initial?: ResourceFormInitial;
 }) {
   const router = useRouter();
+  const toast = useAdminToast();
   const editing = Boolean(initial);
   const subjectsById = useMemo(() => new Map(catalog.subjects.map((s) => [s.id, s])), [catalog]);
 
@@ -183,17 +185,19 @@ export function ResourceForm({
       const saveStatus = needsReaderPages && upload ? "draft" : status;
       setBusy(true);
       const res = editing
-        ? await adminApi<{ id: string }>("PATCH", `/api/admin/resources/${initial!.id}`, {
+        ? await adminApi<{ id: string; warning?: string }>("PATCH", `/api/admin/resources/${initial!.id}`, {
             ...payload,
             customTitle: override ? customTitle : initial?.customTitle ? null : undefined,
             ...(upload ? { upload } : {}),
             ...(saveStatus ? { status: saveStatus } : {}),
           })
-        : await adminApi<{ id: string }>("POST", "/api/admin/resources", { ...payload, upload, status: saveStatus ?? "draft" });
+        : await adminApi<{ id: string; warning?: string }>("POST", "/api/admin/resources", { ...payload, upload, status: saveStatus ?? "draft" });
       if (!res.ok) {
         setBusy(false);
         return setError(describeError(res));
       }
+      // docs/18 S2: the website line couldn't be added (encrypted / unreadable / huge PDF).
+      if (res.data.warning) toast(res.data.warning, { tone: "error" });
       if (needsReaderPages && file && upload) {
         try {
           setFileStatus("Rendering and uploading protected pages…");

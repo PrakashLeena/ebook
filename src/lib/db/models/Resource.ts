@@ -99,6 +99,17 @@ const ResourceSchema = new Schema(
     mobileBytes: { type: Number, validate: intMin(1) },
     audioBytes: { type: Number, validate: intMin(1) },
     pageWidths: { type: [Number], default: [800, 1400] },
+    // ── website line on free PDFs (docs/18 S2): `sha256`/`r2Key`/`sizeBytes` describe the served
+    // (branded) file; the untouched upload stays private for re-processing.
+    originalKey: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      match: [/^originals\/[a-f\d]{24}\/[a-f0-9]{8}\.pdf$/, "originalKey must be an originals/ key"],
+    },
+    originalSha256: { type: String, lowercase: true, match: [/^[a-f0-9]{64}$/, "originalSha256 must be 64 hex chars"] },
+    brandStatus: { type: String, enum: ["branded", "skipped-encrypted", "skipped-corrupt", "skipped-empty", "skipped-too-large"] },
+    brandedAt: { type: Date },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
     // Page-1 preview (docs/09 §B4): public bucket thumbs/{resourceId}-{sha8}.webp, ~600px wide.
     thumbKey: { type: String, trim: true, maxlength: 512 },
@@ -197,6 +208,7 @@ ResourceSchema.index({ level: 1, grade: 1, subjectId: 1, medium: 1, term: 1, sou
 ResourceSchema.index({ slug: 1 }, { unique: true });
 ResourceSchema.index({ previousSlugs: 1 }, { unique: true, sparse: true }); // old URL → 308
 ResourceSchema.index({ sha256: 1, medium: 1 }); // duplicate upload warning
+ResourceSchema.index({ originalSha256: 1, medium: 1 }, { sparse: true }); // … for branded files (docs/18 S2)
 ResourceSchema.index({ isPaid: 1, status: 1, level: 1 }); // store
 ResourceSchema.index({ relatedPaperIds: 1 }, { sparse: true }); // "Elaboration available →" on paper pages
 ResourceSchema.index(

@@ -112,3 +112,6 @@ export const resourceFolders = (resourceId: string) => ({
   originals: `originals/${assertId(resourceId)}/`,
   pages: `pages/${assertId(resourceId)}/`,
 });
+
+/** Untouched upload of a free PDF (private), the source for (re-)branding (docs/18 S2). */
+export const originalKey = (resourceId: string, sha256: string) => `originals/${assertId(resourceId)}/${sha8(sha256)}.pdf`;
