@@ -7,7 +7,7 @@ import type { RowView } from "@/lib/i18n/rowLabel";
 import { DownloadButton } from "./DownloadButton";
 import { PaidAction, type PaidActionStrings } from "./Entitlements";
 
-export type RowStrings = PaidActionStrings & { free: string; downloadStarted: string; elabAvailable: string };
+export type RowStrings = PaidActionStrings & { free: string; downloadStarted: string; elabAvailable: string; preview: string };
 
 /**
  * One paper: name + meta, Free/price badge, and Download (free, icon + size) or Buy (paid).

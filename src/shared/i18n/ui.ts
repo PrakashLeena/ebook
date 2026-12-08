@@ -555,6 +555,17 @@ export const ui = {
   },
   preview: { en: "Preview", si: "පෙරදසුන", ta: "முன்னோட்டம்" },
   previewAlt: { en: "First page of {title}", si: "{title} — පළමු පිටුව", ta: "{title} — முதல் பக்கம்" },
+  // ── PDF preview (docs/18 S3). ⚠️ REVIEW si/ta.
+  previewPdf: { en: "Preview PDF", si: "PDF පෙරදසුන", ta: "PDF முன்னோட்டம்" },
+  previewOf: { en: "Preview: {title}", si: "පෙරදසුන: {title}", ta: "முன்னோட்டம்: {title}" },
+  previewPageOf: { en: "Page {n} of {total}", si: "පිටුව {n} / {total}", ta: "பக்கம் {n} / {total}" },
+  fitWidth: { en: "Fit width", si: "පළලට ගළපන්න", ta: "அகலத்திற்கு பொருத்து" },
+  previewLoading: { en: "Loading preview…", si: "පෙරදසුන පූරණය වෙමින්…", ta: "முன்னோட்டம் ஏற்றப்படுகிறது…" },
+  previewFailed: {
+    en: "The preview could not load. You can still download the PDF.",
+    si: "පෙරදසුන පූරණය කළ නොහැකි විය. ඔබට තවමත් PDF බාගත හැක.",
+    ta: "முன்னோட்டத்தை ஏற்ற முடியவில்லை. PDF-ஐ பதிவிறக்கலாம்.",
+  },
   otherParts: { en: "Other parts of this paper", si: "මෙම ප්‍රශ්න පත්‍රයේ අනෙක් කොටස්", ta: "இந்த வினாத்தாளின் ஏனைய பகுதிகள்" },
   otherMediums: { en: "Same paper in other mediums", si: "වෙනත් මාධ්‍යවලින් මෙම ප්‍රශ්න පත්‍රය", ta: "ஏனைய மொழிமூலங்களில் இதே வினாத்தாள்" },
   moreOf: { en: "More {subject} {category}", si: "තවත් {subject} {category}", ta: "மேலும் {subject} {category}" },

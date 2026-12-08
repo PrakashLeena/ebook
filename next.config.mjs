@@ -50,7 +50,8 @@ const csp = [
   // www.payhere.lk: PayHere's official payment-methods banner (required on store/checkout pages).
   `img-src 'self' data: blob: https://www.payhere.lk${r2Origin ? ` ${r2Origin}` : ""}`,
   "font-src 'self'",
-  `connect-src 'self' https://*.r2.cloudflarestorage.com ${turnstile}`,
+  // r2Origin: the paper page's pdf.js preview reads the free PDF straight from the CDN (docs/18 S3).
+  `connect-src 'self' https://*.r2.cloudflarestorage.com${r2Origin ? ` ${r2Origin}` : ""} ${turnstile}`,
   // 'self': the elaboration viewer's sandboxed frame (/api/elaborations/[id]/frame, docs/15 P1.4).
   `frame-src 'self' ${turnstile} ${payhere}`,
   // The paid-download form POST redirects (303) to a presigned R2 URL — form-action covers redirects.

@@ -1,3 +1,4 @@
+import { Download, Eye } from "lucide-react";
 import Link from "next/link";
 
 import type { Lang } from "@/shared/i18n/locales";
@@ -16,10 +17,31 @@ import type { RowStrings } from "./ResourceRow";
 export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; strings: RowStrings }) {
   return (
     <li className="card paper-card flex min-w-0 flex-col overflow-hidden rounded-xl">
-      <Link href={row.href} prefetch={false} title={row.label} className="paper-cover-link block">
-        <PaperCover {...row.cover} lang={lang} />
-        <span className="sr-only">{row.label}</span>
-      </Link>
+      <div className="paper-card__cover relative">
+        <Link href={row.href} prefetch={false} title={row.label} className="paper-cover-link block">
+          <PaperCover {...row.cover} lang={lang} />
+          <span className="sr-only">{row.label}</span>
+        </Link>
+        {!row.isPaid ? (
+          /* Touch screens (no hover): a small 👁 on the cover's corner opens the in-page preview. */
+          <Link href={`${row.href}#preview`} prefetch={false} className="paper-card__eye" aria-label={`${strings.preview}: ${row.label}`} title={strings.preview}>
+            <Eye aria-hidden size={15} />
+          </Link>
+        ) : null}
+        {!row.isPaid ? (
+          /* docs/18 S3: mouse users get Preview + Download on hover; hidden on touch screens. */
+          <div className="paper-card__hover" aria-hidden>
+            <a href={`${row.href}#preview`} tabIndex={-1}>
+              <Eye size={14} />
+              <span>{strings.preview}</span>
+            </a>
+            <a href={`/api/download/${row.id}`} rel="nofollow" tabIndex={-1}>
+              <Download size={14} />
+              <span>{strings.download}</span>
+            </a>
+          </div>
+        ) : null}
+      </div>
       <div className="paper-card__body flex min-w-0 flex-1 flex-col gap-1 pt-1.5">
         <Link href={row.href} prefetch={false} title={row.label} className="paper-card__meta truncate text-[11px] leading-snug font-semibold text-ink-2 hover:underline">
           {row.label}

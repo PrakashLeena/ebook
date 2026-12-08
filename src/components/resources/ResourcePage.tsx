@@ -31,6 +31,7 @@ import { absoluteUrl, resourceUrl } from "@/shared/urls";
 
 import { DownloadButton } from "./DownloadButton";
 import { PaperCover } from "./PaperCover";
+import { PdfViewer } from "./PdfViewer";
 import type { ResourcePageData } from "./resourcePageData";
 import { YearZipButton } from "./YearZipButton";
 
@@ -140,6 +141,16 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
   ) as Record<Lang, string>;
 
   const freeSiblings = rel.siblings.filter((s) => !s.isPaid);
+  const cover = (
+    <PaperCover
+      subject={subjectName}
+      year={r.year}
+      type={r.part === "full" ? categoryName : PART[r.part][lang]}
+      medium={MEDIUM_LABEL[r.medium][lang].toUpperCase()}
+      lang={lang}
+      variant={r.part === "marking-scheme" || r.part === "answers" ? "answer" : "paper"}
+    />
+  );
   const showZip = !r.isPaid && r.year != null && freeSiblings.length > 0;
 
   return (
@@ -206,17 +217,37 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
               {t(lang, "preview")}
             </span>
           </div>
-        ) : (
-          <div className="mx-auto w-full max-w-sm">
-            <PaperCover
-              subject={subjectName}
-              year={r.year}
-              type={r.part === "full" ? categoryName : PART[r.part][lang]}
-              medium={MEDIUM_LABEL[r.medium][lang].toUpperCase()}
-              lang={lang}
-              variant={r.part === "marking-scheme" || r.part === "answers" ? "answer" : "paper"}
+        ) : r.previewUrl ? (
+          <>
+            {/* docs/18 S3: the paper itself, then Download again right below it. */}
+            <PdfViewer
+              url={r.previewUrl}
+              downloadHref={`/api/download/${r.id}`}
+              title={title}
+              sizeLabel={fileFacts(r, lang)}
+              poster={cover}
+              strings={{
+                previewOf: t(lang, "previewOf"),
+                pageOf: t(lang, "previewPageOf"),
+                zoomIn: t(lang, "zoomIn"),
+                zoomOut: t(lang, "zoomOut"),
+                fitWidth: t(lang, "fitWidth"),
+                loading: t(lang, "previewLoading"),
+                failed: t(lang, "previewFailed"),
+                download: t(lang, "downloadPdf"),
+              }}
             />
-          </div>
+            <DownloadButton
+              large
+              id={r.id}
+              label={title}
+              size={fileFacts(r, lang)}
+              strings={strings}
+              text={`${t(lang, "downloadPdf")} — ${t(lang, "free")} · ${fileFacts(r, lang)}`}
+            />
+          </>
+        ) : (
+          <div className="mx-auto w-full max-w-sm">{cover}</div>
         )}
 
         {rel.siblings.length > 0 ? (
