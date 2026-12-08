@@ -74,7 +74,7 @@ export function PracticeApp({
   const paletteId = useId();
   const confirmId = useId();
   const submitting = useRef(false);
-  const topRef = useRef<HTMLDivElement>(null);
+  const questionRef = useRef<HTMLElement>(null);
   const touch = useRef({ x: 0, y: 0 });
 
   const total = questions.length;
@@ -154,6 +154,13 @@ export function PracticeApp({
       onExpire: () => void submit(attemptRef.current),
     });
   }, [token, offset, submit]);
+
+  // Starting or changing question: bring the question's top out from under the sticky header + bar.
+  const currentQ = attempt?.current ?? -1;
+  useEffect(() => {
+    const el = questionRef.current;
+    if (el && el.getBoundingClientRect().top < 120) el.scrollIntoView({ block: "start" });
+  }, [currentQ, token]);
 
   async function start(resume: boolean) {
     setMessage(null);
@@ -249,26 +256,26 @@ export function PracticeApp({
       <section className="mx-auto flex max-w-3xl flex-col gap-4" aria-live="polite">
         <div className="card flex flex-col gap-3 rounded-2xl p-5 text-center">
           <p className="text-sm font-bold text-ink-2">{strings.practiceScore}</p>
-          <p className="text-5xl font-extrabold tabular-nums">
+          <p data-practice-score className="text-5xl font-extrabold tabular-nums">
             {result.score}
             <span className="text-2xl text-ink-2">/{result.total}</span>
           </p>
           <p className="text-lg font-bold tabular-nums">{result.percent}%</p>
           <div className="grid grid-cols-3 gap-2 text-sm">
-            <span className="rounded-xl bg-free-tint p-2 font-bold text-free">
+            <span className="rounded-xl bg-free-tint p-2 font-bold text-free min-w-0">
               {result.correct}
               <br />
-              <span className="text-xs font-semibold">{strings.practiceCorrect}</span>
+              <span className="text-xs font-semibold [overflow-wrap:anywhere] [hyphens:auto]">{strings.practiceCorrect}</span>
             </span>
-            <span className="rounded-xl bg-margin/10 p-2 font-bold text-margin">
+            <span className="rounded-xl bg-margin/10 p-2 font-bold text-margin min-w-0">
               {result.wrong}
               <br />
-              <span className="text-xs font-semibold">{strings.practiceWrong}</span>
+              <span className="text-xs font-semibold [overflow-wrap:anywhere] [hyphens:auto]">{strings.practiceWrong}</span>
             </span>
-            <span className="rounded-xl bg-ink/8 p-2 font-bold">
+            <span className="rounded-xl bg-ink/8 p-2 font-bold min-w-0">
               {result.unanswered}
               <br />
-              <span className="text-xs font-semibold">{strings.practiceUnanswered}</span>
+              <span className="text-xs font-semibold [overflow-wrap:anywhere] [hyphens:auto]">{strings.practiceUnanswered}</span>
             </span>
           </div>
           <p className="text-sm text-ink-2">{fill(strings.practiceTimeUsed, { t: formatClock(result.timeUsedSec * 1000) })}</p>
@@ -356,7 +363,6 @@ export function PracticeApp({
   const tone = clockTone(msLeft);
   const go = (i: number) => {
     update((p) => ({ ...p, current: Math.min(Math.max(i, 0), total - 1) }));
-    topRef.current?.scrollIntoView({ block: "nearest" });
   };
   const pick = (key: string) => update((p) => ({ ...p, answers: { ...p.answers, [String(q.n)]: key } }));
   const toggleFlag = () => update((p) => ({ ...p, flags: p.flags.includes(q.n) ? p.flags.filter((n) => n !== q.n) : [...p.flags, q.n] }));
@@ -404,7 +410,7 @@ export function PracticeApp({
   return (
     <div className="practice">
       {/* Sticky bar: countdown (amber ≤ 10 min, red ≤ 2 min), answered count, palette, Submit. */}
-      <div ref={topRef} className="practice-bar sticky top-14 z-10 -mx-4 mb-3 flex items-center gap-2 border-b border-line bg-paper/90 px-4 py-2 backdrop-blur-md lg:top-16 lg:-mx-8 lg:px-8">
+      <div className="practice-bar sticky top-14 z-10 -mx-4 mb-3 flex items-center gap-2 border-b border-line bg-paper/90 px-4 py-2 backdrop-blur-md lg:top-16 lg:-mx-8 lg:px-8">
         <span
           role="timer"
           data-practice-clock
@@ -452,7 +458,8 @@ export function PracticeApp({
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <section
-          className="card min-w-0 rounded-2xl p-4 sm:p-6"
+          ref={questionRef}
+          className="card min-w-0 scroll-mt-32 rounded-2xl p-4 sm:p-6"
           aria-label={fill(strings.practiceQuestion, { n: q.n })}
           onTouchStart={(e) => {
             touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
@@ -543,6 +550,7 @@ export function PracticeApp({
             type="button"
             popoverTarget={confirmId}
             popoverTargetAction="hide"
+            data-practice-confirm
             onClick={() => void submit(s)}
             className="btn-primary flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold"
           >

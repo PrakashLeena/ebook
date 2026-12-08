@@ -38,13 +38,44 @@ test.describe("published set", () => {
       const [medium, slug] = SET!.split("/");
       await page.setViewportSize({ width: w, height: h });
       await page.goto(`/${medium}/practice/${slug}`);
+      // A local prod build only trusts the real site origin (rejectCrossSite); on the live site this is same-origin.
+      const site = new URL((await page.locator('link[rel="canonical"]').getAttribute("href"))!).origin;
+      await page.route("**/api/practice/**", async (route) => route.fulfill({ response: await route.fetch({ headers: { ...route.request().headers(), origin: site } }) }));
       const noHScroll = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
       expect(await noHScroll()).toBe(true);
       await page.locator("[data-practice-start]").click();
-      await expect(page.locator("[data-practice-clock]")).toBeVisible();
+      await expect(page.locator("[data-practice-clock]")).toBeVisible({ timeout: 15_000 }); // first start may cold-connect the DB
       await expect(page.locator("[data-practice-question]").first()).toBeVisible();
+      // The question text starts below the sticky timer bar (not hidden under it).
+      const barBottom = await page.locator(".practice-bar").evaluate((e) => e.getBoundingClientRect().bottom);
+      const qTop = await page.locator("[data-practice-question]").evaluate((e) => e.getBoundingClientRect().top);
+      expect(qTop).toBeGreaterThanOrEqual(barBottom);
       expect(await noHScroll()).toBe(true);
       await page.screenshot({ path: `test-results/practice-${w}x${h}.png` });
     });
   }
+
+  test("answer two, submit, server-graded results with review", async ({ page }) => {
+    const [medium, slug] = SET!.split("/");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${medium}/practice/${slug}`);
+    const site = new URL((await page.locator('link[rel="canonical"]').getAttribute("href"))!).origin;
+    await page.route("**/api/practice/**", async (route) => route.fulfill({ response: await route.fetch({ headers: { ...route.request().headers(), origin: site } }) }));
+    await page.evaluate(() => localStorage.clear());
+    await page.locator("[data-practice-start]").click();
+    await expect(page.locator("[data-practice-clock]")).toBeVisible({ timeout: 15_000 });
+    await page.getByRole("radio").first().click();
+    await expect(page.getByRole("radio").first()).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("button", { name: /அடுத்தது/ }).click();
+    await page.getByRole("radio").nth(1).click();
+    await page.getByRole("button", { name: /சமர்ப்பி/ }).first().click();
+    await page.locator("[data-practice-confirm]").click();
+    const score = page.locator("[data-practice-score]");
+    await expect(score).toBeVisible({ timeout: 15_000 });
+    await expect(score).toContainText("/50");
+    // Review now carries explanations (only after submit).
+    expect(await page.locator(".mcq-html").count()).toBeGreaterThan(50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: "test-results/practice-results-390.png" });
+  });
 });
