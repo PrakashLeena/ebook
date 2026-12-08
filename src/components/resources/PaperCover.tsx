@@ -7,7 +7,11 @@ export type PaperCoverProps = {
   medium: string;
   lang: Lang;
   variant?: "paper" | "answer";
+  /** Colour of the type chip in compact grids (docs/18 S4). */
+  kind?: PaperKind;
 };
+
+export type PaperKind = "past" | "ms" | "p1" | "p2" | "p3";
 
 /** CSS-only text cover for exam papers; the cover itself is never a thumbnail image. */
 export function PaperCover({
@@ -17,12 +21,15 @@ export function PaperCover({
   medium,
   lang,
   variant = "paper",
+  kind,
 }: PaperCoverProps) {
   return (
     <div className={`paper-cover paper-cover--${variant}`} lang={lang} aria-label={[subject, year, type, medium].filter(Boolean).join(" · ")}>
       <span className="paper-cover__subject">{subject}</span>
       {year != null ? <span className="paper-cover__year">{year}</span> : null}
-      <span className="paper-cover__type">{type}</span>
+      <span className="paper-cover__type" data-kind={kind}>
+        {type}
+      </span>
       <span className="paper-cover__medium">{medium}</span>
     </div>
   );

@@ -4,6 +4,7 @@ import type { CatalogCategory, CatalogSource } from "@/lib/db/queries/catalog";
 import type { ResourceItem } from "@/lib/db/queries/resources";
 import { formatBytes, formatPrice } from "@/lib/format";
 import { resourceUrl } from "@/shared/urls";
+import type { PaperKind } from "@/components/resources/PaperCover";
 
 import { MEDIUM_LABEL, PART, TERM } from "./dictionary";
 import type { Lang, Term } from "./locales";
@@ -21,6 +22,8 @@ export type RowView = {
   metaNoSize: string;
   /** "1.2 MB" */
   size: string;
+  /** "PDF" | "ZIP" (compact card button text). */
+  fileKind: string;
   isPaid: boolean;
   price?: string;
   year?: number;
@@ -29,7 +32,7 @@ export type RowView = {
   categorySlug: string;
   coverKey?: string;
   pages?: number;
-  cover: { subject: string; year?: number; type: string; medium: string; variant: "paper" | "answer" };
+  cover: { subject: string; year?: number; type: string; medium: string; variant: "paper" | "answer"; kind: PaperKind };
   /** Teaser of the elaboration that explains this paper (docs/14 R5.2 "Elaboration →" chip). */
   elaborationHref?: string;
 };
@@ -72,6 +75,11 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
   const size = formatBytes(r.sizeBytes);
   const pages = r.pages ? pageCount(lang, r.pages) : undefined;
   const meta = [kind, size, pages].filter(Boolean);
+  const answer =
+    r.part === "marking-scheme" ||
+    r.part === "answers" ||
+    category?.slug.includes("marking-scheme") === true ||
+    category?.slug.includes("answers") === true;
 
   return {
     id: r.id,
@@ -80,6 +88,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     meta: meta.join(" · "),
     metaNoSize: [kind, pages].filter(Boolean).join(" · "),
     size,
+    fileKind: kind,
     isPaid: r.isPaid,
     price: r.isPaid && r.priceCents ? formatPrice(r.priceCents, lang) : undefined,
     year: r.year,
@@ -93,13 +102,8 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
       year: r.year,
       type: coverType,
       medium: MEDIUM_LABEL[lang][lang].toUpperCase(),
-      variant:
-        r.part === "marking-scheme" ||
-        r.part === "answers" ||
-        category?.slug.includes("marking-scheme") === true ||
-        category?.slug.includes("answers") === true
-          ? "answer"
-          : "paper",
+      variant: answer ? "answer" : "paper",
+      kind: answer ? "ms" : r.part === "part-1" ? "p1" : r.part === "part-2" ? "p2" : r.part === "part-3" ? "p3" : "past",
     },
   };
 }

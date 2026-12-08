@@ -20,6 +20,7 @@ import { gradeBrowserStrings, rowStrings, yearRangeStrings } from "@/lib/i18n/st
 import { t } from "@/shared/i18n/ui";
 import { turnstileSiteKey } from "@/lib/security/turnstile-keys";
 import { isElaborations } from "@/shared/categories";
+import { LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary";
 
 import { CategoryTabs } from "./CategoryTabs";
 import { EmptyState } from "./EmptyState";
@@ -157,6 +158,7 @@ export function SubjectPapers({
     body = <GradeList rows={inTab.map((r) => withElab(toRowView(r, ctx, "grade")))} catalog={catalog} lang={lang} showTerms />;
   } else {
     const rows = inTab.map((r) => withElab(toRowView(r, ctx, "paper")));
+    const toggle = <PapersViewToggle labels={{ grid: t(lang, "viewGrid"), list: t(lang, "viewList"), view: t(lang, "viewToggle") }} />;
     body = (
       <>
         {active.supportsYearRange ? (
@@ -167,11 +169,11 @@ export function SubjectPapers({
             medium={lang}
             siteKey={turnstileSiteKey()}
             strings={yearRangeStrings(lang)}
+            trailing={toggle}
           />
-        ) : null}
-        <div className="mt-2 flex justify-end">
-          <PapersViewToggle labels={{ grid: t(lang, "viewGrid"), list: t(lang, "viewList"), view: t(lang, "viewToggle") }} />
-        </div>
+        ) : (
+          <div className="my-2 flex justify-end">{toggle}</div>
+        )}
         <ResourceList rows={rows} lang={lang} strings={strings} />
       </>
     );
@@ -179,19 +181,30 @@ export function SubjectPapers({
 
   return (
     <article>
-      <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{subject.names[lang]}</h1>
-      {seo?.intro ? <p className="mb-3 text-sm leading-relaxed text-ink-2">{seo.intro}</p> : null}
+      {/* docs/18 S4: big title, medium + level chips and the paper count on one small line. */}
+      <header className="mb-2">
+        <h1 className="text-[28px] leading-tight font-extrabold sm:text-[40px]">{subject.names[lang]}</h1>
+        <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
+          <span className="rounded-full bg-free-tint px-2 py-0.5 text-free">{MEDIUM_LABEL[lang][lang]}</span>
+          <span className="rounded-full bg-ink/8 px-2 py-0.5 text-ink">{LEVEL_SHORT[subject.level][lang]}</span>
+          <span className="text-ink-2">{t(lang, "papersCount").replace("{n}", String(resources.length))}</span>
+        </p>
+      </header>
       <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={elaborationsHref} />
-      <CategoryTabs
-        label={subject.names[lang]}
-        activeSlug={active.slug}
-        tabs={tabs.map((c) => ({
-          slug: c.slug,
-          label: c.names[lang],
-          href: c.id === defaultCat?.id ? basePath : `${basePath}/${c.slug}`,
-        }))}
-      />
+      {tabs.length > 1 ? (
+        <CategoryTabs
+          label={subject.names[lang]}
+          activeSlug={active.slug}
+          tabs={tabs.map((c) => ({
+            slug: c.slug,
+            label: c.names[lang],
+            href: c.id === defaultCat?.id ? basePath : `${basePath}/${c.slug}`,
+          }))}
+        />
+      ) : null}
       {body}
+      {/* The SEO intro is real, visible text — below the papers so they stay above the fold. */}
+      {seo?.intro ? <p className="mt-6 text-sm leading-relaxed text-ink-2">{seo.intro}</p> : null}
       {seo ? <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} /> : null}
       {seo ? <JsonLd data={seo.jsonLd} /> : null}
     </article>

@@ -10,8 +10,8 @@ import { PaperCover } from "./PaperCover";
 import type { RowStrings } from "./ResourceRow";
 
 /**
- * Compact paper card (docs/14 R5.1): text cover, one meta line (Part / source · pages) and one
- * action (download with size, or Buy). The full name is the link's `title` (hover / long-press).
+ * Compact paper card (docs/14 R5.1, docs/18 S4): text cover with a coloured type chip, one meta
+ * line (Part · size) and one action (Download, or Buy). The full name is the link's `title` (hover / long-press).
  * In list view (<html data-papers-view="list">) the same markup becomes a compact row (CSS).
  */
 export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; strings: RowStrings }) {
@@ -22,6 +22,11 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
           <PaperCover {...row.cover} lang={lang} />
           <span className="sr-only">{row.label}</span>
         </Link>
+        {row.elaborationHref ? (
+          <Link href={row.elaborationHref} prefetch={false} className="elab-chip paper-card__elab">
+            {strings.elabAvailable}
+          </Link>
+        ) : null}
         {!row.isPaid ? (
           /* Touch screens (no hover): a small 👁 on the cover's corner opens the in-page preview. */
           <Link href={`${row.href}#preview`} prefetch={false} className="paper-card__eye" aria-label={`${strings.preview}: ${row.label}`} title={strings.preview}>
@@ -42,21 +47,17 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
           </div>
         ) : null}
       </div>
-      <div className="paper-card__body flex min-w-0 flex-1 flex-col gap-1 pt-1.5">
+      <div className="paper-card__body flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+        {/* docs/18 S4: one meta line — Part · size (the coloured type chip is on the cover). */}
         <Link href={row.href} prefetch={false} title={row.label} className="paper-card__meta truncate text-[11px] leading-snug font-semibold text-ink-2 hover:underline">
           {row.label}
-          {row.pages ? <span className="paper-card__pages"> · {row.isPaid ? row.meta : row.metaNoSize}</span> : null}
+          <span className="paper-card__size"> · {row.size}</span>
         </Link>
-        {row.elaborationHref ? (
-          <Link href={row.elaborationHref} prefetch={false} className="elab-chip">
-            {strings.elabAvailable}
-          </Link>
-        ) : null}
         <div className="paper-card__action mt-auto">
           {row.isPaid ? (
             <PaidAction id={row.id} label={row.label} lang={lang} strings={strings} />
           ) : (
-            <DownloadButton id={row.id} label={row.label} size={row.size} strings={strings} />
+            <DownloadButton id={row.id} label={row.label} size={row.size} text={row.fileKind} strings={strings} />
           )}
         </div>
       </div>

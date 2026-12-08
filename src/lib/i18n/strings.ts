@@ -51,6 +51,10 @@ export const yearRangeStrings = (lang: Lang): YearRangeStrings => ({
   fromYear: t(lang, "fromYear"),
   toYear: t(lang, "toYear"),
   downloadZip: t(lang, "downloadZip"),
+  presets: t(lang, "presets"),
+  lastNYears: t(lang, "lastNYears"),
+  allYears: t(lang, "allYears"),
+  close: t(lang, "close"),
 });
 
 export const packageStrings = (lang: Lang): PackageBuilderStrings => ({

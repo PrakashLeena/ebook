@@ -16,7 +16,7 @@ export function SectionTabs({ lang, active, papersHref, elaborationsHref }: { la
     { key: "elaborations" as const, href: elaborationsHref, label: t(lang, "sectionElaborations"), Icon: BookOpenCheck },
   ];
   return (
-    <nav aria-label={t(lang, "subjectSections")} className="section-tabs mb-3 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-card p-1">
+    <nav aria-label={t(lang, "subjectSections")} className="section-tabs mb-2 grid grid-cols-2 gap-1 rounded-2xl border border-line bg-card p-1">
       {tabs.map(({ key, href, label, Icon }) => {
         const on = key === active;
         return (
@@ -26,7 +26,7 @@ export function SectionTabs({ lang, active, papersHref, elaborationsHref }: { la
             // docs/16 F3: prefetch (the static shell / loading skeleton of a dynamic route) so the tab opens at once.
             prefetch={on ? false : null}
             aria-current={on ? "page" : undefined}
-            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[15px] leading-tight font-bold transition-colors duration-150 ${
+            className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-2 text-center text-[13px] leading-tight sm:text-[15px] font-bold transition-colors duration-150 ${
               on ? "btn-primary" : "text-ink-2 hover:bg-paper hover:text-ink"
             }`}
           >

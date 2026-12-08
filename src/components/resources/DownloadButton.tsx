@@ -62,7 +62,7 @@ export function DownloadButton({
       ) : (
         <Download aria-hidden size={large ? 20 : 16} />
       )}
-      <span>{text ?? size}</span>
+      <span className="min-w-0 truncate">{text ?? size}</span>
       <span className="sr-only" aria-live="polite">
         {state === "done" ? strings.downloadStarted : ""}
       </span>
