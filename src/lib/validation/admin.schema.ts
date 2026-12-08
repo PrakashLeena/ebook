@@ -154,6 +154,27 @@ export const bulkActionSchema = z
   .strict()
   .refine((v) => v.action !== "setPrice" || v.priceCents != null, { message: "Price required", path: ["priceCents"] });
 
+/** Hard delete (docs/18 S1): the admin typed DELETE in the confirmation modal. */
+export const MAX_DELETE = 50;
+export const hardDeleteSchema = z
+  .object({
+    ids: z.array(objectId).min(1).max(MAX_DELETE),
+    confirm: z.literal("DELETE"),
+  })
+  .strict();
+
+/** `?hard=1` on DELETE /api/admin/resources/[id] — without it nothing is deleted. */
+export const hardDeleteQuerySchema = z.object({ hard: z.literal("1") });
+
+/** `?ids=a,b,c` for the delete preview. */
+export const deletePlanQuerySchema = z.object({
+  ids: z
+    .string()
+    .max(25 * MAX_DELETE + MAX_DELETE)
+    .transform((s) => s.split(",").filter(Boolean))
+    .pipe(z.array(objectId).min(1).max(MAX_DELETE)),
+});
+
 export const duplicateQuerySchema = z.object({ sha256: sha256Hex, medium: z.enum(LANGS) }).strict();
 
 // ── Catalog entities ────────────────────────────────────────────────────────────────────────

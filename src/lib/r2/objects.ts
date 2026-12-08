@@ -5,8 +5,10 @@ import type { Readable } from "node:stream";
 import {
   CopyObjectCommand,
   DeleteObjectCommand,
+  DeleteObjectsCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   NotFound,
   PutObjectCommand,
 } from "@aws-sdk/client-s3";
@@ -95,4 +97,35 @@ export async function copyObject(
 
 export async function deleteObject(bucket: BucketKind, key: string): Promise<void> {
   await getS3().send(new DeleteObjectCommand({ Bucket: bucketName(bucket), Key: key }));
+}
+
+/** Every key under `prefix` (paginated; used by hard delete for rendered pages / elaboration folders). */
+export async function listKeys(bucket: BucketKind, prefix: string): Promise<string[]> {
+  if (!prefix || !prefix.endsWith("/")) throw new Error("listKeys needs a folder prefix ending in /");
+  const keys: string[] = [];
+  let token: string | undefined;
+  do {
+    const res = await getS3().send(
+      new ListObjectsV2Command({ Bucket: bucketName(bucket), Prefix: prefix, ContinuationToken: token, MaxKeys: 1000 }),
+    );
+    for (const o of res.Contents ?? []) if (o.Key) keys.push(o.Key);
+    token = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (token);
+  return keys;
+}
+
+/**
+ * Delete many keys (batches of 1000). Missing keys count as deleted (S3 semantics), so a retry
+ * after a partial failure is safe. Throws if R2 reports any per-key error.
+ */
+export async function deleteKeys(bucket: BucketKind, keys: string[]): Promise<void> {
+  const unique = [...new Set(keys)];
+  for (let i = 0; i < unique.length; i += 1000) {
+    const chunk = unique.slice(i, i + 1000);
+    const res = await getS3().send(
+      new DeleteObjectsCommand({ Bucket: bucketName(bucket), Delete: { Objects: chunk.map((Key) => ({ Key })), Quiet: true } }),
+    );
+    const errors = res.Errors ?? [];
+    if (errors.length > 0) throw new Error(`R2 could not delete ${errors.length} object(s), e.g. ${errors[0]?.Key}: ${errors[0]?.Code ?? "error"}`);
+  }
 }

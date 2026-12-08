@@ -29,6 +29,11 @@ vi.mock("@/lib/admin/catalog", () => ({
   updateDictionaryTerm: vi.fn(forbidden),
 }));
 vi.mock("@/lib/admin/users", () => ({ applyUserAction: vi.fn(forbidden) }));
+vi.mock("@/lib/admin/deleteResource", () => ({
+  hardDeleteResource: vi.fn(forbidden),
+  hardDeleteResources: vi.fn(forbidden),
+  planDeletion: vi.fn(forbidden),
+}));
 vi.mock("@/lib/payments/orders", () => ({
   refundOrder: vi.fn(forbidden),
   revokeOrderAccess: vi.fn(forbidden),
@@ -47,12 +52,15 @@ const ID = "64b7f0c2a1b2c3d4e5f60718";
 const HOUR = 3_600_000;
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
-type Case = { name: string; method: "GET" | "POST" | "PATCH"; load: () => Promise<Record<string, unknown>>; params: Record<string, string>; url: string };
+type Case = { name: string; method: "GET" | "POST" | "PATCH" | "DELETE"; load: () => Promise<Record<string, unknown>>; params: Record<string, string>; url: string };
 
 const cases: Case[] = [
   { name: "upload-url", method: "POST", load: () => import("@/app/api/admin/upload-url/route"), params: {}, url: "/api/admin/upload-url" },
   { name: "resources (create)", method: "POST", load: () => import("@/app/api/admin/resources/route"), params: {}, url: "/api/admin/resources" },
   { name: "resources/[id]", method: "PATCH", load: () => import("@/app/api/admin/resources/[id]/route"), params: { id: ID }, url: `/api/admin/resources/${ID}` },
+  { name: "resources/[id] (hard delete, no ?hard=1)", method: "DELETE", load: () => import("@/app/api/admin/resources/[id]/route"), params: { id: ID }, url: `/api/admin/resources/${ID}` },
+  { name: "resources/delete (bulk hard delete)", method: "POST", load: () => import("@/app/api/admin/resources/delete/route"), params: {}, url: "/api/admin/resources/delete" },
+  { name: "resources/delete (plan)", method: "GET", load: () => import("@/app/api/admin/resources/delete/route"), params: {}, url: `/api/admin/resources/delete?ids=${ID}` },
   { name: "resources/bulk", method: "POST", load: () => import("@/app/api/admin/resources/bulk/route"), params: {}, url: "/api/admin/resources/bulk" },
   { name: "resources/actions", method: "POST", load: () => import("@/app/api/admin/resources/actions/route"), params: {}, url: "/api/admin/resources/actions" },
   {

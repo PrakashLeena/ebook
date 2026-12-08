@@ -121,6 +121,12 @@ const ResourceSchema = new Schema(
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     /** Seed sample data — removable later (`npm run seed -- --remove-samples`, Phase 9). */
     sample: { type: Boolean, default: false },
+    /**
+     * Hard delete (docs/18 S1) that could not finish: the record stays archived (410, hidden) with the
+     * reason, so the admin sees it and can retry — files are never left orphaned silently.
+     */
+    deleteError: { type: String, maxlength: 500 },
+    deleteFailedAt: { type: Date },
   },
   baseOptions,
 );

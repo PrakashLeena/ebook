@@ -10,6 +10,7 @@
  *          bundles/{packageHash}.zip        (lifecycle: 30 days)
  *          elab/{resourceId}/{sha8}/index.html | mobile.html | audio.{ext}  (HTML elaborations)
  *          uploads/tmp/{uuid}.{ext}         (lifecycle: 1 day)
+ *          originals/{resourceId}/…          (untouched uploads kept for re-processing, docs/18 S2)
  */
 import type { Lang, Level, Part } from "@/shared/i18n/locales";
 
@@ -104,3 +105,10 @@ export const AUDIO_MIME_BY_EXT = { m4a: "audio/mp4", mp3: "audio/mpeg", aac: "au
 export function publicObjectUrl(baseUrl: string, key: string): string {
   return `${baseUrl.replace(/\/+$/, "")}/${key.split("/").map(encodeURIComponent).join("/")}`;
 }
+
+/** Folders that belong to exactly one resource (hard delete lists + removes everything inside). */
+export const resourceFolders = (resourceId: string) => ({
+  elab: `elab/${assertId(resourceId)}/`,
+  originals: `originals/${assertId(resourceId)}/`,
+  pages: `pages/${assertId(resourceId)}/`,
+});

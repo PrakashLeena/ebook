@@ -3,7 +3,7 @@
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; status: number; error: string; details?: { path: string; message: string }[] };
 
 /** JSON call to /api/admin/* with friendly errors (never throws). */
-export async function adminApi<T = unknown>(method: "GET" | "POST" | "PATCH", url: string, body?: unknown): Promise<ApiResult<T>> {
+export async function adminApi<T = unknown>(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: unknown): Promise<ApiResult<T>> {
   try {
     const res = await fetch(url, {
       method,

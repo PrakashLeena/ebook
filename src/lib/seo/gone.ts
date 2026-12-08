@@ -1,22 +1,42 @@
 import { connectDb } from "@/lib/db/connect";
-import { Resource } from "@/lib/db/models";
+import { Resource, ResourceTombstone } from "@/lib/db/models";
+import { trusted } from "@/lib/db/trusted";
 
 /**
- * Slugs (current + previous) of archived resources → 410 Gone, answered by the proxy
- * (docs/09 §B2: tells search engines to drop the URL; pages themselves can't set a 410).
+ * Slugs (current + previous) of archived resources and of hard-deleted ones (tombstones,
+ * docs/18 S1) → 410 Gone, answered by the proxy (docs/09 §B2: tells search engines to drop the
+ * URL; pages themselves can't set a 410). A slug a live resource uses again is never gone.
  * The set is small and re-read at most every 5 minutes per server instance.
  */
 const TTL_MS = 5 * 60 * 1000;
 let cached: { at: number; slugs: Set<string> } | null = null;
 let loading: Promise<Set<string>> | null = null;
 
-async function load(): Promise<Set<string>> {
+export async function load(): Promise<Set<string>> {
   await connectDb();
-  const docs = await Resource.find({ status: "archived" }, { slug: 1, previousSlugs: 1 }).lean();
+  const [docs, tombs] = await Promise.all([
+    Resource.find({ status: "archived" }, { slug: 1, previousSlugs: 1 }).lean(),
+    ResourceTombstone.find({}, { slug: 1, previousSlugs: 1 }).lean(),
+  ]);
   const slugs = new Set<string>();
-  for (const d of docs) {
+  for (const d of [...docs, ...tombs]) {
     slugs.add(d.slug);
     for (const s of d.previousSlugs ?? []) slugs.add(s);
+  }
+  if (tombs.length > 0) {
+    // A re-uploaded paper may take a deleted paper's slug again: the live one wins.
+    const candidates = [...slugs];
+    const live = await Resource.find(
+      {
+        status: trusted({ $ne: "archived" as const }),
+        $or: [{ slug: trusted({ $in: candidates }) }, { previousSlugs: trusted({ $in: candidates }) }],
+      },
+      { slug: 1, previousSlugs: 1 },
+    ).lean();
+    for (const d of live) {
+      slugs.delete(d.slug);
+      for (const s of d.previousSlugs ?? []) slugs.delete(s);
+    }
   }
   return slugs;
 }

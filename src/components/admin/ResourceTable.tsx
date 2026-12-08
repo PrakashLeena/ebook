@@ -1,12 +1,13 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { adminApi, describeError } from "./adminApi";
 import { useAdminToast } from "./AdminToast";
+import { DeleteResourcesModal } from "./DeleteResourcesModal";
 import { buttonClass, formatLkr, inputClass, secondaryButtonClass, StatusBadge, TableWrap } from "./ui";
 
 export type ResourceTableRow = {
@@ -71,7 +72,10 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
   const [busy, setBusy] = useState<Action | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [patches, setPatches] = useState<Record<string, Patch>>({});
-  const view = rows.map((r) => ({ ...r, ...patches[r.id] }));
+  const [deleting, setDeleting] = useState<string[] | null>(null);
+  const [gone, setGone] = useState<Set<string>>(new Set());
+  const [menu, setMenu] = useState<string | null>(null);
+  const view = rows.filter((r) => !gone.has(r.id)).map((r) => ({ ...r, ...patches[r.id] }));
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -170,6 +174,10 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
         {actionButton("publish", "Publish")}
         {actionButton("unpublish", "Unpublish")}
         {actionButton("archive", "Archive")}
+        <button type="button" className={`${secondaryButtonClass} !text-margin`} disabled={busy != null || !selected.size} onClick={() => setDeleting([...selected])}>
+          <Trash2 aria-hidden size={15} />
+          Delete…
+        </button>
         <span className="flex items-center gap-1">
           <input className={`${inputClass} w-24`} type="number" min={1} placeholder="Rs." value={price} onChange={(e) => setPrice(e.target.value)} aria-label="Price (Rs.)" />
           {actionButton("setPrice", "Set price", true)}
@@ -202,6 +210,9 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
             <th>Status</th>
             <th>Price</th>
             <th>DLs</th>
+            <th>
+              <span className="sr-only">Actions</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -228,17 +239,72 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
                 <span className="md:hidden">↓ </span>
                 {r.downloads}
               </td>
+              <td className="relative max-md:ml-auto">
+                <button
+                  type="button"
+                  className="hidden items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-margin hover:bg-margin/10 md:inline-flex"
+                  onClick={() => setDeleting([r.id])}
+                >
+                  <Trash2 aria-hidden size={14} />
+                  Delete
+                </button>
+                <button
+                  type="button"
+                  className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-line/40 md:hidden"
+                  aria-label={`More actions for ${r.title}`}
+                  aria-haspopup="menu"
+                  aria-expanded={menu === r.id}
+                  onClick={() => setMenu(menu === r.id ? null : r.id)}
+                >
+                  <MoreHorizontal aria-hidden size={18} />
+                </button>
+                {menu === r.id ? (
+                  <div role="menu" className="absolute right-0 bottom-full z-20 mb-1 w-40 rounded-xl border border-line bg-card p-1 text-sm shadow-lg">
+                    <Link role="menuitem" className="block rounded-lg px-3 py-2 hover:bg-line/40" href={`/admin/resources/${r.id}`}>
+                      Edit
+                    </Link>
+                    <button
+                      role="menuitem"
+                      type="button"
+                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-margin hover:bg-margin/10"
+                      onClick={() => {
+                        setMenu(null);
+                        setDeleting([r.id]);
+                      }}
+                    >
+                      <Trash2 aria-hidden size={14} />
+                      Delete…
+                    </button>
+                  </div>
+                ) : null}
+              </td>
             </tr>
           ))}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={10} className="text-center text-ink-2">
+              <td colSpan={11} className="text-center text-ink-2">
                 No resources match these filters.
               </td>
             </tr>
           ) : null}
         </tbody>
       </TableWrap>
+      {deleting ? (
+        <DeleteResourcesModal
+          ids={deleting}
+          onClose={() => setDeleting(null)}
+          onDone={(results) => {
+            const ok = results.filter((r) => r.ok).map((r) => r.id);
+            setGone((cur) => new Set([...cur, ...ok]));
+            setSelected((cur) => new Set([...cur].filter((id) => !ok.includes(id))));
+            const failed = results.length - ok.length;
+            toast(failed ? `Deleted ${ok.length}, ${failed} failed — see the list` : `Deleted ${ok.length} item${ok.length === 1 ? "" : "s"}`, {
+              tone: failed ? "error" : undefined,
+            });
+            startTransition(() => router.refresh());
+          }}
+        />
+      ) : null}
     </div>
   );
 }

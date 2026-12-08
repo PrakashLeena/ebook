@@ -18,6 +18,7 @@ import { rateLimit, tooManyRequests } from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { checkPackageLimits, packageRequestSchema, type PackageRequest, yearBounds } from "@/lib/validation/package.schema";
 import { buildPackageZip, type ZipEntry } from "@/lib/zip/buildPackage";
+import { recordBundle } from "@/lib/zip/bundles";
 import { acquireBuildLock, releaseBuildLock } from "@/lib/zip/lock";
 import { asciiName, packageHash, splitFreePaid } from "@/lib/zip/packageHash";
 import { FILE_PREFIX, SITE_NAME } from "@/shared/brand";
@@ -150,6 +151,7 @@ export async function POST(request: Request) {
       "For personal study only. Copyright belongs to the Department of Examinations and the original authors.",
     ].join("\r\n");
     await buildPackageZip(hash, entries, readme);
+    await recordBundle(hash, free.map((r) => String(r._id)));
   } finally {
     await releaseBuildLock(hash);
   }

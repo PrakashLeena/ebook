@@ -9,5 +9,6 @@ export { ReadingProgress, type ReadingProgressAttrs } from "./ReadingProgress";
 export { SavedItem, type SavedItemAttrs } from "./SavedItem";
 export { PackagePreset, type PackagePresetAttrs } from "./PackagePreset";
 export { MIN_PRICE_CENTS, Resource, type ResourceAttrs } from "./Resource";
+export { ResourceTombstone, type ResourceTombstoneAttrs } from "./ResourceTombstone";
 export { Source, type SourceAttrs } from "./Source";
 export { Subject, type SubjectAttrs } from "./Subject";

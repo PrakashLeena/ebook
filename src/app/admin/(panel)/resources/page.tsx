@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import Link from "next/link";
 import { z } from "zod";
 
+import { DeleteFailures } from "@/components/admin/DeleteFailures";
 import { ResourceTable } from "@/components/admin/ResourceTable";
 import { buttonClass, filterBarClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass } from "@/components/admin/ui";
 import { listWindow, loadAdminCatalog, PAGE_SIZE } from "@/lib/admin/queries";
@@ -52,13 +53,14 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
     ...(f.q ? { slug: new RegExp(escapeRegex(f.q.toLowerCase().replace(/\s+/g, "-"))) } : {}),
   };
 
-  const [total, docs] = await Promise.all([
+  const [total, docs, failedDeletes] = await Promise.all([
     Resource.countDocuments(filter),
     Resource.find(filter, { title: 1, medium: 1, level: 1, subjectId: 1, categoryId: 1, year: 1, part: 1, status: 1, isPaid: 1, priceCents: 1, downloadCount: 1 })
       .sort({ updatedAt: -1 })
       .skip(skip)
       .limit(limit)
       .lean(),
+    Resource.find({ deleteError: trusted({ $exists: true }) }, { title: 1, deleteError: 1, deleteFailedAt: 1 }).sort({ deleteFailedAt: -1 }).limit(20).lean(),
   ]);
   const subjectName = new Map(catalog.subjects.map((s) => [s.id, s.names.en]));
   const categoryName = new Map(catalog.categories.map((c) => [c.id, c.names.en]));
@@ -118,6 +120,9 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
         <button className={buttonClass}>Filter</button>
       </form>
 
+      <DeleteFailures
+        items={failedDeletes.map((d) => ({ id: String(d._id), title: d.title.en ?? "", error: d.deleteError ?? "", at: d.deleteFailedAt?.toISOString() }))}
+      />
       <ResourceTable rows={rows} elaborations={catalog.categories.find((c) => c.id === f.category)?.slug === "elaborations"} />
       <Pagination more={more} page={page} total={total} pageSize={PAGE_SIZE} base="/admin/resources" query={{ ...f, year: f.year ? String(f.year) : undefined } as Record<string, string | undefined>} />
     </div>
