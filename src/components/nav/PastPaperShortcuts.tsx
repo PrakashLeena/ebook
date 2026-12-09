@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenCheck, PlayCircle, Zap } from "lucide-react";
+import { BookOpenCheck, PlayCircle, Timer, Zap } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
@@ -46,15 +46,33 @@ function ElabShortcutLink({ lang, kind }: { lang: Lang; kind: "notes" | "video" 
   );
 }
 
-/** Language-specific shortcut row for the level picker: 2×2 on phones, one row of 4 from 640px. */
+/** docs/19 T6: teal ⏱ shortcut into the medium's MCQ Practice hub. */
+function PracticeShortcutLink({ lang }: { lang: Lang }) {
+  return (
+    <Link href={`/${lang}/practice`} className={`${SHORTCUT} border-practice/45 bg-practice/10 text-ink hover:border-practice/70`}>
+      <Timer aria-hidden size={14} className="shortcut-icon shrink-0 text-practice" />
+      <span>{t(lang, "sectionPractice")}</span>
+    </Link>
+  );
+}
+
+/**
+ * Language-specific shortcut row for the level picker: 5 items — phones 2 + 3 (a 6-track grid:
+ * the two past-paper shortcuts span 3, the rest 2), one row of 5 from 640px. Still two rows, so
+ * /[lang] stays zero-scroll at 360×640.
+ */
 export function LocalizedPastPaperShortcuts({ lang }: { lang: Lang }) {
   return (
-    <nav aria-label={t(lang, "pastPapers")} className="mx-auto grid w-full max-w-[440px] grid-cols-2 gap-2 sm:max-w-[1040px] sm:grid-cols-4">
+    <nav
+      aria-label={t(lang, "pastPapers")}
+      className="shortcuts-5 mx-auto grid w-full max-w-[440px] grid-cols-6 gap-2 sm:max-w-[1040px] sm:grid-cols-5"
+    >
       {LEVELS.map((level) => (
         <PaperShortcutLink key={level} lang={lang} level={level} />
       ))}
       <ElabShortcutLink lang={lang} kind="notes" />
       <ElabShortcutLink lang={lang} kind="video" />
+      <PracticeShortcutLink lang={lang} />
     </nav>
   );
 }

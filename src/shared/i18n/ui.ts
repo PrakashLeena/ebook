@@ -227,6 +227,16 @@ export const ui = {
   allYears: { en: "All years", si: "සියලු වසර", ta: "எல்லா ஆண்டுகளும்" },
   close: { en: "Close", si: "වසන්න", ta: "மூடு" },
   sectionPractice: { en: "MCQ Practice", si: "MCQ පුහුණුව", ta: "MCQ பயிற்சி" },
+  practiceHubIntro: {
+    en: "Timed MCQ practice from real past papers — free, marked instantly with answers and explanations.",
+    si: "සැබෑ පසුගිය ප්‍රශ්න පත්‍ර ඇසුරින් කාලානුබද්ධ MCQ පුහුණුව — නොමිලේ, පිළිතුරු සහ පැහැදිලි කිරීම් සමඟ ක්ෂණිකව ලකුණු.",
+    ta: "உண்மையான கடந்தகால வினாத்தாள்களிலிருந்து நேர வரம்புடன் MCQ பயிற்சி — இலவசம், விடைகளும் விளக்கங்களும் உடனடியாக.",
+  },
+  practiceHubEmpty: {
+    en: "No MCQ practice in this medium yet — new sets are added regularly.",
+    si: "මෙම මාධ්‍යයෙන් තවම MCQ පුහුණුවක් නැත — නව කට්ටල නිතර එක් කෙරේ.",
+    ta: "இந்த மொழிமூலத்தில் இன்னும் MCQ பயிற்சி இல்லை — புதிய தொகுப்புகள் தொடர்ந்து சேர்க்கப்படும்.",
+  },
   practiceThisPaper: { en: "Practice this paper (MCQ)", si: "මෙම ප්\u200dරශ්න පත්\u200dරය පුහුණු වන්න (MCQ)", ta: "இந்த வினாத்தாளைப் பயிற்சி செய் (MCQ)" },
   practiceQuestions: { en: "{n} questions", si: "ප්\u200dරශ්න {n}", ta: "{n} வினாக்கள்" },
   practiceDuration: { en: "Time: {t}", si: "කාලය: {t}", ta: "நேரம்: {t}" },

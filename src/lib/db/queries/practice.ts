@@ -30,7 +30,10 @@ export type PracticeSetPublic = {
   updatedAt: string | null;
 };
 
-export type PracticeSetSummary = Pick<PracticeSetPublic, "id" | "slug" | "medium" | "year" | "title" | "durationSec" | "questionCount" | "paperId">;
+export type PracticeSetSummary = Pick<
+  PracticeSetPublic,
+  "id" | "slug" | "level" | "subjectId" | "medium" | "year" | "title" | "durationSec" | "questionCount" | "paperId"
+>;
 
 /** Never includes `questions.answer` / `questions.explanation` (docs/18 S5). */
 const PUBLIC_PROJECTION = {
@@ -92,13 +95,15 @@ export const getPracticeSet = cache((slug: string): Promise<PracticeSetPublic | 
 
 async function loadSummaries(filter: Record<string, unknown>): Promise<PracticeSetSummary[]> {
   await connectDb();
-  const rows = await McqSet.find({ ...filter, status: "published" }, { slug: 1, medium: 1, year: 1, title: 1, durationSec: 1, questionCount: 1, paperId: 1 })
+  const rows = await McqSet.find({ ...filter, status: "published" }, { slug: 1, level: 1, subjectId: 1, medium: 1, year: 1, title: 1, durationSec: 1, questionCount: 1, paperId: 1 })
     .sort({ year: -1 })
-    .limit(100)
+    .limit(500)
     .lean();
   return rows.map((s) => ({
     id: String(s._id),
     slug: s.slug,
+    level: s.level as "al" | "ol",
+    subjectId: String(s.subjectId),
     medium: s.medium as Lang,
     year: s.year ?? null,
     title: l3(s.title),
@@ -111,7 +116,16 @@ async function loadSummaries(filter: Record<string, unknown>): Promise<PracticeS
 /** Published sets of one subject in one medium (the subject's MCQ Practice section). */
 export const getSubjectPracticeSets = cache((subjectId: string, medium: Lang): Promise<PracticeSetSummary[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSummaries({ subjectId: new Types.ObjectId(subjectId), medium }), ["practice-subject-v1", subjectId, medium], {
+  return unstable_cache(() => loadSummaries({ subjectId: new Types.ObjectId(subjectId), medium }), ["practice-subject-v2", subjectId, medium], {
+    tags: [PRACTICE_TAG],
+    revalidate: PUBLIC_REVALIDATE,
+  })();
+});
+
+/** Every published set in one medium (the /[lang]/practice hub, docs/19 T6), newest year first. */
+export const getMediumPracticeSets = cache((medium: Lang): Promise<PracticeSetSummary[]> => {
+  if (!LANGS.includes(medium)) return Promise.resolve([]);
+  return unstable_cache(() => loadSummaries({ medium }), ["practice-medium-v1", medium], {
     tags: [PRACTICE_TAG],
     revalidate: PUBLIC_REVALIDATE,
   })();
@@ -120,7 +134,7 @@ export const getSubjectPracticeSets = cache((subjectId: string, medium: Lang): P
 /** The published set made from this past paper, if any ("Practice this paper"). */
 export const getPaperPracticeSet = cache(async (paperId: string): Promise<PracticeSetSummary | null> => {
   if (!Types.ObjectId.isValid(paperId)) return null;
-  const rows = await unstable_cache(() => loadSummaries({ paperId: new Types.ObjectId(paperId) }), ["practice-paper-v1", paperId], {
+  const rows = await unstable_cache(() => loadSummaries({ paperId: new Types.ObjectId(paperId) }), ["practice-paper-v2", paperId], {
     tags: [PRACTICE_TAG],
     revalidate: PUBLIC_REVALIDATE,
   })();

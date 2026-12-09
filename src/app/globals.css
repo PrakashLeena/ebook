@@ -9,6 +9,7 @@
   --color-line: #e4ded0; /* borders, dividers */
   --color-margin: #c8372d; /* red margin-line accent, used sparingly */
   --color-free: #1f7a4d; /* "Free" badge */
+  --color-practice: #0f766e; /* MCQ Practice accent (teal, docs/19 T6) — 5.5:1 with white */
   --color-paid: #975a16; /* "Paid" / price badge — 5.5:1 with white (Lighthouse a11y) */
   --color-focus: #2f6fed;
   /* level tints (card left border + icon bg) */
@@ -1483,6 +1484,19 @@ html[data-papers-view="list"] .paper-card__elab {
 }
 .mcq-html {
   overflow-wrap: anywhere;
+}
+
+/* docs/19 T6: five shortcuts — phones 2 + 3 on a 6-track grid, one row of 5 from 640px. */
+.shortcuts-5 > :nth-child(-n + 2) {
+  grid-column: span 3;
+}
+.shortcuts-5 > :nth-child(n + 3) {
+  grid-column: span 2;
+}
+@media (min-width: 640px) {
+  .shortcuts-5 > * {
+    grid-column: auto !important;
+  }
 }
 
 /* docs/16 N2: home shortcuts — lift on hover, icon nudge, press scale; CSS only, ≤ 200 ms. */
