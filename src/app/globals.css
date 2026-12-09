@@ -1259,6 +1259,46 @@ html[data-papers-view="list"] .paper-card__elab {
   max-width: 7rem;
 }
 
+/* Profile menu (docs/19 T1): bottom sheet below 640px, clamped fixed popover above. */
+.profile-menu {
+  position: fixed;
+  width: 15rem;
+  max-width: calc(100vw - 1rem);
+  border-radius: 0.875rem;
+}
+.profile-menu[data-layout="sheet"] {
+  inset: auto 0 0 0;
+  width: 100%;
+  max-width: none;
+  max-height: 80dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1.25rem 1.25rem 0 0;
+  padding: 0.25rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom));
+  touch-action: pan-y;
+}
+.profile-menu__grip {
+  display: block;
+  width: 2.75rem;
+  height: 1.5rem;
+  margin: 0 auto;
+  cursor: grab;
+  touch-action: none;
+  background: linear-gradient(var(--color-line), var(--color-line)) center / 2.75rem 0.3rem no-repeat;
+  border-radius: 999px;
+}
+.profile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 49;
+  background: rgb(15 23 42 / 0.4);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .profile-menu[data-layout="sheet"] {
+    animation: zip-sheet-in 180ms ease-out;
+  }
+}
+
 /* ZIP builder: bottom sheet on phones, popover under the bar ≥ 640px (top layer, no layout shift). */
 .zip-sheet,
 .bottom-sheet {
