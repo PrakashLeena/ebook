@@ -24,7 +24,7 @@ export function PresetChips({
         type="button"
         aria-pressed={on}
         onClick={() => onSelect(key)}
-        className={`min-h-10 rounded-full border px-3 text-[13px] font-semibold ${
+        className={`pkg-chip min-h-10 rounded-full border px-3 text-[13px] font-semibold ${
           on ? "border-ink bg-ink text-white" : "border-line bg-paper text-ink"
         }`}
       >

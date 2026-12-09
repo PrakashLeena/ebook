@@ -18,7 +18,7 @@ export function withPapersFirst<T>(items: T[], papers: (item: T) => number): T[]
 }
 
 /**
- * Subject card: `[icon 40] [name (wraps, ≤ 3 lines) + meta] [chevron]` — the icon and chevron are
+ * Subject card (docs/19 T2: ≥ 72px, 17px semibold name, 28px icon, hover lift): `[icon 48] [name (wraps, ≤ 3 lines) + meta] [chevron]` — the icon and chevron are
  * separate flex items, never on top of the text. Optional latest-year links below (past-paper hubs).
  */
 export function SubjectRow({
@@ -45,21 +45,21 @@ export function SubjectRow({
   const Icon = SUBJECT_ICON[slug] ?? DEFAULT_SUBJECT_ICON;
   const meta = subjectMeta(lang, papers, first, last);
   return (
-    <li className={`card subject-card flex min-h-16 min-w-0 flex-col gap-2 rounded-xl px-3 py-2.5${meta.empty ? " subject-card--empty" : ""}`}>
+    <li className={`card subject-card flex min-h-[72px] min-w-0 flex-col gap-2 rounded-xl px-3 py-2.5${meta.empty ? " subject-card--empty" : ""}`}>
       <Link href={href} className="group flex min-w-0 flex-1 items-center gap-3">
-        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-al-tint text-ink">
-          <Icon size={18} />
+        <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-xl bg-al-tint text-ink">
+          <Icon size={28} strokeWidth={1.75} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span title={name} className="line-clamp-3 text-[15px] leading-snug font-bold wrap-anywhere group-hover:underline">
+          <span title={name} className="line-clamp-3 text-[17px] leading-snug font-semibold wrap-anywhere">
             {name}
           </span>
-          <span className={`text-xs leading-snug ${meta.empty ? "text-ink-2/80 italic" : "text-ink-2"}`}>{meta.text}</span>
+          <span className={`text-[13px] leading-snug ${meta.empty ? "text-ink-2/80 italic" : "text-ink-2"}`}>{meta.text}</span>
         </span>
         <ChevronRight aria-hidden size={18} className="shrink-0 text-ink-2" />
       </Link>
       {paperLinks.length > 0 ? (
-        <nav aria-label={paperLinksLabel} className="flex min-w-0 flex-wrap gap-1.5 pl-[52px]">
+        <nav aria-label={paperLinksLabel} className="flex min-w-0 flex-wrap gap-1.5 pl-[60px]">
           {paperLinks.map(({ year, href: paperHref }) => (
             <Link
               key={year}

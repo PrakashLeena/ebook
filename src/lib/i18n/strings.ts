@@ -71,6 +71,7 @@ export const packageStrings = (lang: Lang): PackageBuilderStrings => ({
   toYear: t(lang, "toYear"),
   downloadZip: t(lang, "downloadZip"),
   subjectsCount: t(lang, "subjectsCount"),
+  close: t(lang, "close"),
 });
 
 /** MCQ Practice (docs/18 S5). */
