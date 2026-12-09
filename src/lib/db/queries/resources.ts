@@ -136,7 +136,7 @@ async function loadCategoryResources(categoryId: string, medium: Lang): Promise<
 /** Every published item of one category in one medium (the Elaborations hub), cached like subject lists. */
 export const getCategoryResources = cache((categoryId: string, medium: Lang): Promise<HubItem[]> => {
   if (!Types.ObjectId.isValid(categoryId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v2", categoryId, medium], {
+  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v3", categoryId, medium], {
     tags: [SITEMAP_TAG],
     revalidate: PUBLIC_REVALIDATE,
   })();
@@ -145,7 +145,7 @@ export const getCategoryResources = cache((categoryId: string, medium: Lang): Pr
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v4", subjectId, medium], {
+  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v5", subjectId, medium], {
     tags: [resourcesTag(subjectId)],
     revalidate: PUBLIC_REVALIDATE,
   })();

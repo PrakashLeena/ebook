@@ -180,7 +180,7 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
 
 /** Published resource for its page, cached with resource:<id> + resources:<subjectId>. */
 export const getResourceDetail = cache((id: string, subjectId: string): Promise<ResourceDetail | null> =>
-  unstable_cache(() => loadDetail(id), ["resource-detail-v4", id], {
+  unstable_cache(() => loadDetail(id), ["resource-detail-v5", id], {
     tags: [resourceTag(id), resourcesTag(subjectId)],
     revalidate: RESOURCE_PAGE_REVALIDATE,
   })(),
