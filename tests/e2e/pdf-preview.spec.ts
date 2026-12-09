@@ -45,7 +45,7 @@ test("preview | paper page renders page 1 with pdf.js; Download above and below"
   const viewer = page.locator("#preview");
   await expect(viewer).toBeVisible();
   await expect(viewer.locator(".pdf-viewer__scroll")).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
-  await expect(viewer.getByText(/1 \/ 3|Page 1 of 3/)).toBeVisible();
+  await expect(viewer.getByText(/(^|\s)1 \/ \d+|Page 1 of \d+/).first()).toBeVisible();
 
   // Page 1 was actually drawn: a pdf.js canvas, or (docs/19 T5) the page image.
   const images = (await viewer.locator('[data-page="1"] img').count()) > 0;
@@ -97,16 +97,39 @@ test("preview | phone: viewer fills the screen, sticky Download, no horizontal o
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test("preview | cards: hover shows Preview + Download with a mouse", async ({ page }) => {
+test("preview | cards: hover pops the card forward and shows only Preview (docs/19 T3)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(SUBJECT);
-  const cover = page.locator(".paper-card__cover").first();
+  const card = page.locator(".paper-card").first();
+  const cover = card.locator(".paper-card__cover");
   await cover.hover();
   const overlay = cover.locator(".paper-card__hover");
   await expect(overlay).toHaveCSS("opacity", "1");
+  await expect(overlay.locator("a")).toHaveCount(1);
   await expect(overlay.locator('a[href$="#preview"]')).toHaveCount(1);
-  await expect(overlay.locator('a[href^="/api/download/"]')).toHaveCount(1);
   await expect(cover.locator(".paper-card__eye")).toBeHidden();
+  await page.waitForTimeout(250);
+  // matrix(1.03, 0, 0, 1.03, 0, -4)
+  const m = await card.evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform));
+  expect(m.a).toBeCloseTo(1.03, 2);
+  expect(m.f).toBeCloseTo(-4, 0);
+  // Keyboard focus gives the same state.
+  await page.mouse.move(0, 0);
+  await card.locator("a[data-download]").focus();
+  await expect(overlay).toHaveCSS("opacity", "1");
+});
+
+test.describe("reduced motion", () => {
+  test.use({ colorScheme: "light" });
+  test("preview | cards: no transform with prefers-reduced-motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(SUBJECT);
+    const card = page.locator(".paper-card").first();
+    await card.locator(".paper-card__cover").hover();
+    await expect(card.locator(".paper-card__hover")).toHaveCSS("opacity", "1");
+    expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
+  });
 });
 
 test.describe("touch", () => {

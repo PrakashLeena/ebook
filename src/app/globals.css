@@ -244,7 +244,6 @@ body:has(.landing-surface) .site-background__overlay {
   .subject-card:has(> a:focus-visible) {
     box-shadow: 0 10px 24px -12px rgb(15 23 42 / 0.35);
   }
-
   /* 0 papers: de-emphasised and sorted last (docs/11 §3.2). */
   .subject-card--empty {
     border-top-color: var(--color-line);
@@ -355,14 +354,36 @@ body:has(.landing-surface) .site-background__overlay {
     outline-offset: 3px;
     border-radius: 0.75rem;
   }
-  @media (hover: hover) {
-    .paper-cover-link:hover .paper-cover {
-      transform: rotate(-1deg);
-      box-shadow: 0 8px 18px rgb(27 42 74 / 0.2);
-    }
-  }
   .paper-card {
     padding: 0.45rem;
+  }
+  /* docs/19 T3: the card pops forward on hover / keyboard focus (pointer devices, grid view). */
+  @media (hover: hover) and (pointer: fine) {
+    .paper-card {
+      position: relative;
+      transition:
+        transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        box-shadow 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .paper-card .paper-cover {
+      transition: filter 180ms ease;
+    }
+    html:not([data-papers-view="list"]) .paper-card:hover,
+    html:not([data-papers-view="list"]) .paper-card:focus-within {
+      z-index: 2;
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 18px 36px -14px rgb(27 42 74 / 0.45);
+    }
+    html:not([data-papers-view="list"]) .paper-card:hover .paper-cover,
+    html:not([data-papers-view="list"]) .paper-card:focus-within .paper-cover {
+      filter: brightness(1.06);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html:not([data-papers-view="list"]) .paper-card:hover,
+    html:not([data-papers-view="list"]) .paper-card:focus-within {
+      transform: none;
+    }
   }
 
   /* ── Card preview actions (docs/18 S3) ── */
@@ -397,37 +418,45 @@ body:has(.landing-surface) .site-background__overlay {
       position: absolute;
       inset: 0;
       display: flex;
-      flex-direction: column;
-      align-items: stretch;
+      align-items: flex-end;
       justify-content: center;
-      gap: 0.375rem;
-      padding: 0.5rem;
+      padding: 0.6rem;
       border-radius: 0.5rem;
-      background: rgb(27 42 74 / 0.72);
+      background: linear-gradient(to top, rgb(27 42 74 / 0.55), rgb(27 42 74 / 0) 60%);
       opacity: 0;
       visibility: hidden;
       pointer-events: none;
       transition:
-        opacity 150ms ease-out,
-        visibility 0s linear 150ms;
+        opacity 180ms ease-out,
+        visibility 0s linear 180ms;
     }
-    .paper-card__cover:hover .paper-card__hover,
-    .paper-card__cover:focus-within .paper-card__hover {
+    .paper-card:hover .paper-card__hover,
+    .paper-card:focus-within .paper-card__hover {
       opacity: 1;
       visibility: visible;
       pointer-events: auto;
-      transition: opacity 150ms ease-out;
+      transition: opacity 180ms ease-out;
+    }
+    /* The Preview pill slides up 6px as it fades in. */
+    .paper-card__hover a {
+      transform: translateY(6px);
+      transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .paper-card:hover .paper-card__hover a,
+    .paper-card:focus-within .paper-card__hover a {
+      transform: none;
     }
     .paper-card__hover a {
       display: inline-flex;
       min-height: 2rem;
+      box-shadow: 0 4px 12px rgb(27 42 74 / 0.3);
       align-items: center;
       justify-content: center;
       gap: 0.3rem;
       border-radius: 0.5rem;
       background: #fff;
       color: var(--color-ink);
-      padding: 0 0.25rem;
+      padding: 0 0.75rem;
       font-size: 0.75rem;
       font-weight: 700;
       min-width: 0;
@@ -446,8 +475,10 @@ body:has(.landing-surface) .site-background__overlay {
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .paper-card__hover {
+    .paper-card__hover,
+    .paper-card__hover a {
       transition: none;
+      transform: none;
     }
   }
   [data-papers-view="list"] .paper-card__eye,

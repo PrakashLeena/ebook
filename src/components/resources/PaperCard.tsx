@@ -1,4 +1,4 @@
-import { Download, Eye } from "lucide-react";
+import { Eye } from "lucide-react";
 import Link from "next/link";
 
 import type { Lang } from "@/shared/i18n/locales";
@@ -34,15 +34,11 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
           </Link>
         ) : null}
         {!row.isPaid ? (
-          /* docs/18 S3: mouse users get Preview + Download on hover; hidden on touch screens. */
+          /* docs/19 T3: mouse users get one "Preview" pill on hover (Download is the button below). */
           <div className="paper-card__hover" aria-hidden>
             <a href={`${row.href}#preview`} tabIndex={-1}>
               <Eye size={14} />
               <span>{strings.preview}</span>
-            </a>
-            <a href={`/api/download/${row.id}`} rel="nofollow" tabIndex={-1}>
-              <Download size={14} />
-              <span>{strings.download}</span>
             </a>
           </div>
         ) : null}
