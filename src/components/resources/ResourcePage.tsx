@@ -10,7 +10,12 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { publicEnv } from "@/lib/env.public";
 import { formatPrice } from "@/lib/format";
-import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL, PART } from "@/shared/i18n/dictionary";
+import {
+  GRADE_LABEL,
+  LEVEL_SHORT,
+  MEDIUM_LABEL,
+  PART,
+} from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { packageStatusStrings, rowStrings } from "@/lib/i18n/strings";
 import { LANG_NATIVE_NAME, t, tf } from "@/shared/i18n/ui";
@@ -31,6 +36,7 @@ import { absoluteUrl, resourceUrl } from "@/shared/urls";
 
 import { DownloadButton } from "./DownloadButton";
 import { PaperCover } from "./PaperCover";
+import { PagePreview } from "./PagePreview";
 import { PdfViewer } from "./PdfViewer";
 import type { ResourcePageData } from "./resourcePageData";
 import { YearZipButton } from "./YearZipButton";
@@ -39,21 +45,48 @@ import { YearZipButton } from "./YearZipButton";
 export function bookPreviewImage(d: ResourcePageData) {
   const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
   if (d.r.coverKey && base) {
-    return { src: publicObjectUrl(base, d.r.coverKey), width: 600, height: 800, isCover: true };
+    return {
+      src: publicObjectUrl(base, d.r.coverKey),
+      width: 600,
+      height: 800,
+      isCover: true,
+    };
   }
   if (d.r.thumbKey && base && d.r.thumbWidth && d.r.thumbHeight) {
-    return { src: publicObjectUrl(base, d.r.thumbKey), width: d.r.thumbWidth, height: d.r.thumbHeight, isCover: true };
+    return {
+      src: publicObjectUrl(base, d.r.thumbKey),
+      width: d.r.thumbWidth,
+      height: d.r.thumbHeight,
+      isCover: true,
+    };
   }
-  return { src: `/images/levels/${d.r.level}-400.webp`, width: 400, height: 225, isCover: false };
+  return {
+    src: `/images/levels/${d.r.level}-400.webp`,
+    width: 400,
+    height: 225,
+    isCover: false,
+  };
 }
 
 /** Same paper in another medium (same category: an elaboration's equivalents are elaborations). */
-const otherPath = (item: { slug: string; isPaid: boolean }, medium: Lang, elaboration = false) => resourceUrl({ ...item, medium, elaboration });
+const otherPath = (
+  item: { slug: string; isPaid: boolean },
+  medium: Lang,
+  elaboration = false,
+) => resourceUrl({ ...item, medium, elaboration });
 
 /** generateMetadata for /paper/[slug], /books/[slug] and /elaboration/[slug] (docs/09 §B5). */
-export function resourceMetadata(d: ResourcePageData, opts: { elaboration?: boolean } = {}): Metadata {
+export function resourceMetadata(
+  d: ResourcePageData,
+  opts: { elaboration?: boolean } = {},
+): Metadata {
   const { r, names, rel, lang } = d;
-  const { title, withSiteName } = resourceTitle(r, names, lang, siteConfig.name);
+  const { title, withSiteName } = resourceTitle(
+    r,
+    names,
+    lang,
+    siteConfig.name,
+  );
   const description = resourceDescription(r, names, rel, lang);
   const image = r.isPaid || opts.elaboration ? bookPreviewImage(d) : undefined;
   const imageUrl = image
@@ -69,7 +102,10 @@ export function resourceMetadata(d: ResourcePageData, opts: { elaboration?: bool
       languages: resourceHreflang(
         d.path,
         r.medium,
-        rel.otherMediums.map((o) => ({ medium: o.medium, path: otherPath(o.item, o.medium, opts.elaboration) })),
+        rel.otherMediums.map((o) => ({
+          medium: o.medium,
+          path: otherPath(o.item, o.medium, opts.elaboration),
+        })),
       ),
     },
     openGraph: {
@@ -79,9 +115,20 @@ export function resourceMetadata(d: ResourcePageData, opts: { elaboration?: bool
       url: d.path,
       siteName: siteConfig.name,
       locale: OG_LOCALE[lang],
-      images: [{ url: imageUrl, width: image?.width ?? 1200, height: image?.height ?? 630 }],
+      images: [
+        {
+          url: imageUrl,
+          width: image?.width ?? 1200,
+          height: image?.height ?? 630,
+        },
+      ],
     },
-    twitter: { card: "summary_large_image", title, description, images: [imageUrl] },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [imageUrl],
+    },
     robots: { index: true, follow: true },
   };
 }
@@ -100,11 +147,15 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
 
   const chips = [
     r.year != null ? String(r.year) : undefined,
-    r.level === "grade" && r.grade != null ? GRADE_LABEL(r.grade)[lang] : LEVEL_SHORT[r.level][lang],
+    r.level === "grade" && r.grade != null
+      ? GRADE_LABEL(r.grade)[lang]
+      : LEVEL_SHORT[r.level][lang],
     subjectName,
     r.part === "full" ? names.category.singular[lang] : PART[r.part][lang],
     MEDIUM_LABEL[r.medium][lang],
-    names.source ? (names.source.shortNames ?? names.source.names)[lang] : undefined,
+    names.source
+      ? (names.source.shortNames ?? names.source.names)[lang]
+      : undefined,
   ].filter(Boolean) as string[];
 
   const jsonLd = [
@@ -148,19 +199,35 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
       type={r.part === "full" ? categoryName : PART[r.part][lang]}
       medium={MEDIUM_LABEL[r.medium][lang].toUpperCase()}
       lang={lang}
-      variant={r.part === "marking-scheme" || r.part === "answers" ? "answer" : "paper"}
+      variant={
+        r.part === "marking-scheme" || r.part === "answers" ? "answer" : "paper"
+      }
     />
   );
   const showZip = !r.isPaid && r.year != null && freeSiblings.length > 0;
 
   return (
-    <PageShell lang={lang} langPaths={langPaths} crumbs={d.crumbs} crumbsEndAtParent paymentBanner={r.isPaid}>
+    <PageShell
+      lang={lang}
+      langPaths={langPaths}
+      crumbs={d.crumbs}
+      crumbsEndAtParent
+      paymentBanner={r.isPaid}
+    >
       <JsonLd data={jsonLd} />
       <article className="flex flex-col gap-3">
-        <h1 className="text-[21px] leading-snug font-extrabold text-balance sm:text-2xl">{title}</h1>
-        <ul className="flex flex-wrap gap-1.5" aria-label={t(lang, "aboutPaper")}>
+        <h1 className="text-[21px] leading-snug font-extrabold text-balance sm:text-2xl">
+          {title}
+        </h1>
+        <ul
+          className="flex flex-wrap gap-1.5"
+          aria-label={t(lang, "aboutPaper")}
+        >
           {chips.map((c) => (
-            <li key={c} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink-2">
+            <li
+              key={c}
+              className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink-2"
+            >
               {c}
             </li>
           ))}
@@ -176,12 +243,15 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
               <ShoppingCart aria-hidden size={20} />
               {tf(lang, "buyFor", { price: formatPrice(r.priceCents, lang) })}
             </a>
-            <p className="text-center text-xs text-ink-2">{tf(lang, "watermarkedNote", { n: r.maxDownloads })}</p>
+            <p className="text-center text-xs text-ink-2">
+              {tf(lang, "watermarkedNote", { n: r.maxDownloads })}
+            </p>
           </div>
         ) : (
           <DownloadButton
             large
             id={r.id}
+            href={r.directUrl}
             label={title}
             size={fileFacts(r, lang)}
             strings={strings}
@@ -208,7 +278,10 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
             medium={r.medium}
             year={r.year!}
             siteKey={turnstileSiteKey()}
-            strings={{ ...packageStatusStrings(lang), label: tf(lang, "downloadAllParts", { year: r.year! }) }}
+            strings={{
+              ...packageStatusStrings(lang),
+              label: tf(lang, "downloadAllParts", { year: r.year! }),
+            }}
           />
         ) : null}
 
@@ -231,27 +304,51 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
           </div>
         ) : r.previewUrl ? (
           <>
-            {/* docs/18 S3: the paper itself, then Download again right below it. */}
-            <PdfViewer
-              url={r.previewUrl}
-              downloadHref={`/api/download/${r.id}`}
-              title={title}
-              sizeLabel={fileFacts(r, lang)}
-              poster={cover}
-              strings={{
-                previewOf: t(lang, "previewOf"),
-                pageOf: t(lang, "previewPageOf"),
-                zoomIn: t(lang, "zoomIn"),
-                zoomOut: t(lang, "zoomOut"),
-                fitWidth: t(lang, "fitWidth"),
-                loading: t(lang, "previewLoading"),
-                failed: t(lang, "previewFailed"),
-                download: t(lang, "downloadPdf"),
-              }}
-            />
+            {/* docs/18 S3: the paper itself, then Download again right below it.
+                docs/19 T5: page images when rendered (instant); pdf.js only as the fallback. */}
+            {r.previews ? (
+              <PagePreview
+                pages={r.previews.pages}
+                title={title}
+                resourceId={r.id}
+                downloadHref={r.directUrl ?? `/api/download/${r.id}`}
+                sizeLabel={fileFacts(r, lang)}
+                strings={{
+                  previewOf: t(lang, "previewOf"),
+                  pageOf: t(lang, "previewPageOf"),
+                  zoomIn: t(lang, "zoomIn"),
+                  zoomOut: t(lang, "zoomOut"),
+                  fitWidth: t(lang, "fitWidth"),
+                  download: t(lang, "downloadPdf"),
+                  close: t(lang, "close"),
+                  prev: t(lang, "previousPage"),
+                  next: t(lang, "nextPage"),
+                }}
+              />
+            ) : (
+              <PdfViewer
+                url={r.previewUrl}
+                downloadHref={r.directUrl ?? `/api/download/${r.id}`}
+                countId={r.directUrl ? r.id : undefined}
+                title={title}
+                sizeLabel={fileFacts(r, lang)}
+                poster={cover}
+                strings={{
+                  previewOf: t(lang, "previewOf"),
+                  pageOf: t(lang, "previewPageOf"),
+                  zoomIn: t(lang, "zoomIn"),
+                  zoomOut: t(lang, "zoomOut"),
+                  fitWidth: t(lang, "fitWidth"),
+                  loading: t(lang, "previewLoading"),
+                  failed: t(lang, "previewFailed"),
+                  download: t(lang, "downloadPdf"),
+                }}
+              />
+            )}
             <DownloadButton
               large
               id={r.id}
+              href={r.directUrl}
               label={title}
               size={fileFacts(r, lang)}
               strings={strings}
@@ -265,7 +362,11 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
         {rel.siblings.length > 0 ? (
           <RelatedLinks
             heading={t(lang, "otherParts")}
-            links={rel.siblings.map((s) => ({ href: otherPath(s, lang), label: PART[s.part][lang], paid: s.isPaid }))}
+            links={rel.siblings.map((s) => ({
+              href: otherPath(s, lang),
+              label: PART[s.part][lang],
+              paid: s.isPaid,
+            }))}
           />
         ) : null}
 
@@ -283,8 +384,15 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
 
         {rel.nearbyYears.length > 0 ? (
           <RelatedLinks
-            heading={tf(lang, "moreOf", { subject: subjectName, category: categoryName })}
-            links={rel.nearbyYears.map((y) => ({ href: otherPath(y, lang), label: String(y.year), paid: y.isPaid }))}
+            heading={tf(lang, "moreOf", {
+              subject: subjectName,
+              category: categoryName,
+            })}
+            links={rel.nearbyYears.map((y) => ({
+              href: otherPath(y, lang),
+              label: String(y.year),
+              paid: y.isPaid,
+            }))}
           />
         ) : null}
 
@@ -293,17 +401,31 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
           <ul className="flex flex-col gap-1 text-sm leading-relaxed">
             {aboutSentences(r, names, rel, lang).map((s) => (
               <li key={s} className="flex gap-2">
-                <Check aria-hidden size={15} className="mt-1 shrink-0 text-free" />
+                <Check
+                  aria-hidden
+                  size={15}
+                  className="mt-1 shrink-0 text-free"
+                />
                 {s}
               </li>
             ))}
           </ul>
-          {r.description?.[lang] ? <p className="mt-2 text-sm leading-relaxed">{r.description[lang]}</p> : null}
+          {r.description?.[lang] ? (
+            <p className="mt-2 text-sm leading-relaxed">
+              {r.description[lang]}
+            </p>
+          ) : null}
         </section>
 
-        <Link href={d.listHref} className="flex items-center gap-1.5 self-start py-2 text-sm font-semibold text-ink hover:underline">
+        <Link
+          href={d.listHref}
+          className="flex items-center gap-1.5 self-start py-2 text-sm font-semibold text-ink hover:underline"
+        >
           <ArrowLeft aria-hidden size={16} />
-          {tf(lang, "backToList", { subject: subjectName, category: categoryName })}
+          {tf(lang, "backToList", {
+            subject: subjectName,
+            category: categoryName,
+          })}
         </Link>
       </article>
     </PageShell>
@@ -315,7 +437,13 @@ function RelatedLinks({
   links,
 }: {
   heading: string;
-  links: { href: string; label: string; paid?: boolean; hrefLang?: string; lang?: string }[];
+  links: {
+    href: string;
+    label: string;
+    paid?: boolean;
+    hrefLang?: string;
+    lang?: string;
+  }[];
 }) {
   return (
     <section>
@@ -330,7 +458,9 @@ function RelatedLinks({
               className="card row-lift flex min-h-11 items-center gap-1.5 rounded-xl px-3.5 text-sm font-semibold"
             >
               {l.label}
-              {l.paid ? <span aria-hidden className="size-1.5 rounded-full bg-paid" /> : null}
+              {l.paid ? (
+                <span aria-hidden className="size-1.5 rounded-full bg-paid" />
+              ) : null}
             </Link>
           </li>
         ))}

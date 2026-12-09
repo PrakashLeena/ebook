@@ -110,6 +110,22 @@ const ResourceSchema = new Schema(
     originalSha256: { type: String, lowercase: true, match: [/^[a-f0-9]{64}$/, "originalSha256 must be 64 hex chars"] },
     brandStatus: { type: String, enum: ["branded", "skipped-encrypted", "skipped-corrupt", "skipped-empty", "skipped-too-large"] },
     brandedAt: { type: Date },
+    // ── PDF speed (docs/19 T5): smaller public file (original stays in originals/), page images.
+    compressStatus: { type: String, enum: ["compressed", "skipped-small-gain", "failed"] },
+    compressDpi: { type: Number, validate: intMin(72) },
+    compressedAt: { type: Date },
+    /** Set by admin finalize for PDFs > 8 MB; cleared by `pdf:compress --pending --apply`. */
+    needsCompression: { type: Boolean },
+    /** public previews/{id}/{sha8}/ — `{n}.webp` (1000px wide) and `{n}-480.webp`, n = 1…previewPages. */
+    previewPrefix: {
+      type: String,
+      trim: true,
+      maxlength: 512,
+      match: [/^previews\/[a-f\d]{24}\/[a-f0-9]{8}\/$/, "previewPrefix must be a previews/ prefix"],
+    },
+    previewPages: { type: Number, validate: intMin(1) },
+    /** Height of each page image at 1000px width (explicit width/height → no layout shift). */
+    previewHeights: { type: [Number], default: undefined },
     coverKey: { type: String, trim: true, maxlength: 512 }, // public-bucket thumbnail (books)
     // Page-1 preview (docs/09 §B4): public bucket thumbs/{resourceId}-{sha8}.webp, ~600px wide.
     thumbKey: { type: String, trim: true, maxlength: 512 },

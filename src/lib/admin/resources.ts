@@ -11,9 +11,9 @@ import { buildFileName, generateLabels, type LabelDictionary, type LabelInput, s
 import type { L3, Lang, Level, Part, Term } from "@/shared/i18n/locales";
 import type { BucketKind } from "@/lib/r2/client";
 import { finaliseUpload, UploadError } from "@/lib/r2/finalise";
-import { freeKey, originalKey, paidKey, thumbKey } from "@/lib/r2/keys";
+import { freeKey, originalKey, paidKey, resourceFolders, thumbKey } from "@/lib/r2/keys";
 import { brandMeta, publishFreePdf, type PublishedFree } from "@/lib/pdf/publishFree";
-import { copyObject, deleteObject } from "@/lib/r2/objects";
+import { copyObject, deleteKeys, deleteObject, listKeys } from "@/lib/r2/objects";
 import { audit } from "@/lib/security/audit";
 import {
   type BulkCreateInput,
@@ -27,6 +27,19 @@ import { getLabelDictionary } from "./labelDictionary";
 import { revalidateResourcePages, revalidateResources } from "./revalidate";
 
 /** An error whose message is safe to show the admin (status → HTTP status). */
+
+/** docs/19 T5: free PDFs above this are queued for `pdf:compress --pending --apply` (GitHub Actions). */
+const COMPRESS_OVER_BYTES = 8 * 1024 * 1024;
+/** Compression + page-image state of a file that has just been replaced. */
+const NO_COMPRESSION_STATE = {
+  compressStatus: undefined,
+  compressDpi: undefined,
+  compressedAt: undefined,
+  previewPrefix: undefined,
+  previewPages: undefined,
+  previewHeights: undefined,
+} as const;
+
 export class AdminError extends Error {
   constructor(
     public readonly status: number,
@@ -250,7 +263,14 @@ async function createOne(
       mime: "application/pdf",
       sha256: branded?.sha256 ?? upload.sha256.toLowerCase(),
       ...(branded
-        ? { originalKey: branded.originalKey, originalSha256: branded.originalSha256, brandStatus: branded.brandStatus, brandedAt: new Date() }
+        ? {
+            originalKey: branded.originalKey,
+            originalSha256: branded.originalSha256,
+            brandStatus: branded.brandStatus,
+            brandedAt: new Date(),
+            // docs/19 T5: big free PDFs are compressed (and every free PDF gets page images) by `pdf:compress --pending`.
+            ...(branded.size > COMPRESS_OVER_BYTES ? { needsCompression: true } : {}),
+          }
         : {}),
       ...(file.pages ? { pages: file.pages } : {}),
       ...(needsPages
@@ -510,6 +530,7 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
     doc.set("sizeBytes", file.size);
     doc.set("pages", file.pages);
   }
+  const hadPreviews = Boolean(doc.previewPrefix);
   if (branded) {
     doc.set({
       sizeBytes: branded.size,
@@ -517,10 +538,15 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
       originalSha256: branded.originalSha256,
       brandStatus: branded.brandStatus,
       brandedAt: new Date(),
+      // docs/19 T5: a new file → compress again if big, render new page images (old ones are replaced then).
+      ...NO_COMPRESSION_STATE,
+      needsCompression: branded.size > COMPRESS_OVER_BYTES ? true : undefined,
     });
   } else if (newLocation.bucket === "private" && doc.originalKey) {
-    doc.set({ originalKey: undefined, originalSha256: undefined, brandStatus: undefined, brandedAt: undefined });
+    doc.set({ originalKey: undefined, originalSha256: undefined, brandStatus: undefined, brandedAt: undefined, ...NO_COMPRESSION_STATE, needsCompression: undefined });
   }
+  /** Free → paid: public page images of a now-paid file must go (deleted after the save below). */
+  const dropPreviews = hadPreviews && newLocation.bucket === "private";
   if (patch.status) {
     doc.set("status", patch.status);
     if (patch.status === "published" && !doc.publishedAt) doc.set("publishedAt", new Date());
@@ -571,6 +597,10 @@ export async function updateResource(id: string, patch: UpdateResourceInput, act
   if (before.status !== after.status) {
     const action = after.status === "published" ? "resource.publish" : after.status === "archived" ? "resource.archive" : "resource.unpublish";
     await audit({ ...base, action, before: { status: before.status }, after: { status: after.status } });
+  }
+  if (dropPreviews) {
+    const keys = await listKeys("public", resourceFolders(id).previews).catch(() => []);
+    if (keys.length) await deleteKeys("public", keys).catch((err) => console.error("preview cleanup failed", err instanceof Error ? err.message : err));
   }
   if (patch.upload) await audit({ ...base, action: "resource.replace-file", before: { r2Key: before.r2Key }, after: { r2Key: after.r2Key, brandStatus: doc.brandStatus } });
   if (before.slug !== doc.slug) await audit({ ...base, action: "resource.slug-change", before: { slug: before.slug }, after: { slug: doc.slug } });

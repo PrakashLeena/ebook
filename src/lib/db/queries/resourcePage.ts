@@ -7,11 +7,11 @@ import { cache } from "react";
 import { connectDb } from "@/lib/db/connect";
 import { Category, Resource } from "@/lib/db/models";
 import { publicEnv } from "@/lib/env.public";
-import { publicObjectUrl } from "@/lib/r2/keys";
+import { previewKey, publicObjectUrl } from "@/lib/r2/keys";
 import { ELABORATIONS } from "@/shared/categories";
 import { type L3, type Lang, LANGS, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 
-import { compareResources, getSubjectResources, type ResourceItem } from "./resources";
+import { compareResources, directDownloadUrl, getSubjectResources, type ResourceItem } from "./resources";
 import { RESOURCE_PAGE_REVALIDATE, resourcesTag, resourceSlugTag, resourceTag } from "./tags";
 
 /** slug → which resource (and whether the slug is an old one). Includes drafts / archived. */
@@ -93,6 +93,10 @@ export type ResourceDetail = {
   coverKey?: string;
   /** Free PDFs only: the public CDN URL of the (branded) file, for the pdf.js preview (docs/18 S3). */
   previewUrl?: string;
+  /** docs/19 T5: direct CDN download (file stored as an attachment), else use /api/download/:id. */
+  directUrl?: string;
+  /** docs/19 T5: page images (1000px + 480px WebP) — shown instead of pdf.js when present. */
+  previews?: { pages: { src: string; src480: string; height: number }[] };
   publishedAt?: string;
   updatedAt?: string;
 };
@@ -108,6 +112,20 @@ function previewUrlOf(d: { isPaid: boolean; bucket: string; r2Key: string; mime:
   return publicObjectUrl(base, d.r2Key);
 }
 
+/** Page-image URLs of a free PDF (rendered by pdf:compress), if complete. */
+function previewsOf(d: { isPaid: boolean; previewPrefix?: string | null; previewPages?: number | null; previewHeights?: number[] | null }): ResourceDetail["previews"] {
+  const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  const n = d.previewPages ?? 0;
+  if (!base || d.isPaid || !d.previewPrefix || n < 1 || (d.previewHeights?.length ?? 0) < n) return undefined;
+  return {
+    pages: Array.from({ length: n }, (_, i) => ({
+      src: publicObjectUrl(base, previewKey(d.previewPrefix!, i + 1, 1000)),
+      src480: publicObjectUrl(base, previewKey(d.previewPrefix!, i + 1, 480)),
+      height: d.previewHeights![i]!,
+    })),
+  };
+}
+
 async function loadDetail(id: string): Promise<ResourceDetail | null> {
   await connectDb();
   const d = await Resource.findOne(
@@ -117,6 +135,7 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
       syllabus: 1, title: 1, customTitle: 1, description: 1, isPaid: 1, priceCents: 1, sizeBytes: 1, pages: 1, mime: 1,
       watermark: 1, maxDownloadsPerPurchase: 1, thumbKey: 1, thumbWidth: 1, thumbHeight: 1, coverKey: 1,
       publishedAt: 1, updatedAt: 1, format: 1, durationSec: 1, questionCount: 1, relatedPaperIds: 1, bucket: 1, r2Key: 1,
+      compressStatus: 1, previewPrefix: 1, previewPages: 1, previewHeights: 1,
     },
   ).lean();
   if (!d) return null;
@@ -152,6 +171,8 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
     thumbHeight: d.thumbHeight ?? undefined,
     coverKey: d.coverKey ?? undefined,
     previewUrl: previewUrlOf(d),
+    directUrl: directDownloadUrl(d),
+    previews: previewsOf(d),
     publishedAt: d.publishedAt ? d.publishedAt.toISOString() : undefined,
     updatedAt: (d as { updatedAt?: Date }).updatedAt?.toISOString(),
   };
@@ -159,7 +180,7 @@ async function loadDetail(id: string): Promise<ResourceDetail | null> {
 
 /** Published resource for its page, cached with resource:<id> + resources:<subjectId>. */
 export const getResourceDetail = cache((id: string, subjectId: string): Promise<ResourceDetail | null> =>
-  unstable_cache(() => loadDetail(id), ["resource-detail-v3", id], {
+  unstable_cache(() => loadDetail(id), ["resource-detail-v4", id], {
     tags: [resourceTag(id), resourcesTag(subjectId)],
     revalidate: RESOURCE_PAGE_REVALIDATE,
   })(),

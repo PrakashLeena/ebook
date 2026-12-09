@@ -92,3 +92,41 @@ aws s3api put-bucket-lifecycle-configuration --bucket ebook-private --lifecycle-
   ]
 }
 ```
+
+## Public bucket: CORS + CDN cache (docs/19 T5.4)
+
+The paper-page preview falls back to pdf.js, which reads PDFs with HTTP range requests. A browser
+only lets the page read `Content-Range` when the bucket's CORS policy **exposes** it — without it,
+pdf.js downloads the whole file first (the 20–25 s "Loading preview…" measured on 09 Dec 2026).
+
+**R2 → public bucket → Settings → CORS policy** (the app's R2 keys can't change this — dashboard or an admin token):
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://slbook.website", "https://www.slbook.website"],
+    "AllowedMethods": ["GET", "HEAD"],
+    "AllowedHeaders": ["Range", "If-None-Match", "If-Modified-Since"],
+    "ExposeHeaders": ["Content-Range", "Accept-Ranges", "Content-Length", "ETag", "Content-Disposition"],
+    "MaxAgeSeconds": 86400
+  }
+]
+```
+
+**Cloudflare → slbook.website → Caching → Cache Rules → Create rule** "SL Book files: cache everything":
+when *Hostname equals* `files.slbook.website` → *Eligible for cache*; *Edge TTL*: ignore origin, 1 month;
+*Browser TTL*: respect origin (our objects are `public, max-age=31536000, immutable`).
+
+Check (read-only): `npm run r2:cdn -- --check` — prints the live headers of one PDF twice; expect
+`cf-cache-status HIT` on the second and `access-control-expose-headers` listing `Content-Range`.
+With `CLOUDFLARE_ZONE_ID` + `CLOUDFLARE_API_TOKEN` (Cache Rules: Edit) and an R2 admin token,
+`npm run r2:cdn -- --apply` sets both.
+
+## PDF compression + page images (docs/19 T5)
+
+`npm run pdf:compress -- --dry-run` (needs Ghostscript + qpdf, see `scripts/lib/ghostscript.ts`) writes
+`content-qa/compress/index.html` (before → after, dpi, pages, QA images). `--apply` replaces the public
+files (new key, `Content-Disposition: attachment`), keeps the originals in `originals/`, and renders
+`previews/{id}/{sha8}/{n}.webp` (+ `-480`). New uploads are handled hourly by
+`.github/workflows/pdf-compress.yml` (repo secrets: `MONGODB_URI`, `R2_*`,
+`NEXT_PUBLIC_R2_PUBLIC_BASE_URL`, `NEXT_PUBLIC_SITE_URL`, optional `CLOUDFLARE_*`).

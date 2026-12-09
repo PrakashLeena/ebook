@@ -18,6 +18,8 @@
     "migrate:student-orders": "tsx --conditions=react-server scripts/migrate-student-orders.ts",
     "pages:backfill": "tsx --conditions=react-server scripts/pages-backfill.ts",
     "brand:backfill": "tsx --conditions=react-server scripts/brand-backfill.ts",
+    "pdf:compress": "tsx --conditions=react-server scripts/pdf-compress.ts",
+    "r2:cdn": "tsx --conditions=react-server scripts/r2-cdn.ts",
     "check:trusted": "tsx scripts/check-trusted.ts",
     "diag:sessions": "tsx --conditions=react-server scripts/diag-sessions.ts",
     "images:optimize": "tsx scripts/optimize-images.ts",

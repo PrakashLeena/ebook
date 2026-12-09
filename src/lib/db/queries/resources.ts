@@ -6,6 +6,8 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
+import { publicEnv } from "@/lib/env.public";
+import { publicObjectUrl } from "@/lib/r2/keys";
 import { LANGS, type L3, type Lang, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 
@@ -34,7 +36,20 @@ export type ResourceItem = {
   durationSec?: number;
   questionCount?: number;
   relatedPaperIds?: string[];
+  /**
+   * docs/19 T5: free PDFs stored with `Content-Disposition: attachment` (set by pdf:compress) download
+   * straight from the CDN — no /api/download hop. Absent → the button uses /api/download/:id.
+   */
+  directUrl?: string;
 };
+
+/** CDN URL for a direct download, only once pdf:compress has stored the file as an attachment. */
+export function directDownloadUrl(d: { isPaid: boolean; bucket?: string | null; r2Key?: string | null; compressStatus?: string | null }): string | undefined {
+  const base = publicEnv.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  if (!base || d.isPaid || d.bucket !== "public" || !d.r2Key) return undefined;
+  if (d.compressStatus !== "compressed" && d.compressStatus !== "skipped-small-gain") return undefined;
+  return publicObjectUrl(base, d.r2Key);
+}
 
 const PART_ORDER: Record<Part, number> = {
   "part-1": 0,
@@ -75,7 +90,8 @@ const ITEM_PROJECTION = {
 type ItemDoc = Awaited<ReturnType<typeof findItems>>[number];
 type ItemFilter = { medium: Lang; status: "published" } & ({ subjectId: Types.ObjectId } | { categoryId: Types.ObjectId });
 const findItems = (filter: ItemFilter) =>
-  Resource.find(filter, { ...ITEM_PROJECTION, subjectId: 1, level: 1 }).lean();
+  // bucket / r2Key / compressStatus only feed directUrl — never copied into the item.
+  Resource.find(filter, { ...ITEM_PROJECTION, subjectId: 1, level: 1, bucket: 1, r2Key: 1, compressStatus: 1 }).lean();
 const toItem = (d: ItemDoc): ResourceItem => ({
     id: String(d._id),
     slug: d.slug,
@@ -99,6 +115,7 @@ const toItem = (d: ItemDoc): ResourceItem => ({
     durationSec: d.durationSec ?? undefined,
     questionCount: d.questionCount ?? undefined,
     relatedPaperIds: d.relatedPaperIds?.length ? d.relatedPaperIds.map(String) : undefined,
+    directUrl: directDownloadUrl(d),
   });
 
 async function loadSubjectResources(subjectId: string, medium: Lang): Promise<ResourceItem[]> {
@@ -119,7 +136,7 @@ async function loadCategoryResources(categoryId: string, medium: Lang): Promise<
 /** Every published item of one category in one medium (the Elaborations hub), cached like subject lists. */
 export const getCategoryResources = cache((categoryId: string, medium: Lang): Promise<HubItem[]> => {
   if (!Types.ObjectId.isValid(categoryId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v1", categoryId, medium], {
+  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v2", categoryId, medium], {
     tags: [SITEMAP_TAG],
     revalidate: PUBLIC_REVALIDATE,
   })();
@@ -128,7 +145,7 @@ export const getCategoryResources = cache((categoryId: string, medium: Lang): Pr
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v3", subjectId, medium], {
+  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v4", subjectId, medium], {
     tags: [resourcesTag(subjectId)],
     revalidate: PUBLIC_REVALIDATE,
   })();

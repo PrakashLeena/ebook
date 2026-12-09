@@ -22,8 +22,10 @@ export type RowView = {
   metaNoSize: string;
   /** "1.2 MB" */
   size: string;
-  /** "PDF" | "ZIP" (compact card button text). */
+  /** "PDF" | "ZIP". */
   fileKind: string;
+  /** Free files: direct CDN link when the file is stored as an attachment (docs/19 T5), else /api/download/:id. */
+  downloadHref: string;
   isPaid: boolean;
   price?: string;
   year?: number;
@@ -89,6 +91,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     metaNoSize: [kind, pages].filter(Boolean).join(" · "),
     size,
     fileKind: kind,
+    downloadHref: r.directUrl ?? `/api/download/${r.id}`,
     isPaid: r.isPaid,
     price: r.isPaid && r.priceCents ? formatPrice(r.priceCents, lang) : undefined,
     year: r.year,

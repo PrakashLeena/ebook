@@ -111,7 +111,18 @@ export const resourceFolders = (resourceId: string) => ({
   elab: `elab/${assertId(resourceId)}/`,
   originals: `originals/${assertId(resourceId)}/`,
   pages: `pages/${assertId(resourceId)}/`,
+  /** public bucket (docs/19 T5 page images) */
+  previews: `previews/${assertId(resourceId)}/`,
 });
 
 /** Untouched upload of a free PDF (private), the source for (re-)branding (docs/18 S2). */
+/** Page images of a public PDF (docs/19 T5): previews/{id}/{sha8}/ — new sha8 per file version. */
+export const previewPrefix = (resourceId: string, sha256: string) => `previews/${assertId(resourceId)}/${sha8(sha256)}/`;
+export const previewKey = (prefix: string, page: number, width: 1000 | 480) => {
+  if (!/^previews\/[a-f\d]{24}\/[a-f0-9]{8}\/$/.test(prefix) || !Number.isInteger(page) || page < 1) throw new Error("bad preview key");
+  return `${prefix}${page}${width === 480 ? "-480" : ""}.webp`;
+};
+/** `attachment` so a direct CDN link downloads instead of opening; ASCII name. */
+export const attachmentDisposition = (slug: string) => `attachment; filename="SL-Book_${slug.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 150)}.pdf"`;
+
 export const originalKey = (resourceId: string, sha256: string) => `originals/${assertId(resourceId)}/${sha8(sha256)}.pdf`;

@@ -130,13 +130,15 @@ async function collectKeys(d: Doc, id: string): Promise<{ keys: Record<BucketKin
   if (d.audioKey) keys.private.push(d.audioKey);
   if (d.mobileKey) keys.private.push(d.mobileKey);
   const folders = resourceFolders(id);
-  const [pages, elab, originals, bundles] = await Promise.all([
+  const [pages, elab, originals, previews, bundles] = await Promise.all([
     listKeys("private", folders.pages),
     listKeys("private", folders.elab),
     listKeys("private", folders.originals),
+    listKeys("public", folders.previews),
     bundlesContaining(id),
   ]);
   keys.private.push(...pages, ...elab, ...originals, ...bundles.map((b) => b.key));
+  keys.public.push(...previews);
   return { keys, bundleHashes: bundles.map((b) => b.hash) };
 }
 

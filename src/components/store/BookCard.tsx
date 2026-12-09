@@ -40,7 +40,7 @@ export function BookCard({ row, lang, strings }: { row: RowView; lang: string; s
           ) : (
             <>
               <Badge kind="free">{strings.free}</Badge>
-              <DownloadButton id={row.id} label={row.label} size={row.size} strings={strings} />
+              <DownloadButton id={row.id} href={row.downloadHref} label={row.label} size={row.size} strings={strings} />
             </>
           )}
         </div>

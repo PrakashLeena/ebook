@@ -24,6 +24,8 @@ export type ResourceTableRow = {
   isPaid: boolean;
   priceCents?: number;
   downloads: number;
+  /** docs/19 T5: waiting for `pdf:compress --pending` (compression and/or page images). */
+  compressing?: boolean;
 };
 
 type Action = "publish" | "unpublish" | "archive" | "setPrice" | "makeFree" | "makePaid";
@@ -233,6 +235,11 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
               <td className="text-xs md:text-sm">{r.part}</td>
               <td>
                 <StatusBadge status={r.status} />
+                {r.compressing ? (
+                  <span className="ml-1 inline-block rounded-full bg-paid-tint px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-paid" title="Compressing and rendering page images (runs hourly)">
+                    Compressing…
+                  </span>
+                ) : null}
               </td>
               <td className="text-xs whitespace-nowrap md:text-sm">{r.price || "Free"}</td>
               <td className="text-xs md:text-sm">

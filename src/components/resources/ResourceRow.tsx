@@ -34,7 +34,7 @@ export function ResourceRow({ row, lang, strings }: { row: RowView; lang: string
           <PaidAction id={row.id} label={row.label} lang={lang} strings={strings} />
         </>
       ) : (
-        <DownloadButton id={row.id} label={row.label} size={row.size} strings={strings} />
+        <DownloadButton id={row.id} href={row.downloadHref} label={row.label} size={row.size} strings={strings} />
       )}
     </li>
   );

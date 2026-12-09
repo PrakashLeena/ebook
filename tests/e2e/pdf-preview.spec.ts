@@ -7,8 +7,16 @@ import { expect, ownConsoleErrors, test } from "./fixtures";
  * card preview actions (hover overlay with a mouse, 👁 on touch screens).
  * The CDN file is replaced by a local fixture PDF (page.route), so the test never depends on R2.
  */
-const PAPER = "/ta/paper/2023-al-physics-past-paper-tamil-medium";
 const SUBJECT = "/ta/al/bio-maths/physics";
+/** A live free paper of the subject (papers can be deleted — never hard-code one). */
+let PAPER = "";
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto(SUBJECT);
+  PAPER = (await page.locator(".paper-card .paper-cover-link").first().getAttribute("href"))!;
+  await page.close();
+  expect(PAPER).toMatch(/^\/ta\/paper\//);
+});
 
 async function fixturePdf(pages = 3): Promise<Buffer> {
   const doc = await PDFDocument.create();
@@ -39,24 +47,40 @@ test("preview | paper page renders page 1 with pdf.js; Download above and below"
   await expect(viewer.locator(".pdf-viewer__scroll")).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
   await expect(viewer.getByText(/1 \/ 3|Page 1 of 3/)).toBeVisible();
 
-  // Page 1 was actually drawn (canvas has pixels, not a zero-size placeholder).
-  const size = await viewer.locator('[data-page="1"] canvas').evaluate((c: HTMLCanvasElement) => ({ w: c.width, h: c.height }));
+  // Page 1 was actually drawn: a pdf.js canvas, or (docs/19 T5) the page image.
+  const images = (await viewer.locator('[data-page="1"] img').count()) > 0;
+  const size = images
+    ? await viewer.locator('[data-page="1"] img').evaluate((i: HTMLImageElement) => ({ w: i.naturalWidth, h: i.naturalHeight }))
+    : await viewer.locator('[data-page="1"] canvas').evaluate((c: HTMLCanvasElement) => ({ w: c.width, h: c.height }));
   expect(size.w).toBeGreaterThan(300);
   expect(size.h).toBeGreaterThan(size.w);
 
-  // Every Download points at the counted, rate-limited redirect — never straight at the file.
-  const hrefs = await page.locator('a[href^="/api/download/"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  // Every Download is the same link: the counted redirect, or (docs/19 T5) the CDN file stored as an attachment.
+  const hrefs = await page.locator("a[data-download]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   expect(hrefs.length).toBeGreaterThanOrEqual(2);
   expect(new Set(hrefs).size).toBe(1);
+  expect(hrefs[0]).toMatch(/^\/api\/download\/[a-f\d]{24}$|^https:\/\/.+\.pdf$/);
   const box = await viewer.boundingBox();
-  const below = await page.locator('a[href^="/api/download/"]').last().boundingBox();
+  const below = await page.locator("a[data-download]").last().boundingBox();
   expect(below!.y).toBeGreaterThan(box!.y + box!.height - 1);
 
-  // Zoom re-renders wider.
-  await viewer.getByRole("button", { name: /பெரிதாக்கு|Zoom in/ }).click();
-  await expect
-    .poll(async () => viewer.locator('[data-page="1"]').evaluate((d: HTMLElement) => d.getBoundingClientRect().width))
-    .toBeGreaterThan(size.w / 2);
+  if (images) {
+    // Page images: tap a page → full-screen view; zoom makes it wider; Esc closes.
+    await viewer.locator('[data-page="1"] button').click();
+    const zoomed = page.locator("dialog.page-zoom img");
+    await expect(zoomed).toBeVisible();
+    const w0 = await zoomed.evaluate((i) => i.getBoundingClientRect().width);
+    await page.locator("dialog.page-zoom").getByRole("button", { name: /பெரிதாக்கு|Zoom in/ }).click();
+    await expect.poll(() => zoomed.evaluate((i) => i.getBoundingClientRect().width)).toBeGreaterThan(w0 * 1.2);
+    await page.keyboard.press("Escape");
+    await expect(zoomed).toBeHidden();
+  } else {
+    // pdf.js zoom re-renders wider.
+    await viewer.getByRole("button", { name: /பெரிதாக்கு|Zoom in/ }).click();
+    await expect
+      .poll(async () => viewer.locator('[data-page="1"]').evaluate((d: HTMLElement) => d.getBoundingClientRect().width))
+      .toBeGreaterThan(size.w / 2);
+  }
 
   expect(errors).toEqual([]);
 });
@@ -68,7 +92,7 @@ test("preview | phone: viewer fills the screen, sticky Download, no horizontal o
   await expect(scroll).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
   const h = await scroll.evaluate((el) => el.getBoundingClientRect().height);
   expect(h).toBeGreaterThan(640 * 0.6);
-  await expect(page.locator("#preview a[href^='/api/download/']")).toBeVisible();
+  await expect(page.locator("#preview a[data-download]")).toBeVisible();
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
 });

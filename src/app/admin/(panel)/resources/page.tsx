@@ -55,7 +55,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
 
   const [total, docs, failedDeletes] = await Promise.all([
     Resource.countDocuments(filter),
-    Resource.find(filter, { title: 1, medium: 1, level: 1, subjectId: 1, categoryId: 1, year: 1, part: 1, status: 1, isPaid: 1, priceCents: 1, downloadCount: 1 })
+    Resource.find(filter, { title: 1, medium: 1, level: 1, subjectId: 1, categoryId: 1, year: 1, part: 1, status: 1, isPaid: 1, priceCents: 1, downloadCount: 1, bucket: 1, format: 1, needsCompression: 1, previewPrefix: 1 })
       .sort({ updatedAt: -1 })
       .skip(skip)
       .limit(limit)
@@ -79,6 +79,7 @@ export default async function AdminResources({ searchParams }: PageProps<"/admin
     isPaid: d.isPaid,
     priceCents: d.isPaid ? (d.priceCents ?? undefined) : undefined,
     downloads: d.downloadCount,
+    compressing: !d.isPaid && d.bucket === "public" && d.format === "pdf" && (d.needsCompression === true || !d.previewPrefix),
   }));
 
   const select = (name: string, options: [string, string][], value?: string | number) => (

@@ -51,13 +51,13 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
         {/* docs/18 S4: one meta line — Part · size (the coloured type chip is on the cover). */}
         <Link href={row.href} prefetch={false} title={row.label} className="paper-card__meta truncate text-[11px] leading-snug font-semibold text-ink-2 hover:underline">
           {row.label}
-          <span className="paper-card__size"> · {row.size}</span>
+          {row.isPaid ? <span className="paper-card__size"> · {row.size}</span> : null}
         </Link>
         <div className="paper-card__action mt-auto">
           {row.isPaid ? (
             <PaidAction id={row.id} label={row.label} lang={lang} strings={strings} />
           ) : (
-            <DownloadButton id={row.id} label={row.label} size={row.size} text={row.fileKind} strings={strings} />
+            <DownloadButton id={row.id} href={row.downloadHref} label={row.label} size={row.size} strings={strings} />
           )}
         </div>
       </div>

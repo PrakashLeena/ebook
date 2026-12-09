@@ -1,0 +1,65 @@
+name: PDF compress + previews
+# docs/19 T5: compress new big free PDFs (needsCompression) and render page images for any free PDF
+# that has none yet. Hourly + manual. Production secrets live in repo secrets (Settings → Secrets).
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "pending = only queued files; dry-run = report only"
+        type: choice
+        options: [pending, dry-run]
+        default: pending
+
+concurrency:
+  group: pdf-compress
+  cancel-in-progress: false
+
+jobs:
+  compress:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    env:
+      MONGODB_URI: ${{ secrets.MONGODB_URI }}
+      R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+      R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+      R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+      R2_PUBLIC_BUCKET: ${{ secrets.R2_PUBLIC_BUCKET }}
+      R2_PRIVATE_BUCKET: ${{ secrets.R2_PRIVATE_BUCKET }}
+      NEXT_PUBLIC_R2_PUBLIC_BASE_URL: ${{ secrets.NEXT_PUBLIC_R2_PUBLIC_BASE_URL }}
+      NEXT_PUBLIC_SITE_URL: ${{ secrets.NEXT_PUBLIC_SITE_URL }}
+      CLOUDFLARE_ZONE_ID: ${{ secrets.CLOUDFLARE_ZONE_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Skip until the secrets are set
+        id: gate
+        run: |
+          if [ -z "$MONGODB_URI" ] || [ -z "$R2_ACCESS_KEY_ID" ]; then
+            echo "Repo secrets MONGODB_URI / R2_* are not set — nothing to do."; echo "run=false" >> "$GITHUB_OUTPUT"
+          else echo "run=true" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.run == 'true'
+        with:
+          node-version: lts/*
+          cache: npm
+      - name: Ghostscript + qpdf
+        if: steps.gate.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ghostscript qpdf fonts-noto-core
+      - run: npm ci
+        if: steps.gate.outputs.run == 'true'
+      - name: Compress + previews
+        if: steps.gate.outputs.run == 'true'
+        run: |
+          if [ "${{ inputs.mode }}" = "dry-run" ]; then npm run pdf:compress -- --dry-run --pending
+          else npm run pdf:compress -- --pending --apply; fi
+      - name: QA images
+        if: steps.gate.outputs.run == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: content-qa-compress
+          path: content-qa/compress/
+          if-no-files-found: ignore
+          retention-days: 14

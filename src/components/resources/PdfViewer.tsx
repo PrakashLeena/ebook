@@ -1,6 +1,7 @@
 "use client";
 
 import { Download, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { countDownload } from "./DownloadButton";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 export type PdfViewerStrings = {
@@ -39,6 +40,7 @@ const KEEP_MARGIN = "150% 0px";
 export function PdfViewer({
   url,
   downloadHref,
+  countId,
   title,
   sizeLabel,
   strings,
@@ -46,6 +48,8 @@ export function PdfViewer({
 }: {
   url: string;
   downloadHref: string;
+  /** Set when downloadHref is a direct CDN link (docs/19 T5): count with a beacon on click. */
+  countId?: string;
   title: string;
   sizeLabel: string;
   strings: PdfViewerStrings;
@@ -155,7 +159,7 @@ export function PdfViewer({
 
       {/* Phones: Download stays in reach while scrolling through the preview. */}
       <div className="sticky bottom-0 z-20 border-t border-line bg-card/95 p-2 backdrop-blur sm:hidden">
-        <a href={downloadHref} rel="nofollow" className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold">
+        <a href={downloadHref} rel="nofollow" data-download onClick={countId ? () => countDownload(countId) : undefined} className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold">
           <Download aria-hidden size={18} />
           {strings.download} · {sizeLabel}
         </a>

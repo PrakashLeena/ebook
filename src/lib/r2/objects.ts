@@ -64,7 +64,7 @@ export async function putObject(
   bucket: BucketKind,
   key: string,
   body: Uint8Array | Buffer,
-  opts: { contentType: string; cacheControl?: string },
+  opts: { contentType: string; cacheControl?: string; contentDisposition?: string },
 ): Promise<void> {
   await getS3().send(
     new PutObjectCommand({
@@ -73,6 +73,7 @@ export async function putObject(
       Body: body,
       ContentType: opts.contentType,
       ...(opts.cacheControl ? { CacheControl: opts.cacheControl } : {}),
+      ...(opts.contentDisposition ? { ContentDisposition: opts.contentDisposition } : {}),
     }),
   );
 }
@@ -81,7 +82,7 @@ export async function putObject(
 export async function copyObject(
   from: { bucket: BucketKind; key: string },
   to: { bucket: BucketKind; key: string },
-  opts: { contentType: string; cacheControl?: string },
+  opts: { contentType: string; cacheControl?: string; contentDisposition?: string },
 ): Promise<void> {
   await getS3().send(
     new CopyObjectCommand({
@@ -91,6 +92,7 @@ export async function copyObject(
       MetadataDirective: "REPLACE",
       ContentType: opts.contentType,
       ...(opts.cacheControl ? { CacheControl: opts.cacheControl } : {}),
+      ...(opts.contentDisposition ? { ContentDisposition: opts.contentDisposition } : {}),
     }),
   );
 }
