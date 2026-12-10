@@ -34,7 +34,10 @@ async function connectWithRetry(uri: string, attempts = 3): Promise<typeof mongo
         // A URI without a database path would silently use "test"; default to "ebook" instead.
         ...(hasDbName(uri) ? {} : { dbName: DEFAULT_DB_NAME }),
         bufferCommands: false,
-        maxPoolSize: 10,
+        // docs/18 S7.4: every serverless instance opens its own pool. Atlas M0 allows 500 connections,
+        // so keep each pool small and let idle sockets close between bursts.
+        maxPoolSize: 5,
+        maxIdleTimeMS: 60_000,
         serverSelectionTimeoutMS: 10_000,
       });
     } catch (err) {

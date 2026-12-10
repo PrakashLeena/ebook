@@ -1,6 +1,7 @@
 import "server-only";
 
 import { connectDb } from "@/lib/db/connect";
+import { serverEnv } from "@/lib/env";
 import type { Lang } from "@/shared/i18n/locales";
 import { t } from "@/shared/i18n/ui";
 
@@ -140,6 +141,65 @@ export class MongoRateLimiter {
   }
 }
 
+/**
+ * docs/18 S7.3: per-instance fixed-window counter in memory. Used as a pre-check in front of
+ * MongoDB: one instance never sees more requests than all instances together, so a request this
+ * counter rejects is over the limit for sure — and it costs no database write. Bounded size.
+ */
+export class MemoryRateLimiter {
+  private readonly counts = new Map<string, { count: number; end: number }>();
+
+  constructor(
+    private readonly maxKeys = 5000,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  check(key: string, w: Window): RateLimitResult {
+    const span = durationMs(w.window);
+    const now = this.now();
+    const start = Math.floor(now / span) * span;
+    const id = `${key}:${start}`;
+    let entry = this.counts.get(id);
+    if (!entry) {
+      if (this.counts.size >= this.maxKeys) this.evict(now);
+      entry = { count: 0, end: start + span };
+      this.counts.set(id, entry);
+    }
+    entry.count += 1;
+    return entry.count <= w.limit ? { ok: true } : { ok: false, retryAfter: Math.max(1, Math.ceil((entry.end - now) / 1000)) };
+  }
+
+  /** Drop expired windows; if still full, the oldest tenth (Map keeps insertion order). */
+  private evict(now: number) {
+    for (const [k, v] of this.counts) if (v.end <= now) this.counts.delete(k);
+    if (this.counts.size < this.maxKeys) return;
+    let n = Math.ceil(this.maxKeys / 10);
+    for (const k of this.counts.keys()) {
+      this.counts.delete(k);
+      if (--n <= 0) break;
+    }
+  }
+
+  get size() {
+    return this.counts.size;
+  }
+}
+
+/**
+ * Hot public limits (docs/18 S7.3). With RATE_LIMIT_PUBLIC_STORE=memory they are enforced by the
+ * Vercel Firewall rules globally plus the in-memory counter per instance — no MongoDB write.
+ * Auth, checkout, payments, library and admin limits always use MongoDB.
+ */
+export const HOT_PUBLIC_LIMITS: ReadonlySet<RateLimitName> = new Set<RateLimitName>([
+  "downloadFree",
+  "practiceStart",
+  "practiceSubmit",
+  "mobileApiRead",
+  "health",
+]);
+
+const memory = new MemoryRateLimiter();
+
 let limiter: MongoRateLimiter | undefined;
 
 function getLimiter(): MongoRateLimiter {
@@ -154,13 +214,29 @@ function getLimiter(): MongoRateLimiter {
  * Check every window of a rule for an identifier (hashed IP, hashed email, admin id…).
  * Identifiers must already be hashed / non-PII — they become document ids.
  */
-export async function rateLimit(name: RateLimitName, identifier: string, store: Pick<MongoRateLimiter, "check"> = getLimiter()): Promise<RateLimitResult> {
-  let worst: RateLimitResult = { ok: true };
-  for (const [i, w] of RATE_LIMITS[name].entries()) {
-    const res = await store.check(`${name}:${i}:${identifier}`, w);
-    if (!res.ok && (worst.ok || res.retryAfter > worst.retryAfter)) worst = res;
+export async function rateLimit(
+  name: RateLimitName,
+  identifier: string,
+  store?: Pick<MongoRateLimiter, "check">,
+  opts: { memory?: Pick<MemoryRateLimiter, "check"> | null; publicStore?: "mongo" | "memory" } = {},
+): Promise<RateLimitResult> {
+  // Tests that pass their own store get no shared memory counter unless they ask for one.
+  const mem = opts.memory !== undefined ? opts.memory : store ? null : memory;
+  const keys = RATE_LIMITS[name].map((w, i) => ({ key: `${name}:${i}:${identifier}`, w }));
+  const worstOf = (results: RateLimitResult[]) =>
+    results.reduce<RateLimitResult>((worst, res) => (!res.ok && (worst.ok || res.retryAfter > worst.retryAfter) ? res : worst), { ok: true });
+
+  if (mem) {
+    const pre = worstOf(keys.map(({ key, w }) => mem.check(key, w)));
+    if (!pre.ok) return pre; // over the limit on this instance alone → no database write
   }
-  return worst;
+  const publicStore = opts.publicStore ?? (store ? "mongo" : serverEnv().RATE_LIMIT_PUBLIC_STORE);
+  if (mem && publicStore === "memory" && HOT_PUBLIC_LIMITS.has(name)) return { ok: true };
+
+  const db = store ?? getLimiter();
+  const results: RateLimitResult[] = [];
+  for (const { key, w } of keys) results.push(await db.check(key, w));
+  return worstOf(results);
 }
 
 /** 429 with Retry-After and a localized, friendly message. */

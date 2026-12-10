@@ -72,6 +72,10 @@ export default async function OpenGraphImage({ params }: { params: Promise<{ lan
         <div style={{ display: "flex", color: "#4a5875", fontSize: 22 }}>{siteConfig.name} · {siteConfig.url.replace(/^https?:\/\//, "")}</div>
       </div>
     </div>,
-    size,
+    {
+      ...size,
+      // docs/18 S7.2: crawlers fetch this on every share; cache it at the CDN for a day.
+      headers: { "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800" },
+    },
   );
 }

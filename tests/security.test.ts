@@ -3,7 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 import { safeNextPath } from "@/lib/auth/redirect";
 import { missingProductionVars, PRODUCTION_REQUIRED } from "@/lib/env";
 import { isAllowedOrigin } from "@/lib/security/origin";
-import { MongoRateLimiter, RATE_LIMITS, rateLimit, type RateLimitCollection, type RateLimitDoc } from "@/lib/security/ratelimit";
+import {
+  HOT_PUBLIC_LIMITS,
+  MemoryRateLimiter,
+  MongoRateLimiter,
+  RATE_LIMITS,
+  rateLimit,
+  type RateLimitCollection,
+  type RateLimitDoc,
+} from "@/lib/security/ratelimit";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { TURNSTILE_TEST_SECRET_KEY } from "@/lib/security/turnstile-keys";
 
@@ -128,6 +136,55 @@ describe("rateLimit (MongoDB fixed window)", () => {
     const store = new MongoRateLimiter(async () => racy, () => 0);
     expect((await rateLimit("contact", "ip", store)).ok).toBe(true);
     expect(calls).toBe(2);
+  });
+});
+
+describe("rateLimit memory pre-check (docs/18 S7.3)", () => {
+  it("rejects on the instance alone without touching MongoDB once over the limit", async () => {
+    const col = new FakeRateLimitCollection();
+    let writes = 0;
+    const counted: RateLimitCollection = { createIndex: col.createIndex.bind(col), findOneAndUpdate: (f, u) => (writes++, col.findOneAndUpdate(f, u)) };
+    const store = new MongoRateLimiter(async () => counted, () => 0);
+    const memory = new MemoryRateLimiter(100, () => 0);
+    const [{ limit }] = RATE_LIMITS.contact;
+    for (let i = 0; i < limit; i++) expect((await rateLimit("contact", "ip", store, { memory })).ok).toBe(true);
+    const before = writes;
+    const blocked = await rateLimit("contact", "ip", store, { memory });
+    expect(blocked.ok).toBe(false);
+    expect(writes).toBe(before); // no database write for a request the instance already rejects
+  });
+
+  it("never rejects what MongoDB would allow (other instances do not count here)", async () => {
+    const store = new MongoRateLimiter(async () => new FakeRateLimitCollection(), () => 0);
+    const memory = new MemoryRateLimiter(100, () => 0);
+    expect((await rateLimit("contact", "a", store, { memory })).ok).toBe(true);
+    expect((await rateLimit("contact", "b", store, { memory })).ok).toBe(true);
+  });
+
+  it("hot public limits skip MongoDB in memory mode; auth/checkout never do", async () => {
+    let writes = 0;
+    const col = new FakeRateLimitCollection();
+    const counted: RateLimitCollection = { createIndex: col.createIndex.bind(col), findOneAndUpdate: (f, u) => (writes++, col.findOneAndUpdate(f, u)) };
+    const store = new MongoRateLimiter(async () => counted, () => 0);
+    const memory = new MemoryRateLimiter(100, () => 0);
+    expect(HOT_PUBLIC_LIMITS.has("downloadFree")).toBe(true);
+    expect(HOT_PUBLIC_LIMITS.has("checkout")).toBe(false);
+    expect(HOT_PUBLIC_LIMITS.has("otpSend")).toBe(false);
+    await rateLimit("downloadFree", "ip", store, { memory, publicStore: "memory" });
+    expect(writes).toBe(0);
+    await rateLimit("checkout", "ip", store, { memory, publicStore: "memory" });
+    expect(writes).toBe(RATE_LIMITS.checkout.length);
+  });
+
+  it("stays bounded and resets with the window", () => {
+    let now = 0;
+    const memory = new MemoryRateLimiter(10, () => now);
+    for (let i = 0; i < 50; i++) memory.check(`k${i}`, { limit: 1, window: "1 m" });
+    expect(memory.size).toBeLessThanOrEqual(10);
+    expect(memory.check("x", { limit: 1, window: "1 m" }).ok).toBe(true);
+    expect(memory.check("x", { limit: 1, window: "1 m" }).ok).toBe(false);
+    now = 60_000;
+    expect(memory.check("x", { limit: 1, window: "1 m" }).ok).toBe(true);
   });
 });
 

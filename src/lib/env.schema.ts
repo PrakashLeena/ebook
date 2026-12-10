@@ -65,6 +65,10 @@ export const serverEnvSchema = z.object({
   // Vercel cron (Phase 7)
   CRON_SECRET: opt(z.string().min(16)),
 
+  // docs/18 S7.3: "memory" once the Vercel Firewall rate-limit rules (docs/scaling.md) are live —
+  // the hot public limits then stop writing to MongoDB; "mongo" (default) keeps the shared counter.
+  RATE_LIMIT_PUBLIC_STORE: withDefault(z.enum(["mongo", "memory"]), "mongo"),
+
   // IndexNow (Bing, Yandex, Seznam) — optional; pings are skipped when unset (docs/09 §B8)
   INDEXNOW_KEY: opt(z.string().regex(/^[A-Za-z0-9-]{8,128}$/, "8–128 letters, digits or dashes")),
 });
