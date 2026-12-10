@@ -7,7 +7,8 @@ import { useState, useTransition } from "react";
 import { adminApi, describeError } from "./adminApi";
 import { useAdminToast } from "./AdminToast";
 
-type Props = { id: string; title: string; isPaid: boolean; published: boolean; priceCents: number | null };
+/** "elaborations" = HTML notes/videos (PATCH /api/admin/elaborations/[id]); "actions" = PDFs (bulk resource actions). */
+type Props = { id: string; title: string; isPaid: boolean; published: boolean; priceCents: number | null; via?: "elaborations" | "actions" };
 
 /** One labelled on/off switch; flips at once (optimistic), the request follows. */
 function Switch({ on, busy, label, onLabel, offLabel, onToggle }: { on: boolean; busy: boolean; label: string; onLabel: string; offLabel: string; onToggle: () => void }) {
@@ -34,7 +35,7 @@ function Switch({ on, busy, label, onLabel, offLabel, onToggle }: { on: boolean;
  * Paid/Free and Published switches of an elaboration row (docs/15 P1.1): optimistic, saved through
  * PATCH /api/admin/elaborations/[id] (audited server-side), toast with Undo; reverts on error.
  */
-export function ElabSwitches({ id, title, isPaid: paid0, published: pub0, priceCents }: Props) {
+export function ElabSwitches({ id, title, isPaid: paid0, published: pub0, priceCents, via = "elaborations" }: Props) {
   const router = useRouter();
   const toast = useAdminToast();
   const [isPaid, setPaid] = useState(paid0);
@@ -44,7 +45,13 @@ export function ElabSwitches({ id, title, isPaid: paid0, published: pub0, priceC
 
   async function patch(body: Record<string, unknown>, revert: () => void, message: string, undo: () => void) {
     setPending("isPaid" in body ? "paid" : "published");
-    const res = await adminApi("PATCH", `/api/admin/elaborations/${id}`, body);
+    const res =
+      via === "actions"
+        ? await adminApi("POST", "/api/admin/resources/actions", {
+            ids: [id],
+            action: "isPaid" in body ? (body.isPaid ? "makePaid" : "makeFree") : body.status === "published" ? "publish" : "unpublish",
+          })
+        : await adminApi("PATCH", `/api/admin/elaborations/${id}`, body);
     setPending(null);
     if (!res.ok) {
       revert();

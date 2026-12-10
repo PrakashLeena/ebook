@@ -41,6 +41,14 @@ vi.mock("@/lib/payments/orders", () => ({
   adminResendLink: vi.fn(forbidden),
 }));
 vi.mock("@/lib/payments/receipt", () => ({ sendDownloadLinkEmail: vi.fn(forbidden) }));
+vi.mock("@/lib/admin/orders", async (orig) => ({
+  ...(await orig<typeof import("@/lib/admin/orders")>()),
+  markOrderPaid: vi.fn(forbidden),
+  cancelOrder: vi.fn(forbidden),
+  deleteOrder: vi.fn(forbidden),
+  deleteStaleOrders: vi.fn(forbidden),
+  ordersCsv: vi.fn(forbidden),
+}));
 // The limiter lives in MongoDB; these tests have no DB, and never reach it before auth anyway.
 vi.mock("@/lib/security/ratelimit", async (orig) => ({
   ...(await orig<typeof import("@/lib/security/ratelimit")>()),
@@ -52,7 +60,7 @@ const ID = "64b7f0c2a1b2c3d4e5f60718";
 const HOUR = 3_600_000;
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string>> }) => Promise<Response>;
-type Case = { name: string; method: "GET" | "POST" | "PATCH" | "DELETE"; load: () => Promise<Record<string, unknown>>; params: Record<string, string>; url: string };
+type Case = { name: string; method: "GET" | "POST" | "PATCH" | "DELETE"; load: () => Promise<Record<string, unknown>>; params: Record<string, string>; url: string; noBody?: boolean };
 
 const cases: Case[] = [
   { name: "upload-url", method: "POST", load: () => import("@/app/api/admin/upload-url/route"), params: {}, url: "/api/admin/upload-url" },
@@ -89,6 +97,17 @@ const cases: Case[] = [
     params: { orderId: "EB-abcdefgh12345678" },
     url: "/api/admin/orders/EB-abcdefgh12345678",
   },
+  {
+    name: "orders/[orderId] (delete)",
+    method: "DELETE",
+    load: () => import("@/app/api/admin/orders/[orderId]/route"),
+    params: { orderId: "EB-abcdefgh12345678" },
+    url: "/api/admin/orders/EB-abcdefgh12345678",
+    noBody: true,
+  },
+  { name: "resources/[id]/file (admin PDF preview)", method: "GET", load: () => import("@/app/api/admin/resources/[id]/file/route"), params: { id: ID }, url: `/api/admin/resources/${ID}/file` },
+  { name: "orders (bulk delete-stale)", method: "POST", load: () => import("@/app/api/admin/orders/route"), params: {}, url: "/api/admin/orders" },
+  { name: "orders/export (CSV)", method: "GET", load: () => import("@/app/api/admin/orders/export/route"), params: {}, url: "/api/admin/orders/export?status=PAID" },
 ];
 
 function session(user: { role?: string; banned?: boolean }, loggedInMsAgo = HOUR) {
@@ -139,7 +158,7 @@ describe.each(cases)("/api/admin/$name", (c) => {
     expect((await call(c)).status).toBe(401);
   });
 
-  if (c.method !== "GET") {
+  if (c.method !== "GET" && !c.noBody) {
     it("ADMIN with an invalid body → 400 (auth passed, Zod rejected, no service call)", async () => {
       getSessionMock.mockResolvedValue(session({ role: "ADMIN" }));
       expect((await call(c, { $where: "1", role: "ADMIN" })).status).toBe(400);

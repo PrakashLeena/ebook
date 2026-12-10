@@ -41,7 +41,7 @@ const Resource = {
 };
 const ResourceTombstone = { updateOne: vi.fn(async () => ({})), find: vi.fn(() => q(tombstones)) };
 const Order = { countDocuments: vi.fn(async () => orderCount) };
-const Entitlement = { countDocuments: vi.fn(async () => entitlementCount) };
+const Entitlement = { countDocuments: vi.fn(async () => entitlementCount), deleteMany: vi.fn(async () => ({})) };
 const SavedItem = { deleteMany: vi.fn(async () => ({})) };
 const ReadingProgress = { deleteMany: vi.fn(async () => ({})) };
 const DownloadEvent = { deleteMany: vi.fn(async () => ({})) };
@@ -112,11 +112,15 @@ describe("hard delete — dependencies", () => {
     expect(Resource.deleteOne).not.toHaveBeenCalled();
   });
 
-  it("refuses when any order or entitlement includes it (paid items)", async () => {
+  it("refuses while a paid/pending order or an active entitlement includes it (docs/19 T4)", async () => {
     orderCount = 2;
     entitlementCount = 1;
-    await expect(hardDeleteResource(ID, actor)).rejects.toThrow(/2 order\(s\).*1 student entitlement/);
+    await expect(hardDeleteResource(ID, actor)).rejects.toThrow(/2 paid\/pending order\(s\).*1 active student entitlement/);
     expect(deleteKeys).not.toHaveBeenCalled();
+    // Only live sales block: refunded / cancelled orders and revoked access don't.
+    const orderFilter = (Order.countDocuments.mock.calls.at(-1) as unknown[] | undefined)?.[0] as { status?: unknown } | undefined;
+    expect(JSON.parse(JSON.stringify(orderFilter?.status))).toEqual({ $in: ["PAID", "PENDING"] });
+    expect(Entitlement.countDocuments).toHaveBeenCalledWith(expect.objectContaining({ revoked: false }));
   });
 
   it("bulk: blocked items are reported and skipped, the rest still go", async () => {

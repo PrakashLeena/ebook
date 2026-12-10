@@ -9,7 +9,7 @@ import { deleteKeys, listKeys } from "@/lib/r2/objects";
 import { audit } from "@/lib/security/audit";
 import { resetGoneSlugs } from "@/lib/seo/gone";
 import { bundlesContaining, forgetBundles } from "@/lib/zip/bundles";
-import type { Lang } from "@/shared/i18n/locales";
+import type { Lang, OrderStatus } from "@/shared/i18n/locales";
 
 import { revalidateResourcePages, revalidateResources } from "./revalidate";
 import { AdminError, oid, type Actor } from "./resources";
@@ -17,8 +17,9 @@ import { AdminError, oid, type Actor } from "./resources";
 /**
  * Hard delete of a resource (docs/18 S1): database record + every R2 object that belongs to it.
  *
- *  1. Refuse while something depends on it: elaborations that explain it (relatedPaperIds), or any
- *     order / entitlement (somebody paid for it — revoke/refund first, keep the books straight).
+ *  1. Refuse while something depends on it: elaborations that explain it (relatedPaperIds), a PAID
+ *     or PENDING order, or an ACTIVE entitlement (docs/19 T4: unpublish instead, or refund + revoke
+ *     first). Refunded / cancelled orders keep their title snapshot and stay for the books.
  *  2. Mark it archived + "delete in progress" first: it leaves the site (410) at once, and a crash
  *     half-way leaves a visible, retryable record — never silent orphans.
  *  3. Delete its objects: the file, thumbnail, cover, rendered pages, elaboration folder,
@@ -68,8 +69,8 @@ export async function findBlockers(id: string): Promise<DeleteBlockers> {
   const _id = oid(id);
   const [elabs, orders, entitlements] = await Promise.all([
     Resource.find({ relatedPaperIds: _id }, { title: 1 }).limit(20).lean(),
-    Order.countDocuments({ "items.resourceId": _id }),
-    Entitlement.countDocuments({ resourceId: _id }),
+    Order.countDocuments({ "items.resourceId": _id, status: trusted({ $in: ["PAID", "PENDING"] as OrderStatus[] }) }),
+    Entitlement.countDocuments({ resourceId: _id, revoked: false }),
   ]);
   return { elaborations: elabs.map((e) => ({ id: String(e._id), title: e.title.en ?? "" })), orders, entitlements };
 }
@@ -77,8 +78,8 @@ export async function findBlockers(id: string): Promise<DeleteBlockers> {
 export function blockerMessage(title: string, b: DeleteBlockers): string {
   const parts: string[] = [];
   if (b.elaborations.length) parts.push(`linked elaborations (unlink first): ${b.elaborations.map((e) => e.title || e.id).join(", ")}`);
-  if (b.orders) parts.push(`${b.orders} order(s)`);
-  if (b.entitlements) parts.push(`${b.entitlements} student entitlement(s)`);
+  if (b.orders) parts.push(`${b.orders} paid/pending order(s)`);
+  if (b.entitlements) parts.push(`${b.entitlements} active student entitlement(s) — unpublish instead, or refund + revoke first`);
   return `Can't delete "${title}" — it is used by ${parts.join("; ")}.`;
 }
 
@@ -200,6 +201,7 @@ async function deleteOne(id: string, actor: Actor): Promise<DeleteOutcome> {
     SavedItem.deleteMany({ resourceId: d._id }),
     ReadingProgress.deleteMany({ resourceId: d._id }),
     DownloadEvent.deleteMany({ resourceId: d._id }),
+    Entitlement.deleteMany({ resourceId: d._id, revoked: true }), // only revoked ones can be left (step 1)
   ]);
 
   // 5. Audit + caches + IndexNow.

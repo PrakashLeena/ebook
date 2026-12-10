@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { LANGS } from "@/shared/i18n/locales";
+import { LANGS, ORDER_STATUSES } from "@/shared/i18n/locales";
 import { TOKEN_RE } from "@/lib/payments/tokens";
 
 import { objectId } from "./common";
@@ -53,5 +53,29 @@ export const resendLinkSchema = z
   .strict();
 
 /** Admin: per-order actions. */
-export const adminOrderActionSchema = z.object({ action: z.enum(["refund", "revoke", "grant", "resend-receipt"]) }).strict();
+const adminReason = z.string().trim().min(3).max(200);
+
+/** POST /api/admin/orders/[orderId] (docs/19 T4: + mark-paid with a PayHere payment ID, cancel). */
+export const adminOrderActionSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.enum(["refund", "revoke", "grant", "resend-receipt"]) }).strict(),
+  z.object({ action: z.literal("mark-paid"), paymentId: z.string().trim().regex(/^[A-Za-z0-9_-]{4,64}$/, "PayHere payment ID"), reason: adminReason }).strict(),
+  z.object({ action: z.literal("cancel"), reason: z.string().trim().max(200).optional() }).strict(),
+]);
 export type AdminOrderAction = z.infer<typeof adminOrderActionSchema>["action"];
+
+/** POST /api/admin/orders — bulk: delete unpaid orders older than N days (dry run first). */
+export const adminOrderBulkSchema = z
+  .object({ action: z.literal("delete-stale"), olderThanDays: z.number().int().min(7).max(365).default(7), dryRun: z.boolean().default(true) })
+  .strict();
+
+const isoDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+/** /admin/orders + CSV export query (every field optional; invalid → ignored). */
+export const adminOrderListSchema = z.object({
+  q: z.string().trim().max(200).optional().catch(undefined),
+  status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  from: isoDay.optional().catch(undefined),
+  to: isoDay.optional().catch(undefined),
+  item: z.string().regex(/^[a-f\d]{24}$/i).optional().catch(undefined),
+  sort: z.enum(["new", "old", "amount-desc", "amount-asc"]).catch("new"),
+});
+export type AdminOrderListQuery = z.infer<typeof adminOrderListSchema>;
