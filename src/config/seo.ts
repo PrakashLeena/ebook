@@ -154,6 +154,25 @@ export function subjectKeywords(o: { level: Level; subject: L3; lang: Lang; cate
   return uniq(out);
 }
 
+/**
+ * docs/18 S6: the latest exam year found in the data and the next one — never a hard-coded year,
+ * so the keywords roll forward the day the first paper of a new year is published.
+ */
+export function examYearKeywords(o: { level: Level; lang: Lang; years: number[]; grade?: number }): string[] {
+  if (o.years.length === 0) return [];
+  const latest = Math.max(...o.years);
+  const next = latest + 1;
+  const name: L3 = o.grade ? { en: `Grade ${o.grade}`, si: `${o.grade} ශ්‍රේණිය`, ta: `தரம் ${o.grade}` } : LEVEL_SHORT[o.level];
+  const kind = o.grade ? "term test papers" : "past papers";
+  return uniq([
+    `${latest} ${name.en} ${kind} PDF`,
+    `${name.en} ${kind} ${latest} ${MEDIUM_LABEL[o.lang].en}`,
+    ...(o.lang === "en" ? [] : [`${latest} ${name[o.lang]}`]),
+    o.grade ? `Grade ${o.grade} ${next} papers` : `${name.en} ${next} exam`,
+    o.grade ? `${next} ${name.en} term test` : `${name.en} ${next} model papers`,
+  ]);
+}
+
 /** Formula B: grade + subject + term + source + medium. */
 export function gradeKeywords(o: { grade: number; subject: L3 & { slug?: string }; lang: Lang; term?: Term; sources: L3[] }): string[] {
   const g = o.grade;

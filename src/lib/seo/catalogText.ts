@@ -3,6 +3,7 @@
  */
 import {
   COMMERCIAL_KEYWORDS,
+  examYearKeywords,
   GLOBAL_KEYWORDS,
   gradeKeywords,
   LEVEL_KEYWORDS,
@@ -86,7 +87,11 @@ export const streamSeo = (lang: Lang, stream: Stream, subjects: string[]) => ({
   keywords: metaKeywords(pick(STREAM_KEYWORDS[stream], lang, 5), pick(LEVEL_KEYWORDS.al, lang, 3)),
 });
 
-export const levelKeywords = (lang: Lang, level?: "al" | "ol" | "grade") =>
-  metaKeywords(level ? pick(LEVEL_KEYWORDS[level], lang, 5) : [], pick(GLOBAL_KEYWORDS, lang, 5));
+export const levelKeywords = (lang: Lang, level?: "al" | "ol" | "grade", years: number[] = []) =>
+  metaKeywords(
+    level ? examYearKeywords({ level, lang, years }).slice(0, 4) : [],
+    level ? pick(LEVEL_KEYWORDS[level], lang, 5) : [],
+    pick(GLOBAL_KEYWORDS, lang, 5),
+  );
 
 export const storeKeywords = (lang: Lang) => metaKeywords(COMMERCIAL_KEYWORDS.slice(0, 8), pick(SPECIAL_KEYWORDS.elaborations, lang, 3));

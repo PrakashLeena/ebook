@@ -13,6 +13,7 @@ import {
 import type { Lang } from "@/shared/i18n/locales";
 import { resetGoneSlugs } from "@/lib/seo/gone";
 import { pingIndexNow } from "@/lib/seo/indexnow";
+import { relatedHubPaths } from "@/lib/seo/yearHub";
 import { resourceUrl } from "@/shared/urls";
 
 /**
@@ -69,5 +70,8 @@ export async function revalidateResourcePages(changes: ResourcePageChange[]) {
     if (isPublic && wasPublic && beforeUrl === afterUrl) urls.add(afterUrl); // content edit
   }
   if (changes.length > 0) revalidateTag(SITEMAP_TAG, now);
+  // docs/18 S6: a newly public / edited paper also refreshes its subject page and year hub for crawlers.
+  const live = changes.filter((c) => c.after.status === "published").map((c) => c.id);
+  if (urls.size > 0 && live.length > 0) for (const p of await relatedHubPaths(live)) urls.add(p);
   return pingIndexNow([...urls]);
 }

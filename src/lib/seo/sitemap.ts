@@ -5,14 +5,17 @@ import { unstable_cache } from "next/cache";
 
 import { LEGAL_LAST_UPDATED } from "@/content/legal";
 import { connectDb } from "@/lib/db/connect";
-import { Resource } from "@/lib/db/models";
+import { McqSet, Resource } from "@/lib/db/models";
 import { type Catalog, getCatalog } from "@/lib/db/queries/catalog";
 import { defaultCategoryFor, categoriesFor } from "@/lib/db/queries/catalog";
-import { SITEMAP_TAG } from "@/lib/db/queries/tags";
+import { PRACTICE_TAG, SITEMAP_TAG } from "@/lib/db/queries/tags";
 import { GRADES, type Lang, LANGS, STREAMS } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
 import { isElaborations } from "@/shared/categories";
+import { practiceUrl } from "@/shared/mcq";
 import { absoluteUrl, canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
+
+import { hubCategories, type YearScope, yearHubPath } from "./yearHub";
 
 import { HREFLANG } from "./resource";
 
@@ -59,16 +62,51 @@ async function loadResources(): Promise<SitemapResource[]> {
 /** Every published resource, cached with the `sitemap` tag (admin actions revalidate it). */
 const cachedResources = unstable_cache(loadResources, ["sitemap-resources-v1"], { tags: [SITEMAP_TAG], revalidate: 3600 });
 
-export type SitemapData = { catalog: Catalog; resources: SitemapResource[] };
+type SitemapPractice = { slug: string; medium: Lang; updatedAt: string };
+
+/** docs/18 S6: published MCQ practice pages are indexable (questions only, no answers). */
+async function loadPractice(): Promise<SitemapPractice[]> {
+  await connectDb();
+  const sets = await McqSet.find({ status: "published" }, { slug: 1, medium: 1, updatedAt: 1 }).lean();
+  return sets.map((s) => ({ slug: s.slug, medium: s.medium, updatedAt: ((s as { updatedAt?: Date }).updatedAt ?? new Date()).toISOString() }));
+}
+const cachedPractice = unstable_cache(loadPractice, ["sitemap-practice-v1"], { tags: [SITEMAP_TAG, PRACTICE_TAG], revalidate: 3600 });
+
+export type SitemapData = { catalog: Catalog; resources: SitemapResource[]; practice?: SitemapPractice[] };
 
 export async function getSitemapData(): Promise<SitemapData> {
   const catalog = await getCatalog();
   try {
-    return { catalog, resources: await cachedResources() };
+    const [resources, practice] = await Promise.all([cachedResources(), cachedPractice()]);
+    return { catalog, resources, practice };
   } catch (err) {
     if (!isBuildPhase()) throw err;
     return { catalog, resources: [] }; // build without MongoDB: refilled on the first revalidation
   }
+}
+
+/**
+ * docs/18 S6 year hubs for one medium, newest year first, lastmod = newest file in the hub.
+ * Same rule as the pages (free, hub categories, ≥ 1 file) so the sitemap never lists a 404.
+ */
+function yearHubEntries(catalog: Catalog, mine: SitemapResource[]): { path: string; key: string; lastModified?: string; year: number }[] {
+  const lang = mine[0]?.medium;
+  if (!lang) return [];
+  const scopes: YearScope[] = [{ level: "al" }, { level: "ol" }, ...GRADES.map((grade) => ({ level: "grade" as const, grade }))];
+  const out: { path: string; key: string; lastModified?: string; year: number }[] = [];
+  for (const s of scopes) {
+    const ids = new Set(hubCategories(catalog, s).map((c) => c.id));
+    const byYear = new Map<number, string[]>();
+    for (const r of mine) {
+      if (r.isPaid || r.year == null || r.level !== s.level || !ids.has(r.categoryId)) continue;
+      if (s.level === "grade" && r.grade !== s.grade) continue;
+      byYear.set(r.year, [...(byYear.get(r.year) ?? []), r.updatedAt]);
+    }
+    for (const [year, dates] of byYear) {
+      out.push({ path: yearHubPath(lang, s, year), key: `year:${s.level}:${s.grade ?? ""}:${year}`, lastModified: latest(dates), year });
+    }
+  }
+  return out.sort((a, b) => b.year - a.year);
 }
 
 type Entry = { lang: Lang; path: string; lastModified?: string; key: string; priority: number };
@@ -80,7 +118,7 @@ const latest = (dates: string[]) => (dates.length ? dates.reduce((a, b) => (a > 
  * so hreflang alternates list only equivalents that exist. Excludes drafts / archived (only
  * published resources are loaded), empty subject tabs (noindex) and non-canonical stream URLs.
  */
-export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
+export function sitemapEntries({ catalog, resources, practice = [] }: SitemapData): Entry[] {
   const out: Entry[] = [];
   const newest = latest(resources.map((r) => r.updatedAt));
   const elabId = catalog.categories.find((c) => isElaborations(c.slug))?.id;
@@ -91,6 +129,10 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
       out.push({ lang, path: `/${lang}${tail}`, key: `page:${tail}`, priority, lastModified });
 
     page("", 1);
+    // docs/18 S6: year hubs right after the home page, newest year first; the last two years rank higher.
+    const hubs = yearHubEntries(catalog, mine);
+    const top = hubs[0]?.year ?? 0;
+    for (const h of hubs) out.push({ lang, path: h.path, key: h.key, lastModified: h.lastModified, priority: h.year >= top - 1 ? 0.85 : 0.7 });
     page("/al", 0.9);
     page("/al/past-papers", 0.85);
     for (const s of STREAMS) page(`/al/${s}`, 0.8);
@@ -127,6 +169,11 @@ export function sitemapEntries({ catalog, resources }: SitemapData): Entry[] {
         out.push({ lang, path, key: `subject:${subject.id}:${category.id}`, priority: 0.8, lastModified: latest(inTab.map((r) => r.updatedAt)) });
       }
     }
+
+    for (const p of practice.filter((x) => x.medium === lang)) {
+      out.push({ lang, path: practiceUrl(lang, p.slug), key: `practice:${p.slug}`, priority: 0.6, lastModified: p.updatedAt });
+    }
+    if (practice.some((x) => x.medium === lang)) page("/practice", 0.7, latest(practice.filter((x) => x.medium === lang).map((x) => x.updatedAt)));
 
     for (const r of mine) {
       const key = `res:${r.subjectId}:${r.categoryId}:${r.year ?? ""}:${r.grade ?? ""}:${r.term ?? ""}:${r.sourceId ?? ""}:${r.part}`;

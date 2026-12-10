@@ -717,6 +717,32 @@ export const ui = {
     si: "{medium} නොමිලේ සාමාන්‍ය පෙළ පසුගිය ප්‍රශ්න පත්‍ර විෂය සහ වසර අනුව බලන්න.",
     ta: "{medium} இலவச சாதாரண தர கடந்தகால வினாத்தாள்களைப் பாடம் மற்றும் ஆண்டு வாரியாகப் பார்க்கவும்.",
   },
+  // docs/18 S6 year hubs
+  seoTitleYearHub: {
+    en: "{year} {level} Past Papers PDF — All Subjects, {medium}",
+    si: "{year} {level} පසුගිය ප්‍රශ්න පත්‍ර PDF — සියලු විෂයයන්, {medium}",
+    ta: "{year} {level} கடந்தகால வினாத்தாள்கள் PDF — எல்லாப் பாடங்களும், {medium}",
+  },
+  seoTitleYearHubGrade: {
+    en: "{year} {grade} Term Test Papers PDF — All Subjects, {medium}",
+    si: "{year} {grade} වාර විභාග ප්‍රශ්න පත්‍ර PDF — සියලු විෂයයන්, {medium}",
+    ta: "{year} {grade} தவணைப் பரீட்சை வினாத்தாள்கள் PDF — எல்லாப் பாடங்களும், {medium}",
+  },
+  seoDescYearHub: {
+    en: "Free download: {count} {year} {level} papers in {medium}{schemes} — {subjects}. No account needed.",
+    si: "නොමිලේ බාගන්න: {medium} {year} {level} ප්‍රශ්න පත්‍ර {count}{schemes} — {subjects}. ගිණුමක් අවශ්‍ය නැත.",
+    ta: "இலவசப் பதிவிறக்கம்: {medium} {year} {level} வினாத்தாள்கள் {count}{schemes} — {subjects}. கணக்கு தேவையில்லை.",
+  },
+  yearHubIntro: {
+    en: "Every {year} {level} paper we have in {medium}, grouped by subject. Free PDF downloads, no account needed.",
+    si: "{medium} {year} {level} සියලු ප්‍රශ්න පත්‍ර, විෂය අනුව. නොමිලේ PDF, ගිණුමක් අවශ්‍ය නැත.",
+    ta: "{medium} {year} {level} வினாத்தாள்கள் அனைத்தும், பாடவாரியாக. இலவச PDF, கணக்கு தேவையில்லை.",
+  },
+  latestYearPapers: { en: "Latest: {year} papers", si: "නවතම: {year} ප්‍රශ්න පත්‍ර", ta: "புதியவை: {year} வினாத்தாள்கள்" },
+  browseByYear: { en: "By year", si: "වසර අනුව", ta: "ஆண்டு வாரியாக" },
+  newBadge: { en: "New", si: "නව", ta: "புதிது" },
+  seoPracticeToo: { en: " MCQ practice available.", si: " MCQ පුහුණුව ඇත.", ta: " MCQ பயிற்சி உண்டு." },
+  seoElabToo: { en: " Elaboration available.", si: " විවරණය ඇත.", ta: " விளக்கம் உண்டு." },
   seoTitleGrades: { en: "Grade 6–10 Term Test Papers – {medium}", si: "6–10 ශ්‍රේණි වාර විභාග ප්‍රශ්න පත්‍ර – {medium}", ta: "தரம் 6–10 தவணைப் பரீட்சை வினாத்தாள்கள் – {medium}" },
   seoDescGrades: {
     en: "1st, 2nd and 3rd term test papers for Grades 6 to 10 from provinces and leading schools, in {medium}. Free PDF downloads.",

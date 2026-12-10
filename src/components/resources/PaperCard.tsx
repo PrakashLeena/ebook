@@ -22,6 +22,7 @@ export function PaperCard({ row, lang, strings }: { row: RowView; lang: Lang; st
           <PaperCover {...row.cover} lang={lang} />
           <span className="sr-only">{row.label}</span>
         </Link>
+        {row.isNew ? <span className="paper-card__new">{strings.newBadge}</span> : null}
         {row.elaborationHref ? (
           <Link href={row.elaborationHref} prefetch={false} className="elab-chip paper-card__elab">
             {strings.elabAvailable}

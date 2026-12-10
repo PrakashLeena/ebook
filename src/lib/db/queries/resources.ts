@@ -41,6 +41,9 @@ export type ResourceItem = {
    * straight from the CDN — no /api/download hop. Absent → the button uses /api/download/:id.
    */
   directUrl?: string;
+  /** docs/18 S6 freshness: ISO times for the "New" badge, JSON-LD and sitemap lastmod. */
+  publishedAt?: string;
+  updatedAt?: string;
 };
 
 /** CDN URL for a direct download, only once pdf:compress has stored the file as an attachment. */
@@ -85,6 +88,8 @@ const ITEM_PROJECTION = {
       durationSec: 1,
       questionCount: 1,
       relatedPaperIds: 1,
+      publishedAt: 1,
+      updatedAt: 1,
     } as const;
 
 type ItemDoc = Awaited<ReturnType<typeof findItems>>[number];
@@ -116,6 +121,8 @@ const toItem = (d: ItemDoc): ResourceItem => ({
     questionCount: d.questionCount ?? undefined,
     relatedPaperIds: d.relatedPaperIds?.length ? d.relatedPaperIds.map(String) : undefined,
     directUrl: directDownloadUrl(d),
+    publishedAt: d.publishedAt ? d.publishedAt.toISOString() : undefined,
+    updatedAt: (d as { updatedAt?: Date }).updatedAt?.toISOString(),
   });
 
 async function loadSubjectResources(subjectId: string, medium: Lang): Promise<ResourceItem[]> {
@@ -136,7 +143,7 @@ async function loadCategoryResources(categoryId: string, medium: Lang): Promise<
 /** Every published item of one category in one medium (the Elaborations hub), cached like subject lists. */
 export const getCategoryResources = cache((categoryId: string, medium: Lang): Promise<HubItem[]> => {
   if (!Types.ObjectId.isValid(categoryId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v3", categoryId, medium], {
+  return unstable_cache(() => loadCategoryResources(categoryId, medium), ["category-resources-v4", categoryId, medium], {
     tags: [SITEMAP_TAG],
     revalidate: PUBLIC_REVALIDATE,
   })();
@@ -145,7 +152,7 @@ export const getCategoryResources = cache((categoryId: string, medium: Lang): Pr
 /** All published resources of one subject in one medium (lists are small), cached per subject. */
 export const getSubjectResources = cache((subjectId: string, medium: Lang): Promise<ResourceItem[]> => {
   if (!Types.ObjectId.isValid(subjectId) || !LANGS.includes(medium)) return Promise.resolve([]);
-  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v5", subjectId, medium], {
+  return unstable_cache(() => loadSubjectResources(subjectId, medium), ["subject-resources-v6", subjectId, medium], {
     tags: [resourcesTag(subjectId)],
     revalidate: PUBLIC_REVALIDATE,
   })();

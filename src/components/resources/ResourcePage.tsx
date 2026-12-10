@@ -87,7 +87,7 @@ export function resourceMetadata(
     lang,
     siteConfig.name,
   );
-  const description = resourceDescription(r, names, rel, lang);
+  const description = resourceDescription(r, names, rel, lang, { practice: !!d.practiceHref, elaboration: !!d.elaborationHref });
   const image = r.isPaid || opts.elaboration ? bookPreviewImage(d) : undefined;
   const imageUrl = image
     ? image.src.startsWith("http")
@@ -177,6 +177,7 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
           resourceType: learningResourceType(names.category.slug, r.part),
           subject: names.subject.names.en,
           datePublished: r.publishedAt,
+          dateModified: r.updatedAt,
           pages: r.pages,
           image: image ? image.src : undefined,
         }),

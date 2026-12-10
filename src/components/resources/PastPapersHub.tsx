@@ -15,6 +15,9 @@ import { t, tf } from "@/shared/i18n/ui";
 import { levelKeywords } from "@/lib/seo/catalogText";
 import { pageMetadata } from "@/lib/seo/pageMeta";
 import { canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
+import { hubYears, yearHubPath } from "@/lib/seo/yearHub";
+
+import { YearChips } from "./YearChips";
 
 function countsForCategory(rows: ResourceStatRow[], categoryId: string) {
   const papers = rows.filter((row) => row.categoryId === categoryId && !row.isPaid);
@@ -31,7 +34,7 @@ export async function pastPapersHubMetadata(lang: Lang, level: "al" | "ol"): Pro
     description: tf(lang, descriptionKey, { medium: MEDIUM_LABEL[lang][lang] }),
     path,
     langPaths: { ta: `/ta/${level}/past-papers`, en: `/en/${level}/past-papers`, si: `/si/${level}/past-papers` },
-    keywords: levelKeywords(lang, level),
+    keywords: levelKeywords(lang, level, (await hubYears(lang, { level })).map((y) => y.year)),
     level,
   });
 }
@@ -41,9 +44,10 @@ export async function PastPapersHub({ lang, level }: { lang: Lang; level: "al" |
   const category = catalog.categories.find((item) => item.slug === "past-papers" && item.levels.includes(level));
   if (!category) throw new Error(`Missing past-papers category for ${level}`);
 
-  const [stats, paperYears] = await Promise.all([
+  const [stats, paperYears, hub] = await Promise.all([
     getResourceStats(level, lang),
     getPastPaperHubSubjects(level, lang, category.id),
+    hubYears(lang, { level }, catalog),
   ]);
   const { papers, counts } = countsForCategory(stats, category.id);
   const years = new Map<string, number[]>();
@@ -97,7 +101,9 @@ export async function PastPapersHub({ lang, level }: { lang: Lang; level: "al" |
         { label: t(lang, "pastPapers"), href: path },
       ]}
     >
-      <h1 className="mb-4 text-2xl leading-snug font-extrabold">{tf(lang, titleKey, { medium: MEDIUM_LABEL[lang][lang] })}</h1>
+      <h1 className="mb-1 text-2xl leading-snug font-extrabold">{tf(lang, titleKey, { medium: MEDIUM_LABEL[lang][lang] })}</h1>
+      {/* docs/18 S6: year hubs first (newest year leads), then the subjects. */}
+      <YearChips label={t(lang, "browseByYear")} years={hub.map((y) => y.year)} hrefOf={(y) => yearHubPath(lang, { level }, y)} />
       {group}
     </PageShell>
   );

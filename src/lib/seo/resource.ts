@@ -73,7 +73,13 @@ export const siblingParts = (rel: Pick<RelatedResources, "siblings">, lang: Lang
 const fit = (s: string, max = MAX_DESCRIPTION) => (s.length <= max ? s : `${s.slice(0, max - 1).replace(/\s+\S*$/, "")}…`);
 
 /** Meta description, ≤ 155 chars and unique per resource (real facts, sibling parts). */
-export function resourceDescription(r: ResourceDetail, n: ResourceNames, rel: RelatedResources, lang: Lang): string {
+export function resourceDescription(
+  r: ResourceDetail,
+  n: ResourceNames,
+  rel: RelatedResources,
+  lang: Lang,
+  extras: { practice?: boolean; elaboration?: boolean } = {},
+): string {
   const title = `${intentName(r, n, lang)} (${MEDIUM_LABEL[r.medium][lang]})`;
   const facts = fileFacts(r, lang);
   if (r.isPaid && r.priceCents) {
@@ -81,8 +87,13 @@ export function resourceDescription(r: ResourceDetail, n: ResourceNames, rel: Re
   }
   const parts = siblingParts(rel, lang);
   const also = parts ? tf(lang, "seoAlsoAvailable", { parts }) : "";
-  const full = tf(lang, "seoDescResourceFree", { title, facts, also });
-  return full.length <= MAX_DESCRIPTION ? full : fit(tf(lang, "seoDescResourceFree", { title, facts, also: "" }));
+  // docs/18 S6: say so when the paper has MCQ practice / an elaboration (dropped first if too long).
+  const more = (extras.practice ? t(lang, "seoPracticeToo") : "") + (extras.elaboration ? t(lang, "seoElabToo") : "");
+  for (const variant of [also + more, more, also, ""]) {
+    const text = tf(lang, "seoDescResourceFree", { title, facts, also: variant });
+    if (text.length <= MAX_DESCRIPTION) return text;
+  }
+  return fit(tf(lang, "seoDescResourceFree", { title, facts, also: "" }));
 }
 
 /** "About this paper": 2–4 short sentences of real facts (docs/09 §B3, §B9). */

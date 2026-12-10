@@ -65,6 +65,7 @@ export type LearningResourceInput = {
   resourceType: string;
   subject: string;
   datePublished?: string;
+  dateModified?: string;
   pages?: number;
   image?: string;
   /** Elaborations (docs/14 R2): paid ones carry an Offer; HTML / video are not PDFs. */
@@ -83,6 +84,7 @@ export function learningResource(site: string, r: LearningResourceInput): JsonLd
     educationalLevel: EDUCATIONAL_LEVEL[r.level],
     about: { "@type": "Thing", name: r.subject },
     ...(r.datePublished ? { datePublished: r.datePublished.slice(0, 10) } : {}),
+    ...(r.dateModified ? { dateModified: r.dateModified.slice(0, 10) } : {}),
     isAccessibleForFree: !r.priceCents,
     encodingFormat: r.encodingFormat ?? "application/pdf",
     ...(r.priceCents
@@ -136,15 +138,18 @@ export function book(site: string, b: BookInput): JsonLdNode {
 /** Subject / category pages: CollectionPage + ItemList of the files on the page (docs/08 §5). */
 export function collectionPage(
   site: string,
-  page: { name: string; path: string; lang: Lang; level: Level },
-  items: { name: string; path: string; isFree: boolean; datePublished?: string }[],
+  page: { name: string; path: string; lang: Lang; level: Level; dateModified?: string },
+  items: { name: string; path: string; isFree: boolean; datePublished?: string; dateModified?: string }[],
 ): JsonLdNode {
+  // docs/18 S6 freshness: the list changed when its newest item did.
+  const modified = page.dateModified ?? items.map((i) => i.dateModified ?? i.datePublished ?? "").reduce((a, b) => (a > b ? a : b), "");
   return {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: page.name,
     url: absoluteUrl(site, page.path),
     inLanguage: page.lang,
+    ...(modified ? { dateModified: modified.slice(0, 10) } : {}),
     mainEntity: {
       "@type": "ItemList",
       numberOfItems: items.length,
@@ -161,9 +166,39 @@ export function collectionPage(
           isAccessibleForFree: it.isFree,
           encodingFormat: "application/pdf",
           ...(it.datePublished ? { datePublished: it.datePublished.slice(0, 10) } : {}),
+          ...(it.dateModified ? { dateModified: it.dateModified.slice(0, 10) } : {}),
         },
       })),
     },
+  };
+}
+
+/**
+ * docs/18 S6: an MCQ practice page as a schema.org Quiz. Never the answers — they are graded on
+ * the server and only shown after submission, so the markup must not leak them either.
+ */
+export function quiz(
+  site: string,
+  q: { name: string; path: string; lang: Lang; level: Level; subject?: string; questionCount: number; durationSec: number; paperPath?: string; datePublished?: string; dateModified?: string },
+): JsonLdNode {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Quiz",
+    name: q.name,
+    url: absoluteUrl(site, q.path),
+    inLanguage: q.lang,
+    educationalLevel: EDUCATIONAL_LEVEL[q.level],
+    learningResourceType: "Practice quiz",
+    educationalUse: "Exam practice",
+    interactivityType: "active",
+    isAccessibleForFree: true,
+    ...(q.subject ? { about: { "@type": "Thing", name: q.subject } } : {}),
+    numberOfQuestions: q.questionCount,
+    timeRequired: `PT${Math.max(1, Math.round(q.durationSec / 60))}M`,
+    ...(q.paperPath ? { isBasedOn: absoluteUrl(site, q.paperPath) } : {}),
+    ...(q.datePublished ? { datePublished: q.datePublished.slice(0, 10) } : {}),
+    ...(q.dateModified ? { dateModified: q.dateModified.slice(0, 10) } : {}),
+    provider: { "@type": "EducationalOrganization", name: SITE_NAME, url: absoluteUrl(site, "/") },
   };
 }
 

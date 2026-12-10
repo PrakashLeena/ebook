@@ -363,6 +363,10 @@ vi.mock("next/cache", async (importOriginal) => ({
 }));
 vi.mock("@/lib/seo/indexnow", () => ({ pingIndexNow: (u: string[]) => pingIndexNow(u) }));
 vi.mock("@/lib/seo/gone", () => ({ resetGoneSlugs: vi.fn() }));
+vi.mock("@/lib/seo/yearHub", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/seo/yearHub")>()),
+  relatedHubPaths: async () => [],
+}));
 
 describe("revalidateResourcePages", () => {
   beforeEach(() => {

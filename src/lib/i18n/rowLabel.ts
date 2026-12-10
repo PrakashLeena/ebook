@@ -37,7 +37,14 @@ export type RowView = {
   cover: { subject: string; year?: number; type: string; medium: string; variant: "paper" | "answer"; kind: PaperKind };
   /** Teaser of the elaboration that explains this paper (docs/14 R5.2 "Elaboration →" chip). */
   elaborationHref?: string;
+  /** docs/18 S6: published in the last 60 days → "New" badge. */
+  isNew?: boolean;
 };
+
+/** "New" window for papers (docs/18 S6). */
+export const NEW_FOR_MS = 60 * 86_400_000;
+export const isNewPaper = (publishedAt: string | undefined, now = Date.now()) =>
+  publishedAt != null && now - Date.parse(publishedAt) < NEW_FOR_MS;
 
 type Ctx = {
   lang: Lang;
@@ -100,6 +107,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     categorySlug: category?.slug ?? "",
     coverKey: r.coverKey,
     pages: r.pages,
+    isNew: isNewPaper(r.publishedAt),
     cover: {
       subject: ctx.subjectName ?? r.title[lang],
       year: r.year,

@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getPaperPracticeSet } from "@/lib/db/queries/practice";
+import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 import { practiceUrl } from "@/shared/mcq";
 import { notFound, permanentRedirect } from "next/navigation";
 
@@ -14,6 +15,7 @@ import {
   getCatalog,
   getRelatedResources,
   getResourceDetail,
+  getSubjectResources,
   type RelatedResources,
   type ResourceDetail,
 } from "@/lib/db/queries";
@@ -42,6 +44,8 @@ export type ResourcePageData = {
   isDefaultCategory: boolean;
   /** Published MCQ Practice made from this paper (docs/18 S5). */
   practiceHref?: string;
+  /** Teaser of an elaboration that explains this paper (docs/18 S6 description). */
+  elaborationHref?: string;
 };
 
 /**
@@ -63,7 +67,12 @@ export async function loadResourcePage(lang: Lang, slug: string, section: Resour
   const category = catalog.categories.find((c) => c.id === r.categoryId);
   if (!subject || !category) notFound();
   const source = r.sourceId ? catalog.sources.find((s) => s.id === r.sourceId) : undefined;
-  const [rel, practice] = await Promise.all([getRelatedResources(r), section === "paper" ? getPaperPracticeSet(r.id) : null]);
+  const [rel, practice, subjectItems] = await Promise.all([
+    getRelatedResources(r),
+    section === "paper" ? getPaperPracticeSet(r.id) : null,
+    section === "paper" ? getSubjectResources(r.subjectId, r.medium) : [], // cached list
+  ]);
+  const elaborationHref = elaborationLinks(splitSections(catalog, subjectItems).elaborations, lang).get(r.id);
 
   const stream = canonicalStream(subject);
   const defaultCat = defaultCategoryFor(categoriesFor(catalog, subject, stream), subject.level);
@@ -84,6 +93,7 @@ export async function loadResourcePage(lang: Lang, slug: string, section: Resour
     listHref,
     isDefaultCategory,
     ...(practice ? { practiceHref: practiceUrl(practice.medium, practice.slug) } : {}),
+    ...(elaborationHref ? { elaborationHref } : {}),
   };
 }
 

@@ -1,4 +1,4 @@
-import { BookOpenText, ChevronRight } from "lucide-react";
+import { BookOpenText, ChevronRight, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
 import { levelKeywords, medium } from "@/lib/seo/catalogText";
@@ -12,7 +12,8 @@ import { LocalizedPastPaperShortcuts } from "@/components/nav/PastPaperShortcuts
 import { samePathAllLangs } from "@/components/nav/PageShell";
 import { ZeroScrollShell } from "@/components/nav/ZeroScrollShell";
 import { LEVEL_ICON } from "@/components/ui/icons";
-import { LEVEL } from "@/shared/i18n/dictionary";
+import { hubYears, yearHubPath } from "@/lib/seo/yearHub";
+import { LEVEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { type Lang, LEVELS } from "@/shared/i18n/locales";
 import { t, tf, type UiKey } from "@/shared/i18n/ui";
 
@@ -37,6 +38,9 @@ export async function generateMetadata({ params }: PageProps<"/[lang]">): Promis
 /** "/[lang]" — level selector (A/L · O/L · Grades 6–10) + slim store row. Zero-scroll. */
 export default async function LevelPage({ params }: PageProps<"/[lang]">) {
   const lang: Lang = langParam((await params).lang);
+  // docs/18 S6: "Latest: 2025 A/L papers" → the newest A/L year hub (from the data, never hard-coded).
+  const latest = (await hubYears(lang, { level: "al" }))[0]?.year;
+  const row = "card row-lift card-press flex min-h-11 min-w-0 flex-1 items-center justify-between gap-1.5 px-3 text-sm font-semibold";
 
   return (
     <ZeroScrollShell
@@ -45,17 +49,25 @@ export default async function LevelPage({ params }: PageProps<"/[lang]">) {
       backHref="/"
       langPaths={samePathAllLangs("")}
       below={
-        <Link
-          href={`/${lang}/books`}
-          className="card row-lift card-press enter mx-auto mt-2.5 flex min-h-11 w-full max-w-[440px] shrink-0 items-center justify-between px-3.5 text-sm font-semibold sm:max-w-[1040px]"
-          style={{ "--i": LEVELS.length } as CSSProperties}
-        >
-          <span className="flex items-center gap-2">
-            <BookOpenText aria-hidden size={18} />
-            {t(lang, "storeLink")}
-          </span>
-          <ChevronRight aria-hidden size={18} className="text-ink-2" />
-        </Link>
+        <div className="enter mx-auto mt-2.5 flex w-full max-w-[440px] shrink-0 gap-2 sm:max-w-[1040px]" style={{ "--i": LEVELS.length } as CSSProperties}>
+          {latest ? (
+            <Link
+              href={yearHubPath(lang, { level: "al" }, latest)}
+              aria-label={tf(lang, "latestYearPapers", { year: `${latest} ${LEVEL_SHORT.al[lang]}` })}
+              className="latest-year-link card row-lift card-press flex min-h-11 shrink-0 items-center gap-1.5 px-3 text-[13px] font-bold whitespace-nowrap"
+            >
+              <Sparkles aria-hidden size={16} className="text-practice" />
+              {latest} {LEVEL_SHORT.al[lang]}
+            </Link>
+          ) : null}
+          <Link href={`/${lang}/books`} className={row}>
+            <span className="flex min-w-0 items-center gap-1.5">
+              <BookOpenText aria-hidden size={16} className="shrink-0" />
+              <span className="min-w-0 truncate">{t(lang, "storeLink")}</span>
+            </span>
+            <ChevronRight aria-hidden size={16} className="shrink-0 text-ink-2" />
+          </Link>
+        </div>
       }
     >
       <h1 className="sr-only">{t(lang, "chooseLevel")}</h1>

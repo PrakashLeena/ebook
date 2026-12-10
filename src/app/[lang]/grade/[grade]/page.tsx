@@ -5,6 +5,8 @@ import { levelKeywords, medium } from "@/lib/seo/catalogText";
 
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { SubjectList, SubjectRow, withPapersFirst } from "@/components/resources/SubjectRow";
+import { YearChips } from "@/components/resources/YearChips";
+import { hubYears, yearHubPath } from "@/lib/seo/yearHub";
 import { countsBySubject, getCatalog, getResourceStats, gradeSubjects, yearRangeBySubject } from "@/lib/db/queries";
 import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import { GRADES } from "@/shared/i18n/locales";
@@ -27,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/grade/[gra
     description: tf(lang, "seoDescGrade", { grade, medium: medium(lang), subjects: subjects.slice(0, 8).join(", ") }),
     path: `/${lang}/grade/${grade}`,
     langPaths: allLangPaths(`/grade/${grade}`),
-    keywords: levelKeywords(lang, "grade"),
+    keywords: levelKeywords(lang, "grade", (await hubYears(lang, { level: "grade", grade })).map((y) => y.year)),
     level: "grade",
   });
 }
@@ -38,7 +40,7 @@ export default async function GradeSubjectsPage({ params }: PageProps<"/[lang]/g
   const lang = langParam(p.lang);
   const grade = gradeParam(p.grade);
 
-  const [catalog, stats] = await Promise.all([getCatalog(), getResourceStats("grade", lang)]);
+  const [catalog, stats, hub] = await Promise.all([getCatalog(), getResourceStats("grade", lang), hubYears(lang, { level: "grade", grade })]);
   const subjects = gradeSubjects(catalog, grade, lang);
   const counts = countsBySubject(stats, grade);
   const years = yearRangeBySubject(stats, grade);
@@ -56,6 +58,7 @@ export default async function GradeSubjectsPage({ params }: PageProps<"/[lang]/g
       ]}
     >
       <h1 className="mb-2.5 text-[22px] leading-snug font-extrabold">{tf(lang, "subjectsHeading", { name: gradeName })}</h1>
+      <YearChips label={t(lang, "browseByYear")} years={hub.map((y) => y.year)} hrefOf={(y) => yearHubPath(lang, { level: "grade", grade }, y)} />
       <SubjectList>
         {withPapersFirst(subjects, (s) => counts.get(s.id) ?? 0).map((s) => (
           <SubjectRow

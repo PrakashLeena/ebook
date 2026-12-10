@@ -3,9 +3,12 @@ import { notFound, permanentRedirect } from "next/navigation";
 
 import { PageShell } from "@/components/nav/PageShell";
 import { PracticeApp } from "@/components/practice/PracticeApp";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
 import { getCatalog, getResourceDetail } from "@/lib/db/queries";
 import { getPracticeSet } from "@/lib/db/queries/practice";
 import { practiceStrings } from "@/lib/i18n/strings";
+import { quiz } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/pageMeta";
 import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import type { Lang } from "@/shared/i18n/locales";
@@ -73,6 +76,20 @@ export default async function PracticePage(props: Props) {
         { label: set.year ? String(set.year) : set.title[lang], href: path },
       ]}
     >
+      <JsonLd
+        data={quiz(siteConfig.url, {
+          name: set.title[lang],
+          path,
+          lang,
+          level: set.level,
+          subject: subject?.names.en,
+          questionCount: set.questionCount,
+          durationSec: set.durationSec,
+          paperPath: paper ? paperHref : undefined,
+          datePublished: set.publishedAt ?? undefined,
+          dateModified: set.updatedAt ?? undefined,
+        })}
+      />
       <h1 className="mb-3 text-[22px] leading-snug font-extrabold sm:text-3xl">{set.title[lang]}</h1>
       <PracticeApp
         slug={set.slug}

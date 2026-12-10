@@ -4,12 +4,14 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/nav/PageShell";
 import { SectionTabs } from "@/components/resources/SectionTabs";
 import { AlsoSearchedAs, GradeList } from "@/components/resources/SubjectPapers";
+import { YearHub } from "@/components/resources/YearHub";
 import { elaborationLinks, splitSections } from "@/lib/elaborations/section";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { gradeSubjectSeo } from "@/lib/seo/catalogText";
 import { collectionPage } from "@/lib/seo/jsonld";
 import { pageMetadata } from "@/lib/seo/pageMeta";
+import { hubYearParam, loadYearHub, yearHubMetadata } from "@/lib/seo/yearHub";
 import {
   catalogForStaticParams,
   categoryMap,
@@ -40,6 +42,19 @@ export async function generateStaticParams({ params }: { params: { lang: string 
   );
 }
 
+/**
+ * docs/18 S6: /[lang]/grade/[g]/[year] shares this dynamic segment (Next allows one name per
+ * level). A 4-digit value is a year hub — subject slugs are never all digits.
+ */
+async function yearHub(props: Props) {
+  const p = await props.params;
+  const year = hubYearParam(p.subject);
+  if (year == null) return null;
+  const d = await loadYearHub(langParam(p.lang), { level: "grade", grade: gradeParam(p.grade) }, year);
+  if (!d) notFound();
+  return d;
+}
+
 async function load(props: Props) {
   const p = await props.params;
   const lang = langParam(p.lang);
@@ -64,6 +79,8 @@ async function load(props: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
+  const hub = await yearHub(props);
+  if (hub) return yearHubMetadata(hub);
   const { lang, grade, subject, resources, seo, path } = await load(props);
   return pageMetadata({
     lang,
@@ -79,6 +96,8 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 /** "/[lang]/grade/[grade]/[subject]" — term tabs + source/category chips (client filter, URL state). */
 export default async function GradeSubjectPage(props: Props) {
+  const hub = await yearHub(props);
+  if (hub) return <YearHub d={hub} />;
   const { lang, grade, catalog, subject, resources, elaborations, seo, path } = await load(props);
   const elabFor = elaborationLinks(elaborations, lang);
   const ctx = { lang, sources: sourceMap(catalog), categories: categoryMap(catalog), subjectName: subject.names[lang] };

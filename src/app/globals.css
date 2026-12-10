@@ -1274,6 +1274,23 @@ html[data-papers-view="list"] .year-groups {
   inset: -4px 0;
   content: "";
 }
+/* docs/18 S6: "New" for papers published in the last 60 days. */
+.paper-card__new {
+  position: absolute;
+  top: 0.3rem;
+  left: 0.3rem;
+  border-radius: 999px;
+  background: var(--color-practice);
+  padding: 0.05rem 0.45rem;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}
+html[data-papers-view="list"] .paper-card__new {
+  display: none;
+}
 .paper-card__elab {
   position: absolute;
   bottom: 0.25rem;

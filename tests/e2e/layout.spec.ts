@@ -36,6 +36,7 @@ const ROUTES: { key: string; path: (lang: Lang) => string | null | Promise<strin
   { key: "/[lang]/books", path: (l) => `/${l}/books` },
   { key: "book page", path: (l) => discover(l, "book") },
   { key: "paper page", path: (l) => discover(l, "paper") },
+  { key: "year hub", path: (l) => discover(l, "yearhub") }, // docs/18 S6
   { key: "/[lang]/terms", path: (l) => `/${l}/terms` },
   { key: "/[lang]/login", path: (l) => `/${l}/login` },
   { key: "/[lang]/search?q=", path: (l) => `/${l}/search?q=physics` },
@@ -52,14 +53,16 @@ const ZERO_SCROLL = ["/", "/[lang]", "/[lang]/al", "/[lang]/grade"] as const;
 // ── Discovery of one real book / paper URL (data differs between CI seed and production) ──────────
 const found = new Map<string, string | null>();
 let discoveryPage: Page | undefined;
-async function discover(lang: Lang, kind: "book" | "paper" | "elaboration"): Promise<string | null> {
+async function discover(lang: Lang, kind: "book" | "paper" | "elaboration" | "yearhub"): Promise<string | null> {
   const key = `${lang}:${kind}`;
   if (found.has(key)) return found.get(key)!;
   const page = discoveryPage!;
-  if (kind === "elaboration") {
-    // Teasers are listed in the sitemap (the section that links them needs sign-in).
+  if (kind === "elaboration" || kind === "yearhub") {
+    // Teasers are listed in the sitemap (the section that links them needs sign-in); year hubs
+    // exist only where the data has papers of that year, so take the newest one listed.
     const xml = await (await page.request.get(`/sitemap/${lang}-0.xml`)).text();
-    const m = new RegExp(`https?://[^<]+(/${lang}/elaboration/[^<?#]+)<`).exec(xml);
+    const tail = kind === "yearhub" ? String.raw`(?:al|ol)/past-papers/\d{4}|grade/\d+/\d{4}` : `elaboration/[^<?#]+`;
+    const m = new RegExp(`https?://[^<]+(/${lang}/(?:${tail}))<`).exec(xml);
     found.set(key, m ? m[1] : null);
     return found.get(key)!;
   }

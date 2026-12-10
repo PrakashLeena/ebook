@@ -20,6 +20,7 @@ export const rowStrings = (lang: Lang): RowStrings => ({
   downloadStarted: t(lang, "downloadStarted"),
   elabAvailable: t(lang, "elabAvailable"),
   preview: t(lang, "preview"),
+  newBadge: t(lang, "newBadge"),
 });
 
 export const gradeBrowserStrings = (lang: Lang): GradeBrowserStrings => ({
