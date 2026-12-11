@@ -14,7 +14,7 @@ test("unknown practice set is a clean 404", async ({ page }) => {
 
 test("subject page still renders (practice tab only when sets exist)", async ({ page }) => {
   await page.goto("/ta/al/bio-maths/physics");
-  await expect(page.locator(".papers-list .paper-card").first()).toBeVisible();
+  await expect(page.locator(".year-card [data-year-row]").first()).toBeVisible();
   const tabs = page.locator('nav[aria-label] a[href*="/practice"]');
   console.log(`practice tab links: ${await tabs.count()}`);
 });

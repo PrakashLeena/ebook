@@ -162,10 +162,9 @@ export function SubjectPapers({
     body = <GradeList rows={inTab.map((r) => withElab(toRowView(r, ctx, "grade")))} catalog={catalog} lang={lang} showTerms />;
   } else {
     const rows = inTab.map((r) => withElab(toRowView(r, ctx, "paper")));
-    const toggle = <PapersViewToggle labels={{ grid: t(lang, "viewGrid"), list: t(lang, "viewList"), view: t(lang, "viewToggle") }} />;
     body = (
       <>
-        {active.supportsYearRange ? (
+        {active.supportsYearRange && (
           <YearRangeDownload
             stats={freeYearStats(inTab)}
             subjectId={subject.id}
@@ -173,10 +172,7 @@ export function SubjectPapers({
             medium={lang}
             siteKey={turnstileSiteKey()}
             strings={yearRangeStrings(lang)}
-            trailing={toggle}
           />
-        ) : (
-          <div className="my-2 flex justify-end">{toggle}</div>
         )}
         <ResourceList rows={rows} lang={lang} strings={strings} />
       </>

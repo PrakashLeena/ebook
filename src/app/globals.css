@@ -1601,3 +1601,92 @@ html[data-papers-view="list"] .paper-card__elab {
     flex-basis: 100%;
   }
 }
+
+/* ── docs/20 U2: one card per year (paper + marking scheme). Phones: 1 column, 48px thumbnails. ── */
+.year-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+@media (min-width: 768px) {
+  .year-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+}
+@media (min-width: 1280px) {
+  .year-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.year-card {
+  min-width: 0;
+  padding: 0.5rem 0.6rem 0.6rem;
+}
+.year-card__head {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--color-ink);
+}
+.year-card__rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.year-row__thumb {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+.year-row__thumb .paper-cover {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  justify-content: center;
+  align-items: center;
+  padding: 0.15rem;
+  container-type: normal;
+}
+.year-row__thumb .paper-cover::before,
+.year-row__thumb .paper-cover__subject,
+.year-row__thumb .paper-cover__type,
+.year-row__thumb .paper-cover__medium {
+  display: none;
+}
+.year-row__thumb .paper-cover__year {
+  font-size: 0.8rem;
+  text-align: center;
+}
+.year-row__name {
+  overflow-wrap: anywhere;
+}
+.year-row__eye {
+  display: inline-flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: var(--color-ink-2);
+}
+.year-row__eye:hover {
+  background: rgb(27 42 74 / 0.08);
+  color: var(--color-ink);
+}
+.year-row__new {
+  border-radius: 999px;
+  background: var(--color-free-tint);
+  padding: 0.1rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--color-free);
+}

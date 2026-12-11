@@ -29,6 +29,8 @@ export type RowView = {
   isPaid: boolean;
   price?: string;
   year?: number;
+  /** Paper part (full, part-1…, marking-scheme, answers) — orders the rows inside a year card (docs/20 U2). */
+  part?: string;
   term?: Term;
   sourceSlug?: string;
   categorySlug: string;
@@ -102,6 +104,7 @@ export function toRowView(r: ResourceItem, ctx: Ctx, style: "paper" | "grade"): 
     isPaid: r.isPaid,
     price: r.isPaid && r.priceCents ? formatPrice(r.priceCents, lang) : undefined,
     year: r.year,
+    part: r.part,
     term: r.term,
     sourceSlug: source?.slug,
     categorySlug: category?.slug ?? "",

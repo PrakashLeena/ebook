@@ -8,12 +8,14 @@ import { expect, ownConsoleErrors, test } from "./fixtures";
  * The CDN file is replaced by a local fixture PDF (page.route), so the test never depends on R2.
  */
 const SUBJECT = "/ta/al/bio-maths/physics";
+/** Year hub: still uses the grid cards (hover pop-forward, docs/19 T3); the subject page uses year cards (docs/20 U2). */
+const HUB = "/ta/al/past-papers/2023";
 /** A live free paper of the subject (papers can be deleted — never hard-code one). */
 let PAPER = "";
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage();
   await page.goto(SUBJECT);
-  PAPER = (await page.locator(".paper-card .paper-cover-link").first().getAttribute("href"))!;
+  PAPER = (await page.locator(".year-row__thumb").first().getAttribute("href"))!;
   await page.close();
   expect(PAPER).toMatch(/^\/ta\/paper\//);
 });
@@ -99,7 +101,7 @@ test("preview | phone: viewer fills the screen, sticky Download, no horizontal o
 
 test("preview | cards: hover pops the card forward and shows only Preview (docs/19 T3)", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto(SUBJECT);
+  await page.goto(HUB);
   const card = page.locator(".paper-card").first();
   const cover = card.locator(".paper-card__cover");
   await cover.hover();
@@ -124,7 +126,7 @@ test.describe("reduced motion", () => {
   test("preview | cards: no transform with prefers-reduced-motion", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto(SUBJECT);
+    await page.goto(HUB);
     const card = page.locator(".paper-card").first();
     await card.locator(".paper-card__cover").hover();
     await expect(card.locator(".paper-card__hover")).toHaveCSS("opacity", "1");
@@ -134,8 +136,15 @@ test.describe("reduced motion", () => {
 
 test.describe("touch", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 360, height: 640 } });
-  test("preview | cards: 👁 on the cover opens the preview on touch screens", async ({ page }) => {
+  test("preview | year rows: 👁 opens the preview on touch screens (docs/20 U2)", async ({ page }) => {
     await page.goto(SUBJECT);
+    const rowEye = page.locator(".year-row__eye").first();
+    await expect(rowEye).toBeVisible();
+    const href = await rowEye.getAttribute("href");
+    expect(href).toMatch(/\/paper\/.+#preview$/);
+  });
+  test("preview | cards: 👁 on the cover opens the preview on touch screens", async ({ page }) => {
+    await page.goto(HUB);
     const eye = page.locator(".paper-card__eye").first();
     await expect(eye).toBeVisible();
     await expect(page.locator(".paper-card__hover").first()).toBeHidden();
