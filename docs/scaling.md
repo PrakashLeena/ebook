@@ -33,16 +33,10 @@ These routes are dynamic (ƒ), and each has a reason:
 - **ZIP bundles and paid files**: short presigned GETs on the private bucket (ZIP 300 s, paid ≤ 120 s). These are not cacheable by design.
 - **Search index** (`/api/search-index`): `public, max-age=300, s-maxage=3600, stale-while-revalidate=86400`.
 - **Mobile API** (`/api/v1/*`): `s-maxage=3600, stale-while-revalidate=86400`.
-- **[owner] Cloudflare is not caching yet.** The files answer `cf-cache-status: DYNAMIC`, so every
-  download goes back to R2 (each read is a Class B operation). To fix it, in Cloudflare → *slbook.website* → **Caching → Cache Rules → Create rule**:
-  - Name: `files CDN cache everything`
-  - When: *Hostname* **equals** `files.slbook.website`
-  - Then:
-    - Cache eligibility **Eligible for cache**
-    - Edge TTL **Use cache-control header if present, otherwise 1 month**
-    - Browser TTL **Respect origin**
-  - This is safe because the host serves only the public bucket: private files use `*.r2.cloudflarestorage.com` presigned URLs. Replaced files always get a new key, so `immutable` never serves a stale file.
-  - Check it afterwards: `curl -sI https://files.slbook.website/<any pdf>` should show `cf-cache-status: HIT` on the second request.
+- **DONE (owner, Dec 2026):** Cloudflare Cache Rule on `files.slbook.website` ("Eligible for cache",
+  Edge TTL from origin / 1 month) — verified MISS → HIT on a GET; the public `r2.dev` URL is
+  disabled; the old `ebook-bay-two.vercel.app` host 308-redirects to `https://www.slbook.website/`.
+  (A `curl -I` HEAD still reports `DYNAMIC` — Cloudflare does not cache HEAD; check with GET.)
 
 ## 3. Rate limits under load (S7.3)
 
@@ -55,13 +49,20 @@ Before this change, every limited request wrote to MongoDB (one `findOneAndUpdat
    - Auth (OTP), checkout, payments, library, saved, contact and admin always use MongoDB.
 3. **The MongoDB pool** per serverless instance went from 10 to **5**, with `maxIdleTimeMS 60 s`.
 
-**[owner] Vercel Firewall rules.** Set them up in Project → **Firewall → Configure → + New Rule**. For each rule:
-- Action **Rate Limit**
-- Algorithm **Fixed Window**
-- Key **IP address**
-- Then action **Too Many Requests (429)**
+**[owner] Vercel Firewall — Hobby plan (now).** Hobby allows only **one** rate-limit rule per
+project. Project → **Firewall → Configure → + New Rule**:
 
-Some window lengths may need the Pro plan.
+- Name **public-api-shield**
+- If (OR): Request Path *starts with* `/api/download` · *starts with* `/api/v1/` · *starts with*
+  `/api/practice/` · *equals* `/api/search-index` · *equals* `/api/health`
+- Then **Rate Limit**: Fixed Window **60 s**, **120 requests**, key **IP address**, action **429**
+
+On Hobby, **`RATE_LIMIT_PUBLIC_STORE` stays `mongo`**: this rule is only an outer shield against
+floods; the per-route limits in code (MongoDB + in-memory pre-check) stay authoritative.
+Sri Lankan mobile networks put many phones behind one IP (carrier-grade NAT), so per-IP limits must
+stay generous — a whole school or town can share one address.
+
+**After upgrading to Pro** (several rules allowed) replace it with these five:
 
 | Name | If | Limit |
 |---|---|---|
@@ -71,8 +72,8 @@ Some window lengths may need the Pro plan.
 | search-index | Request Path *equals* `/api/search-index` | 30 requests / 60 s |
 | health | Request Path *equals* `/api/health` | 30 requests / 60 s |
 
-After saving and publishing the rules, set `RATE_LIMIT_PUBLIC_STORE=memory` in the Vercel
-Production env and redeploy. If the rules are ever removed, set it back to `mongo`.
+Only then set `RATE_LIMIT_PUBLIC_STORE=memory` in the Vercel Production env and redeploy (back to
+`mongo` if the rules are ever removed).
 
 ## 4. Hosting limits & costs (S7.4 — report only) [owner]
 
@@ -124,10 +125,9 @@ Most of the download bandwidth goes through Cloudflare/R2, not Vercel:
 | R2 | 0–2 |
 | **Total** | **about US$30–80** |
 
-## 5. Load test (S7.5)
+## 5. Load test (S7.5) — DEFERRED
 
-Run this against a **preview deployment only**, never production, and only with the owner's approval.
-
-- Tool: k6. Ramp from 200 to 1 000 virtual users over 5 minutes.
-- Pages and endpoints: home, a subject page, a paper page, `/api/download/:id`, `/api/search-index`.
-- Report: p95 latency, error rate, function invocations, and peak Atlas connections.
+No load test while on Vercel Hobby (it would eat the plan's monthly usage and could pause the
+live site). After moving to a paid plan: run `tests/load/k6-spike.js` with **`PEAK=300` only**,
+against a **preview deployment whose Preview `MONGODB_URI` is a separate test cluster** filled by
+`npm run loadtest:copy -- --apply` — never production.
