@@ -7,13 +7,14 @@ import { useMemo, useState } from "react";
 import { parseFileName } from "@/lib/admin/filenameParser";
 import type { LabelDictionaryData } from "@/lib/admin/labelDictionary";
 import type { AdminCatalog } from "@/lib/admin/queries";
-import { isAlwaysFreeCategory } from "@/shared/categories";
+import { DEFAULT_ELAB_PRICE_CENTS, ELABORATIONS, isAlwaysFreeCategory } from "@/shared/categories";
 import { STREAM } from "@/shared/i18n/dictionary";
 import { generateLabels } from "@/shared/i18n/labels";
 import { LANGS, type Lang, type Level, LEVELS, PARTS, type Part, STREAMS, type Stream, type Term } from "@/shared/i18n/locales";
 import { BULK_MAX } from "@/lib/validation/admin.schema";
 
 import { adminApi, describeError } from "./adminApi";
+import { BulkElaborations } from "./BulkElaborations";
 import { buttonClass, Field, inputClass, TableWrap } from "./ui";
 import { uploadThumbnail } from "./thumbnail";
 import { findDuplicates, formatMb, sha256File, type UploadRef, uploadPdf } from "./upload";
@@ -63,6 +64,8 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
   );
   const category = catalog.categories.find((c) => c.id === categoryId);
   const source = catalog.sources.find((s) => s.id === sourceId);
+  /** docs/20 U3: Elaborations take HTML (+ mobile + audio) groups, created as Draft / Paid at the default price. */
+  const isElab = category?.slug === ELABORATIONS;
   const usesGrade = level === "grade" || (level === "ol" && category?.slug === "term-papers");
 
   const labelDict = useMemo(() => ({ ...dict, grade: (g: number) => dict.grade[g] ?? dict.grade[6] }), [dict]);
@@ -252,6 +255,7 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
             ))}
           </select>
         </Field>
+        {isElab ? null : (
         <Field label="Source">
           <select className={inputClass} value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
             <option value="">None</option>
@@ -264,6 +268,8 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
               ))}
           </select>
         </Field>
+        )}
+        {isElab ? null : (
         <Field label="Pricing">
           {isAlwaysFreeCategory(category?.slug) ? (
             <span className="text-sm text-ink-2">Always free (paper category)</span>
@@ -276,14 +282,27 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
             </span>
           )}
         </Field>
+        )}
+        {isElab ? null : (
         <Field label="Create as">
           <select className={inputClass} value={status} onChange={(e) => setStatus(e.target.value as "draft" | "published")}>
             <option value="draft">Draft</option>
             <option value="published">Published</option>
           </select>
         </Field>
+        )}
       </section>
 
+      {isElab ? (
+        <BulkElaborations
+          medium={medium}
+          level={level}
+          subjectId={subjectId}
+          categoryId={categoryId}
+          defaultPriceCents={category?.defaultPriceCents ?? DEFAULT_ELAB_PRICE_CENTS}
+        />
+      ) : (
+      <>
       <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line p-5 text-center text-sm text-ink-2">
         <FileUp aria-hidden size={22} />
         2. Choose up to {BULK_MAX} PDFs — year and part are read from the file names (e.g. physics_2022_p1.pdf, physics_2022_ms.pdf)
@@ -389,6 +408,8 @@ export function BulkUpload({ catalog, dict }: { catalog: AdminCatalog; dict: Lab
         </button>
         {message ? <span className="text-sm">{message}</span> : null}
       </div>
+      </>
+      )}
     </div>
   );
 }

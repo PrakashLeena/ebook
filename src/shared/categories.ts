@@ -21,6 +21,8 @@ export function isAlwaysFreeCategory(slug: string | null | undefined): boolean {
 /** Elaborations (docs/13 B2, docs/14 R1/R2): paid by default, always in the private bucket (free
  *  ones too — they need sign-in), never downloadable from the public CDN. */
 export const ELABORATIONS = "elaborations";
+/** Default price of a new elaboration (Rs 500) — used by the single and the bulk upload. */
+export const DEFAULT_ELAB_PRICE_CENTS = 50_000;
 export const isElaborations = (slug: string | null | undefined) => slug === ELABORATIONS;
 
 /** Shown when someone tries to make a paper paid. */

@@ -9,7 +9,7 @@ import { ElabFileError, finaliseElabAudio, finaliseElabHtml } from "@/lib/elabor
 import { deleteObject } from "@/lib/r2/objects";
 import { audit } from "@/lib/security/audit";
 import type { CreateElaborationInput, ElabAdminFormat, UpdateElaborationInput } from "@/lib/validation/elaboration.schema";
-import { ALWAYS_FREE_CATEGORY_SLUGS, ELABORATIONS } from "@/shared/categories";
+import { ALWAYS_FREE_CATEGORY_SLUGS, DEFAULT_ELAB_PRICE_CENTS, ELABORATIONS } from "@/shared/categories";
 import { buildFileName, generateLabels, uniqueSlug } from "@/shared/i18n/labels";
 import type { Lang, Term } from "@/shared/i18n/locales";
 
@@ -18,7 +18,7 @@ import { type Actor, AdminError, assertMeta, labelInput, loadRefs, type Meta, oi
 import { revalidateResourcePages, revalidateResources } from "./revalidate";
 
 /** docs/14: elaborations are Paid by default at Rs 500 unless the category says otherwise. */
-export const DEFAULT_ELAB_PRICE_CENTS = 50_000;
+export { DEFAULT_ELAB_PRICE_CENTS };
 
 const HTML_FORMATS = ["html-notes", "html-video"] as const;
 
