@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-import { expect, test } from "./fixtures";
+import { addSessionCookie, expect, test } from "./fixtures";
 
 /**
  * Layout guard (docs/11 §3.4): every route × width × language must have
@@ -166,8 +166,7 @@ for (const lang of LANGS) {
         const path = await route.path(lang);
         test.skip(path == null, route.auth ? "set E2E_STUDENT_COOKIE to check signed-in pages" : `no ${route.key} found for ${lang}`);
         if (route.auth && STUDENT_COOKIE) {
-          const eq = STUDENT_COOKIE.indexOf("=");
-          await context.addCookies([{ name: STUDENT_COOKIE.slice(0, eq), value: STUDENT_COOKIE.slice(eq + 1), url: baseURL! }]);
+          await addSessionCookie(context, baseURL!, STUDENT_COOKIE);
         }
         await page.setViewportSize({ width, height: width < 768 ? 740 : 900 });
         const res = await page.goto(path!, { waitUntil: "load" });

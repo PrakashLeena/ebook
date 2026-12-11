@@ -233,9 +233,9 @@ export const ui = {
     ta: "உண்மையான கடந்தகால வினாத்தாள்களிலிருந்து நேர வரம்புடன் MCQ பயிற்சி — இலவசம், விடைகளும் விளக்கங்களும் உடனடியாக.",
   },
   practiceHubEmpty: {
-    en: "No MCQ practice in this medium yet — new sets are added regularly.",
-    si: "මෙම මාධ්‍යයෙන් තවම MCQ පුහුණුවක් නැත — නව කට්ටල නිතර එක් කෙරේ.",
-    ta: "இந்த மொழிமூலத்தில் இன்னும் MCQ பயிற்சி இல்லை — புதிய தொகுப்புகள் தொடர்ந்து சேர்க்கப்படும்.",
+    en: "Practice sets are coming soon — new MCQ sets are added regularly.",
+    si: "පුහුණු කට්ටල ඉක්මනින් එනවා — නව MCQ කට්ටල නිතර එක් කෙරේ.",
+    ta: "பயிற்சித் தொகுப்புகள் விரைவில் வரும் — புதிய MCQ தொகுப்புகள் தொடர்ந்து சேர்க்கப்படும்.",
   },
   practiceThisPaper: { en: "Practice this paper (MCQ)", si: "මෙම ප්\u200dරශ්න පත්\u200dරය පුහුණු වන්න (MCQ)", ta: "இந்த வினாத்தாளைப் பயிற்சி செய் (MCQ)" },
   practiceQuestions: { en: "{n} questions", si: "ප්\u200dරශ්න {n}", ta: "{n} வினாக்கள்" },

@@ -69,6 +69,9 @@ describe("decide", () => {
     expect(decide("/si/elaborations")).toEqual({ kind: "student-page", lang: "si", next: "/si/elaborations" });
     expect(decide("/ta/elaborations", "?type=video&x=1")).toEqual({ kind: "student-page", lang: "ta", next: "/ta/elaborations?type=video" });
     expect(decide("/ta/elaborations/extra").kind).not.toBe("student-page");
+    // docs/20 U5: an explicit type=notes survives the sign-in redirect (it used to be dropped).
+    expect(decide("/ta/elaborations", "?type=notes")).toEqual({ kind: "student-page", lang: "ta", next: "/ta/elaborations?type=notes" });
+    expect(decide("/en/al/bio-maths/physics/elaborations", "?type=notes&year=2021")).toMatchObject({ next: "/en/al/bio-maths/physics/elaborations?type=notes&year=2021" });
   });
 
   it("does not gate the teaser, papers or shallow look-alikes", () => {

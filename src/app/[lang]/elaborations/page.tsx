@@ -27,13 +27,13 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 /** "/[lang]/elaborations?type=notes|video" — the medium-wide Elaborations hub (docs/16 N2). */
 export default async function ElaborationsHubPage(props: Props) {
   const lang = langParam((await props.params).lang);
-  const { type } = sectionQuery(await props.searchParams);
+  const { type, explicitType } = sectionQuery(await props.searchParams);
   const catalog = await getCatalog();
   const categoryId = catalog.categories.find((c) => c.slug === "elaborations")?.id;
   // Public, cached list — started before the session check (docs/16 F3 pattern).
   const itemsPromise: Promise<HubItem[]> = categoryId ? getCategoryResources(categoryId, lang) : Promise.resolve([]);
   const base = `/${lang}/elaborations`;
-  const session = await requireStudentPage(lang, sectionPath(base, { type }));
+  const session = await requireStudentPage(lang, sectionPath(base, { type, explicitType }));
   const user = session.user as AppUser;
   const [{ items, access }, profile] = await Promise.all([
     itemsPromise.then(async (items) => ({ items, access: await elabAccess(user.id, items) })),

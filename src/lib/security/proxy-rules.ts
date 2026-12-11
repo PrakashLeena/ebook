@@ -99,7 +99,8 @@ function isElaborationsSection(segments: string[]): boolean {
 function elaborationsNext(pathname: string, search: string): string {
   const q = new URLSearchParams(search);
   const out = new URLSearchParams();
-  if (q.get("type") === "video") out.set("type", "video");
+  const type = q.get("type");
+  if (type === "video" || type === "notes") out.set("type", type); // an explicit `notes` is kept too (docs/20 U5)
   const year = Number(q.get("year"));
   if (Number.isInteger(year) && year >= 1990 && year <= 2100) out.set("year", String(year));
   const s = out.toString();

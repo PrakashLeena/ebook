@@ -35,18 +35,20 @@ export function elaborationLinks(elaborations: ResourceItem[], lang: Lang): Map<
 }
 
 /** The section URL with its (validated) query — the sign-in `next` and the canonical link. */
-export function sectionPath(sectionHref: string, q: { type: ElabType; year?: number }): string {
+export function sectionPath(sectionHref: string, q: { type: ElabType; year?: number; explicitType?: boolean }): string {
   const p = new URLSearchParams();
-  if (q.type === "video") p.set("type", "video");
+  // `notes` is the default and is normally left out; a link that asked for it explicitly keeps it (docs/20 U5).
+  if (q.type === "video" || q.explicitType) p.set("type", q.type);
   if (q.year != null) p.set("year", String(q.year));
   const s = p.toString();
   return s ? `${sectionHref}?${s}` : sectionHref;
 }
 
 /** `?type=` and `?year=` of the Elaborations section, validated (anything else → defaults). */
-export function sectionQuery(query: Record<string, string | string[] | undefined>): { type: ElabType; year?: number } {
+export function sectionQuery(query: Record<string, string | string[] | undefined>): { type: ElabType; year?: number; explicitType: boolean } {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
-  const type = one(query.type) === "video" ? "video" : "notes";
+  const raw = one(query.type);
+  const type = raw === "video" ? "video" : "notes";
   const y = Number(one(query.year));
-  return { type, year: Number.isInteger(y) && y >= 1990 && y <= 2100 ? y : undefined };
+  return { type, explicitType: raw === "video" || raw === "notes", year: Number.isInteger(y) && y >= 1990 && y <= 2100 ? y : undefined };
 }
