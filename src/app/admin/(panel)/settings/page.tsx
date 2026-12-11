@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 
-import { ADMIN_SETTINGS } from "@/components/admin/AdminNav";
+import { ADMIN_SETTINGS } from "@/components/admin/nav-links";
 import { PageTitle } from "@/components/admin/ui";
 import { requireAdminPage } from "@/lib/auth/session";
 
