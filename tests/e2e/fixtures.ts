@@ -1,4 +1,4 @@
-import { type Page, test as base } from "@playwright/test";
+import { type BrowserContext, type Page, test as base } from "@playwright/test";
 
 export { expect } from "@playwright/test";
 
@@ -38,3 +38,15 @@ export const test = base.extend<{ preloader: boolean }>({
     await provide(context);
   },
 });
+
+/**
+ * Adds a "name=value" session cookie to the context. A production build names it `__Secure-…`,
+ * which browsers only accept as Secure (127.0.0.1 counts as a secure context).
+ */
+export async function addSessionCookie(context: BrowserContext, baseURL: string, raw: string): Promise<void> {
+  const eq = raw.indexOf("=");
+  const name = raw.slice(0, eq);
+  const value = raw.slice(eq + 1);
+  if (name.startsWith("__Secure-")) await context.addCookies([{ name, value, domain: new URL(baseURL).hostname, path: "/", secure: true }]);
+  else await context.addCookies([{ name, value, url: baseURL }]);
+}

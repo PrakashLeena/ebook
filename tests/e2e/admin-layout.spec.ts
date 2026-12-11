@@ -1,4 +1,4 @@
-import { expect, ownConsoleErrors, test } from "./fixtures";
+import { addSessionCookie, expect, ownConsoleErrors, test } from "./fixtures";
 
 /**
  * docs/15 P2 admin layout guard at 390 (phone) and 1280 (desktop): no horizontal overflow, no
@@ -39,8 +39,7 @@ for (const path of [...PUBLIC, ...SIGNED_IN]) {
     test(`layout | admin | ${path} | ${width}`, async ({ page, context, baseURL }) => {
       test.skip(auth && !ADMIN_COOKIE, "set E2E_ADMIN_COOKIE to check signed-in admin pages");
       if (auth && ADMIN_COOKIE) {
-        const eq = ADMIN_COOKIE.indexOf("=");
-        await context.addCookies([{ name: ADMIN_COOKIE.slice(0, eq), value: ADMIN_COOKIE.slice(eq + 1), url: baseURL! }]);
+        await addSessionCookie(context, baseURL!, ADMIN_COOKIE);
       }
       const errors = ownConsoleErrors(page, new URL(baseURL!).origin);
       await page.setViewportSize({ width, height: width < 768 ? 844 : 900 });

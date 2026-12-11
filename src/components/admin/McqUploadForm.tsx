@@ -1,8 +1,11 @@
 "use client";
 
-import { AlertTriangle, CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+
+import { interactiveToJson, isInteractiveMcqHtml } from "@/lib/mcq/interactive";
+import { extractInteractive } from "@/lib/mcq/interactiveSandbox";
 
 import { adminApi, describeError } from "./adminApi";
 import { useAdminToast } from "./AdminToast";
@@ -12,6 +15,10 @@ type Paper = { id: string; title: string; year: number | null; medium: string; s
 type Issue = { level: "error" | "warning"; message: string; q?: number; line?: number };
 type PreviewQ = { n: number; text: string; options: { key: string; text: string }[]; answer: string | null; explanation: string | null; layout: string; images: number };
 type Preview = { issues: Issue[]; titleHint: string | null; yearHint: number | null; durationSec: number | null; canPublish: boolean; questions: PreviewQ[] };
+
+/** Vercel rejects request bodies over 4.5 MB; stay under it. */
+const BODY_LIMIT = 4_400_000;
+type Interactive = { questions: number; images: number; widgets: number; payloadBytes: number };
 
 const readText = (f: File) => f.text();
 const readDataUrl = (f: File) =>
@@ -24,6 +31,8 @@ const readDataUrl = (f: File) =>
 
 /**
  * docs/18 S5 upload: pick the past paper, drop the standardized MCQ HTML (or JSON + its images),
+ * or an Interactive MCQ HTML (docs/20 U4: `const Q=[…]`, read in a locked iframe in THIS browser —
+ * the server never runs uploaded JavaScript — and converted to the JSON upload),
  * Check → the server's own parse is shown as a preview table with errors / warnings (JSON errors
  * carry line numbers) → Save draft or Publish. The server parses the file again on save.
  */
@@ -34,6 +43,8 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
   const [filter, setFilter] = useState("");
   const [paperId, setPaperId] = useState(initialPaperId);
   const [file, setFile] = useState<{ name: string; format: "json" | "html"; source: string } | null>(null);
+  const [interactive, setInteractive] = useState<Interactive | null>(null);
+  const [reading, setReading] = useState(false);
   const [images, setImages] = useState<Record<string, string>>({});
   const [minutes, setMinutes] = useState(120);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -61,6 +72,36 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
     durationSec: Math.round(minutes * 60),
     ...extra,
   });
+
+  async function pickFile(f: File | undefined) {
+    setPreview(null);
+    setInteractive(null);
+    setError(null);
+    if (!f) return setFile(null);
+    if (f.size > 3_000_000) return setError("File too large (max 3 MB)");
+    const source = await readText(f);
+    if (/\.json$/i.test(f.name)) {
+      setImages({});
+      return setFile({ name: f.name, format: "json", source });
+    }
+    if (!isInteractiveMcqHtml(source)) {
+      setImages({});
+      return setFile({ name: f.name, format: "html", source });
+    }
+    setFile(null);
+    setImages({});
+    setReading(true);
+    const out = await extractInteractive(source);
+    setReading(false);
+    if (!out.ok) return setError(out.error);
+    const c = interactiveToJson(out.message);
+    if (c.problems.length) return setError(c.problems.join("; "));
+    const payloadBytes = JSON.stringify({ format: "json", source: c.json, images: c.images }).length;
+    if (payloadBytes > BODY_LIMIT) return setError(`The converted file is ${(payloadBytes / 1e6).toFixed(1)} MB; the upload limit is about 4.4 MB. Remove or shrink images.`);
+    setImages(c.images);
+    setInteractive({ questions: c.questions, images: Object.keys(c.images).length, widgets: c.widgets, payloadBytes });
+    setFile({ name: f.name, format: "json", source: c.json });
+  }
 
   async function check() {
     if (!file || !paperId) return;
@@ -113,21 +154,20 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
       <Card title="2 · File">
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm font-semibold">
-            Standardized MCQ HTML or JSON
-            <input
-              type="file"
-              accept=".html,.htm,.json,text/html,application/json"
-              className="text-sm"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                setPreview(null);
-                if (!f) return setFile(null);
-                if (f.size > 3_000_000) return setError("File too large (max 3 MB)");
-                setFile({ name: f.name, format: /\.json$/i.test(f.name) ? "json" : "html", source: await readText(f) });
-              }}
-            />
+            Standardized MCQ HTML, Interactive MCQ HTML, or JSON
+            <input type="file" accept=".html,.htm,.json,text/html,application/json" className="text-sm" data-mcq-file onChange={(e) => void pickFile(e.target.files?.[0])} />
           </label>
-          {file?.format === "json" ? (
+          {reading ? (
+            <p className="flex items-center gap-1.5 text-sm text-ink-2">
+              <Loader2 aria-hidden size={15} className="animate-spin" /> Reading the Interactive file in a sandbox…
+            </p>
+          ) : null}
+          {interactive ? (
+            <p data-mcq-interactive className="rounded-lg bg-paper p-2 text-sm">
+              Interactive MCQ HTML detected: questions are extracted in a sandbox. Found {interactive.questions} questions, {interactive.images} images, payload {(interactive.payloadBytes / 1e6).toFixed(2)} MB.
+            </p>
+          ) : null}
+          {file?.format === "json" && !interactive ? (
             <label className="flex flex-col gap-1 text-sm font-semibold">
               Images named in the JSON (&quot;image&quot;: &quot;q1.png&quot;)
               <input
@@ -150,7 +190,7 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
             <input className={inputClass} type="number" min={5} max={240} value={minutes} onChange={(e) => setMinutes(Number(e.target.value) || 120)} />
           </label>
           <div>
-            <button type="button" className={buttonClass} disabled={!file || !paperId || busy !== null} onClick={check}>
+            <button type="button" className={buttonClass} disabled={!file || !paperId || busy !== null || reading} onClick={check}>
               {busy === "check" ? <Loader2 aria-hidden size={15} className="animate-spin" /> : null}
               Check file
             </button>
@@ -163,6 +203,16 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
       {preview ? (
         <Card title={`3 · Preview — ${preview.questions.length} questions`}>
           {preview.titleHint ? <p className="mb-2 text-sm text-ink-2">File title: {preview.titleHint}</p> : null}
+          {interactive ? (
+            <p data-mcq-banner className="mb-3 rounded-lg bg-paid-tint p-2 text-sm font-semibold text-paid">
+              Check answers against the marking scheme before publishing.
+            </p>
+          ) : null}
+          {interactive?.widgets ? (
+            <p className="mb-2 flex items-start gap-1.5 text-sm text-ink-2">
+              <Info aria-hidden size={15} className="mt-0.5 shrink-0" /> Interactive widgets are not used in Practice ({interactive.widgets} dropped).
+            </p>
+          ) : null}
           {errors.length || warnings.length ? (
             <ul className="mb-3 flex flex-col gap-1 text-sm">
               {[...errors, ...warnings].slice(0, 80).map((i, idx) => (

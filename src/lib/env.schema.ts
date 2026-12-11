@@ -48,6 +48,8 @@ export const serverEnvSchema = z.object({
   R2_ACCOUNT_ID: opt(z.string().min(1)),
   R2_ACCESS_KEY_ID: opt(z.string().min(1)),
   R2_SECRET_ACCESS_KEY: opt(z.string().min(1)),
+  /** Local testing only: point the S3 client at a local stub instead of Cloudflare (never set in production). */
+  R2_ENDPOINT: opt(z.url()),
   R2_PUBLIC_BUCKET: withDefault(z.string().min(3), "ebook-public"),
   R2_PRIVATE_BUCKET: withDefault(z.string().min(3), "ebook-private"),
   R2_PRESIGN_GET_TTL: withDefault(z.coerce.number().int().min(60).max(120), 90),

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ta"><head><meta charset="utf-8"><title>2021 A/L Physics I – MCQ Interactive (test fixture)</title>
+<style>.q{border:1px solid #ccc;padding:8px;margin:8px}.opt{display:block}</style></head><body><main>
+<h1>2021 A/L Physics I – MCQ (Interactive)</h1>
+<div id="app"></div>
+</main>
+<script>
+const IMG={'f44': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='};
+const IM=(k,w)=>`<img src='${IMG[k]}' style='max-width:100%;${w?`width:${w}px;`:''}background:#fff;border-radius:6px'>`;
+const nand=()=>`<svg viewBox="0 0 120 60" width="120" xmlns="http://www.w3.org/2000/svg"><path d="M10 10h40v40h-40z" fill="none" stroke="currentColor"/><circle cx="60" cy="30" r="4" fill="none" stroke="currentColor"/></svg>`;
+const vt=(label,h)=>`<svg viewBox="0 0 80 60" width="80" xmlns="http://www.w3.org/2000/svg"><rect x="10" y="${60-h}" width="20" height="${h}" fill="#2f5bea"/><text x="40" y="30" font-size="10">${label}</text></svg>`;
+const sup=s=>s;
+const Q=[
+{t:'ஒரு பொருள் உருவில் காட்டப்பட்டுள்ளது. யாது?',d:IM('f44',120),o:['ஒன்று','இரண்டு','மூன்று','நான்கு','ஐந்து'],a:1,e:'விளக்கம் ஒன்று.',w:w1},
+{t:'தரப்பட்டுள்ள சுற்று சமவலுவுள்ளது',d:nand(),o:['NOT','OR','AND','NOR','EXOR'],a:0,e:'NAND with joined inputs is NOT.',w:w1},
+{t:'Which graph shows the speed?',o:[vt('M20',20),vt('M30',30),vt('M40',40),vt('M50',50),vt('M60',55)],a:4,e:'The last one.',w:w1}
+];
+const app=document.getElementById('app');
+Q.forEach((q,i)=>{const d=document.createElement('div');d.className='q';d.innerHTML='<h2>'+(i+1)+'. '+q.t+'</h2>'+(q.d||'');q.o.forEach((t,j)=>{const b=document.createElement('button');b.className='opt';b.innerHTML='('+(j+1)+') '+t;d.appendChild(b)});app.appendChild(d)});
+function w1(el){el.textContent='widget'}
+</script></body></html>

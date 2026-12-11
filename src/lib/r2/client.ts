@@ -10,7 +10,8 @@ let client: S3Client | undefined;
 export function getS3(): S3Client {
   client ??= new S3Client({
     region: "auto",
-    endpoint: `https://${requireServerEnv("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+    endpoint: serverEnv().R2_ENDPOINT ?? `https://${requireServerEnv("R2_ACCOUNT_ID")}.r2.cloudflarestorage.com`,
+    ...(serverEnv().R2_ENDPOINT ? { forcePathStyle: true } : {}), // local stub (R2_ENDPOINT): bucket in the path
     credentials: {
       accessKeyId: requireServerEnv("R2_ACCESS_KEY_ID"),
       secretAccessKey: requireServerEnv("R2_SECRET_ACCESS_KEY"),

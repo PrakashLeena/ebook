@@ -35,11 +35,30 @@ export type McqDraft = {
 
 export type DraftOptions = { imageOrigins: string[] };
 
+/** Where the owner reads about the accepted file types (repo path; shown in error messages). */
+export const MCQ_GUIDE = "docs/MCQ-PRACTICE-GUIDE.md";
+/** The Interactive MCQ HTML keeps all its questions in `const Q=[ … ]` (extracted in the browser). */
+export const INTERACTIVE_RE = /\bconst\s+Q\s*=\s*\[/;
+
 const clean = (html: string, n: number, opts: DraftOptions, issues: McqIssue[], where: string) => {
   const r = sanitizeHtml(html, { idPrefix: `q${n}-`, imageOrigins: opts.imageOrigins, allowDataImages: true });
   if (r.droppedImages) issues.push({ level: "warning", q: n, message: `Q${n} ${where}: ${r.droppedImages} image(s) removed (only uploaded images are allowed)` });
   return r.html;
 };
+
+/**
+ * Swap `<img src="img-1.png">` names for the matching uploaded data: URL (text, options, explanation).
+ * A name that is neither uploaded nor a data:/http(s) URL is reported (the sanitizer then drops it).
+ */
+function resolveNamedImages(html: string, images: Record<string, string>, n: number, issues: McqIssue[]): string {
+  return html.replace(/(<img\b[^>]*?\bsrc\s*=\s*)(["'])([^"']*)\2/gi, (all, head: string, quote: string, src: string) => {
+    if (/^(data:|https?:)/i.test(src)) return all;
+    const url = images[src];
+    if (url) return `${head}${quote}${url}${quote}`;
+    issues.push({ level: "warning", q: n, message: `Q${n}: image "${src}" was not uploaded` });
+    return all;
+  });
+}
 
 /** Shared checks after either parser: numbering, duplicates, answers, empty options. */
 function check(questions: DraftQuestion[], issues: McqIssue[]) {
@@ -89,7 +108,7 @@ export function draftFromJson(text: string, images: Record<string, string>, opts
   }
   const data = parsed.data;
   const questions: DraftQuestion[] = data.questions.map((q) => {
-    let html = q.text;
+    let html = resolveNamedImages(q.text, images, q.n, issues);
     if (q.image) {
       const src = q.image.startsWith("data:image/") ? q.image : images[q.image];
       if (src) html += `<figure><img src="${src}" alt=""></figure>`;
@@ -98,9 +117,9 @@ export function draftFromJson(text: string, images: Record<string, string>, opts
     return {
       n: q.n,
       html: clean(html, q.n, opts, issues, "text"),
-      options: q.options.map((o) => ({ key: o.key, html: clean(o.text, q.n, opts, issues, `option ${o.key}`) })),
+      options: q.options.map((o) => ({ key: o.key, html: clean(resolveNamedImages(o.text, images, q.n, issues), q.n, opts, issues, `option ${o.key}`) })),
       answer: q.answer ?? null,
-      explanation: q.explanation ? clean(q.explanation, q.n, opts, issues, "explanation") || undefined : undefined,
+      explanation: q.explanation ? clean(resolveNamedImages(q.explanation, images, q.n, issues), q.n, opts, issues, "explanation") || undefined : undefined,
       marks: q.marks ?? 1,
       layout: q.layout ?? (q.options.some((o) => /<(svg|img)\b/i.test(o.text)) ? "figure" : "list"),
     };
@@ -137,7 +156,18 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
   const doc = parseHtml(text);
   const blocks = findAll(doc, (e) => hasClass(e, "q") && (e.tag === "article" || e.tag === "section" || e.tag === "div"));
   if (blocks.length === 0) {
-    return { questions: [], issues: [{ level: "error", message: 'This is not the standardized MCQ HTML (no <article class="q"> blocks found)' }] };
+    const interactive = INTERACTIVE_RE.test(text);
+    return {
+      questions: [],
+      issues: [
+        {
+          level: "error",
+          message: interactive
+            ? `This is an Interactive MCQ HTML file (const Q=[…]). It must be read in the browser, not sent as plain HTML: choose it in the upload form and it is extracted in a sandbox. See ${MCQ_GUIDE}.`
+            : `This HTML was not recognised (no <article class="q"> blocks found). Accepted files: (1) standardized static HTML (<article class="q"> blocks), (2) Interactive MCQ HTML (const Q=[…]), (3) JSON. See ${MCQ_GUIDE}.`,
+        },
+      ],
+    };
   }
 
   const questions: DraftQuestion[] = [];
