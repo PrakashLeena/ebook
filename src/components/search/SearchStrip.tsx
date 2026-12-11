@@ -32,3 +32,12 @@ export function HeaderSearch({ lang }: { lang: Lang }) {
     </div>
   );
 }
+
+/** The root page "/" (docs/20 U6): English labels, any medium; the list opens upward (zero-scroll page). */
+export function HomeSearch() {
+  return (
+    <div className="mx-auto w-full max-w-[440px] sm:max-w-[1040px]">
+      <GlobalSearch lang="all" variant="strip" panelUp labels={searchLabels("en")} />
+    </div>
+  );
+}

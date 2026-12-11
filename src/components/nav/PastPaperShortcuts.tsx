@@ -37,8 +37,11 @@ function PaperShortcutLink({ lang, level }: { lang: Lang; level: ShortcutLevel }
 const QUICK =
   "shortcut flex min-h-11 flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1 text-center text-[10px] min-[350px]:text-[11px] min-[375px]:text-xs font-bold leading-tight shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
-export function QuickShortcut({ href, lang, Icon, label, tone, premium = false, onClick }: {
+export function QuickShortcut(props: {
   href: string;
+  /** Marks the three quick buttons for tests / hooks (the root page also passes `data-quick`). */
+  "data-quick"?: boolean;
+  className?: string;
   lang: Lang;
   Icon: LucideIcon;
   label: string;
@@ -46,9 +49,10 @@ export function QuickShortcut({ href, lang, Icon, label, tone, premium = false, 
   premium?: boolean;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const { href, lang, Icon, label, tone, premium = false, onClick, className = "" } = props;
   const colours = tone === "paid" ? "border-paid/45 bg-paid/10 hover:border-paid/70" : "border-practice/45 bg-practice/10 hover:border-practice/70";
   return (
-    <Link href={href} prefetch={false} onClick={onClick} className={`${QUICK} ${colours} text-ink`}>
+    <Link href={href} prefetch={false} onClick={onClick} data-quick={props["data-quick"] ? "" : undefined} className={`${QUICK} ${colours} text-ink ${className}`}>
       <span className="flex items-center justify-center gap-1">
         <Icon aria-hidden size={14} className={`shortcut-icon shrink-0 ${tone === "paid" ? "text-paid" : "text-practice"}`} />
         {premium ? (
@@ -69,6 +73,7 @@ export const quickHref = (lang: Lang, kind: QuickKind) =>
   kind === "books" ? `/${lang}/elaborations?type=notes` : kind === "videos" ? `/${lang}/elaborations?type=video` : `/${lang}/practice`;
 export type QuickKind = "books" | "videos" | "practice";
 
+const QUICK_KINDS: QuickKind[] = ["books", "videos", "practice"];
 const QUICK_ICON: Record<QuickKind, LucideIcon> = { books: BookOpenCheck, videos: PlayCircle, practice: Timer };
 const QUICK_LABEL: Record<QuickKind, "elabHubBooks" | "elabHubVideos" | "sectionPractice"> = { books: "elabHubBooks", videos: "elabHubVideos", practice: "sectionPractice" };
 
@@ -107,32 +112,29 @@ export function LocalizedPastPaperShortcuts({ lang }: { lang: Lang }) {
 }
 
 /**
- * Root shortcuts remember the last visited language without making the home page dynamic.
- * With no saved medium, the selected shortcut expands into an inline three-language picker.
+ * Root shortcuts (docs/20 U6): A/L + O/L, then Books / Videos / MCQ Practice (same look as /[lang]).
+ * The home page stays static: the saved medium (`ebook_lang`) is read in the browser on click. With
+ * none saved, the clicked shortcut expands into an inline three-language picker.
  */
 export function HomePastPaperShortcuts() {
   const router = useRouter();
-  const [choosing, setChoosing] = useState<ShortcutLevel | null>(null);
+  const [choosing, setChoosing] = useState<((lang: Lang) => string) | null>(null);
 
-  function chooseLevel(event: MouseEvent<HTMLAnchorElement>, level: ShortcutLevel) {
-    const saved = document.cookie.match(/(?:^|;\s*)ebook_lang=(ta|en|si)(?:;|$)/)?.[1] as Lang | undefined;
-    if (saved) {
-      event.preventDefault();
-      router.push(`/${saved}/${level}/past-papers`);
-      return;
-    }
+  function go(event: MouseEvent<HTMLAnchorElement>, to: (lang: Lang) => string) {
     event.preventDefault();
-    setChoosing(level);
+    const saved = document.cookie.match(/(?:^|;\s*)ebook_lang=(ta|en|si)(?:;|$)/)?.[1] as Lang | undefined;
+    if (saved) router.push(to(saved));
+    else setChoosing(() => to);
   }
 
   return (
-    <nav aria-label={t("en", "pastPapers")} className="mx-auto w-full max-w-[440px] sm:max-w-[1040px]">
+    <nav data-home-shortcuts aria-label={t("en", "pastPapers")} className="mx-auto w-full max-w-[440px] sm:max-w-[1040px]">
       {choosing ? (
-        <div className="grid min-h-11 grid-cols-3 gap-2" aria-label={t("en", "chooseMediumShort")}>
+        <div data-home-chooser className="grid min-h-11 grid-cols-3 gap-2" aria-label={t("en", "chooseMediumShort")}>
           {LANGS.map((lang) => (
             <Link
               key={lang}
-              href={`/${lang}/${choosing}/past-papers`}
+              href={choosing(lang)}
               className="flex min-h-11 items-center justify-center rounded-xl border border-ink/15 bg-card/90 px-2 text-sm font-bold shadow-sm hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
             >
               {LANG_NATIVE_NAME[lang]}
@@ -140,17 +142,32 @@ export function HomePastPaperShortcuts() {
           ))}
         </div>
       ) : (
-        <div className="grid min-h-11 grid-cols-2 gap-2">
+        <div className="grid grid-cols-6 gap-2 sm:grid-cols-5">
           {LEVELS.map((level) => (
             <Link
               key={level}
               href={`/en/${level}/past-papers`}
-              onClick={(event) => chooseLevel(event, level)}
-              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-card/90 px-2.5 text-xs font-bold text-ink shadow-sm hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              prefetch={false} // the href is only a no-JS fallback: prefetching /en/… would set the ebook_lang cookie for a visitor who has not chosen
+              onClick={(event) => go(event, (lang) => `/${lang}/${level}/past-papers`)}
+              className="col-span-3 flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-ink/15 bg-card/90 px-2.5 text-xs font-bold text-ink shadow-sm hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:col-span-1"
             >
               <Zap aria-hidden size={14} className="shrink-0 text-paid" />
               <span>{t("en", labelKey[level])}</span>
             </Link>
+          ))}
+          {QUICK_KINDS.map((kind) => (
+            <QuickShortcut
+              key={kind}
+              data-quick
+              href={quickHref("en", kind)}
+              lang="en"
+              Icon={QUICK_ICON[kind]}
+              label={t("en", QUICK_LABEL[kind])}
+              tone={kind === "practice" ? "practice" : "paid"}
+              premium={kind !== "practice"}
+              className="col-span-2 sm:col-span-1"
+              onClick={(event) => go(event, (lang) => quickHref(lang, kind))}
+            />
           ))}
         </div>
       )}

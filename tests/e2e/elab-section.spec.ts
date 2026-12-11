@@ -1,4 +1,4 @@
-import { expect, test } from "./fixtures";
+import { addSessionCookie, expect, test } from "./fixtures";
 
 /**
  * docs/16 F3 — Notes | Video switch is client-side: no document request, URL follows.
@@ -8,8 +8,7 @@ const STUDENT_COOKIE = process.env.E2E_STUDENT_COOKIE;
 
 test("elab section | Notes ⇄ Video switches without a server round trip", async ({ page, context, baseURL }) => {
   test.skip(!STUDENT_COOKIE, "needs E2E_STUDENT_COOKIE");
-  const [name, ...rest] = STUDENT_COOKIE!.split("=");
-  await context.addCookies([{ name, value: rest.join("="), url: baseURL! }]);
+  await addSessionCookie(context, baseURL!, STUDENT_COOKIE!);
   await page.goto("/ta/al/bio-maths/physics/elaborations");
   await page.waitForLoadState("networkidle");
 

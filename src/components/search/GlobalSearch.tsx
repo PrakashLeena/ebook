@@ -34,6 +34,41 @@ export function loadEngine(lang: string): Promise<Loaded> {
   return p;
 }
 
+const LANG_RE = /^\/(ta|en|si)\//;
+const SAVED_LANG_RE = /(?:^|;\s*)ebook_lang=(ta|en|si)(?:;|$)/;
+
+/**
+ * Root-page search (docs/20 U6): no medium in the URL. With a saved `ebook_lang` cookie it is that
+ * medium's index; without one it loads all three (one small JSON each, on first focus) and merges
+ * the hits rank by rank, so every result keeps its own /[lang]/… link.
+ */
+function loadAll(): Promise<Loaded> {
+  const saved = SAVED_LANG_RE.exec(document.cookie)?.[1];
+  const langs = saved ? [saved] : ["ta", "en", "si"];
+  return Promise.all(langs.map(loadEngine)).then((ls) => {
+    if (ls.length === 1) return ls[0];
+    const engine: SearchEngine = {
+      size: ls.reduce((n, l) => n + l.engine.size, 0),
+      search(q) {
+        const lists = ls.map((l) => l.engine.search(q));
+        const out: SearchDoc[] = [];
+        const seen = new Set<string>();
+        for (let i = 0; lists.some((l) => i < l.length); i++) {
+          for (const l of lists) {
+            const d = l[i];
+            if (d && !seen.has(d.u)) {
+              seen.add(d.u);
+              out.push(d);
+            }
+          }
+        }
+        return out;
+      },
+    };
+    return { mod: ls[0].mod, engine };
+  });
+}
+
 export function DocIcon({ doc }: { doc: SearchDoc }) {
   const Icon = doc.g === "e" ? (doc.v === "v" ? PlayCircle : NotebookPen) : doc.g === "b" ? BookOpen : doc.g === "s" ? GraduationCap : FileText;
   return <Icon aria-hidden size={16} className="shrink-0 text-ink-2" />;
@@ -45,7 +80,8 @@ export function DocChip({ doc, free }: { doc: SearchDoc; free: string }) {
   return <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold ${isFree ? "bg-free/10 text-free" : "bg-paid/10 text-paid"}`}>{isFree ? free : doc.c}</span>;
 }
 
-type Props = { lang: string; variant: "header" | "strip"; labels: SearchLabels };
+/** `lang="all"` = the root page: any medium (see loadAll). `panelUp` opens the list above the field (bottom of a zero-scroll page). */
+type Props = { lang: string; variant: "header" | "strip"; labels: SearchLabels; panelUp?: boolean };
 
 /**
  * Global search (docs/16 N1): desktop — compact field in the header (360 → 480px on focus);
@@ -54,7 +90,7 @@ type Props = { lang: string; variant: "header" | "strip"; labels: SearchLabels }
  * (minisearch: prefix + 1-typo fuzzy, Tamil / Sinhala / Tanglish / Singlish keywords).
  * ARIA combobox with ↑ ↓ Enter Esc; recent searches in localStorage.
  */
-export function GlobalSearch({ lang, variant, labels }: Props) {
+export function GlobalSearch({ lang, variant, labels, panelUp = false }: Props) {
   const router = useRouter();
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
@@ -69,7 +105,7 @@ export function GlobalSearch({ lang, variant, labels }: Props) {
   function warm() {
     setOpen(true);
     if (loaded) return;
-    loadEngine(lang).then(
+    (lang === "all" ? loadAll() : loadEngine(lang)).then(
       (l) => {
         setLoaded(l);
         setFailed(false);
@@ -81,7 +117,9 @@ export function GlobalSearch({ lang, variant, labels }: Props) {
 
   const groups = useMemo(() => (loaded && q.trim() ? loaded.mod.groupResults(loaded.engine.search(q), 8) : []), [loaded, q]);
   const flat = useMemo(() => groups.flatMap((g) => g.items), [groups]);
-  const seeAllHref = `/${lang}/search?q=${encodeURIComponent(q.trim())}`;
+  // The full results page is per medium: on the root page use the best match's medium (else the saved one / English).
+  const seeAllLang = lang === "all" ? (LANG_RE.exec(flat[0]?.u ?? "")?.[1] ?? (typeof document === "undefined" ? undefined : SAVED_LANG_RE.exec(document.cookie)?.[1]) ?? "en") : lang;
+  const seeAllHref = `/${seeAllLang}/search?q=${encodeURIComponent(q.trim())}`;
 
   useEffect(() => {
     if (!open) return;
@@ -163,9 +201,9 @@ export function GlobalSearch({ lang, variant, labels }: Props) {
           id={listId}
           role="listbox"
           aria-label={labels.label}
-          className={`absolute top-full z-40 mt-1.5 max-h-[70dvh] overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-lg ${
-            variant === "header" ? "right-0 w-[min(560px,90vw)]" : "inset-x-0"
-          }`}
+          className={`absolute z-40 overflow-y-auto rounded-2xl border border-line bg-card p-1.5 shadow-lg ${
+            panelUp ? "bottom-full mb-1.5 max-h-[55dvh]" : "top-full mt-1.5 max-h-[70dvh]"
+          } ${variant === "header" ? "right-0 w-[min(560px,90vw)]" : "inset-x-0"}`}
         >
           {!loaded ? (
             <p className="flex items-center gap-2 px-3 py-3 text-sm text-ink-2">
@@ -208,6 +246,7 @@ export function GlobalSearch({ lang, variant, labels }: Props) {
                       >
                         <DocIcon doc={doc} />
                         <span className="min-w-0 flex-1 truncate font-semibold">{doc.t}</span>
+                        {lang === "all" ? <span className="shrink-0 rounded bg-paper px-1 text-[10px] font-bold text-ink-2 uppercase">{LANG_RE.exec(doc.u)?.[1]}</span> : null}
                         {doc.y && !doc.t.includes(String(doc.y)) ? <span className="shrink-0 text-xs text-ink-2">{doc.y}</span> : null}
                         <DocChip doc={doc} free={labels.free} />
                       </a>

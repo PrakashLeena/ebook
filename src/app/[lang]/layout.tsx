@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { lang as rootLang } from "next/root-params";
 
+import { RememberLang } from "@/components/nav/RememberLang";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Background } from "@/components/ui/Background";
 import { PreloaderScript } from "@/components/ui/PreloaderScript";
@@ -51,6 +52,7 @@ export default async function LangRootLayout({ children }: LayoutProps<"/[lang]"
       </head>
       <body>
         <Background />
+        <RememberLang lang={lang} />
         {children}
         <JsonLd data={[organization(siteConfig.url, siteConfig.contactEmail), website(siteConfig.url)]} />
       </body>

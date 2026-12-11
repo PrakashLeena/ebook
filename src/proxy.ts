@@ -87,15 +87,11 @@ export async function proxy(request: NextRequest) {
   }
 }
 
-function withRememberedLang(request: NextRequest, response: NextResponse): NextResponse {
-  const lang = /^\/(ta|en|si)(?:\/|$)/.exec(request.nextUrl.pathname)?.[1];
-  if (lang) {
-    response.cookies.set("ebook_lang", lang, {
-      path: "/",
-      maxAge: 60 * 60 * 24 * 365,
-      sameSite: "lax",
-    });
-  }
+/**
+ * The remembered medium (`ebook_lang`) is written by <RememberLang/> in the browser, not here: the proxy
+ * cannot tell a router prefetch of /en/… from a visit, and a Set-Cookie also makes static pages uncacheable.
+ */
+function withRememberedLang(_request: NextRequest, response: NextResponse): NextResponse {
   return response;
 }
 

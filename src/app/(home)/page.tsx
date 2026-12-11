@@ -4,6 +4,7 @@ import { type MediumAccent, MediumCard } from "@/components/nav/ChoiceCard";
 import { ChoiceGrid } from "@/components/nav/ChoiceGrid";
 import { Header } from "@/components/nav/Header";
 import { HomePastPaperShortcuts } from "@/components/nav/PastPaperShortcuts";
+import { HomeSearch } from "@/components/search/SearchStrip";
 import { MiniFooter } from "@/components/ui/Footer";
 import { type Lang, LANGS } from "@/shared/i18n/locales";
 import { LANG_NATIVE_NAME, MEDIUM_CARD_SUBTITLE, MEDIUM_PROMPT, t } from "@/shared/i18n/ui";
@@ -27,7 +28,7 @@ export const metadata: Metadata = {
 
 const ACCENT: Record<Lang, MediumAccent> = { ta: "maroon", en: "navy", si: "gold" };
 
-/** "/" — medium selector. Zero-scroll, all three scripts, no client JS. */
+/** "/" — medium selector + search + quick shortcuts. Zero-scroll, all three scripts, static (cookie read only in the browser). */
 export default function Home() {
   return (
     <div className="zs-shell landing-surface">
@@ -47,7 +48,8 @@ export default function Home() {
             />
           ))}
         </ChoiceGrid>
-        <div className="mt-2 w-full shrink-0">
+        <div className="mt-2 flex w-full shrink-0 flex-col gap-2">
+          <HomeSearch />
           <HomePastPaperShortcuts />
         </div>
       </main>
