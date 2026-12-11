@@ -6,10 +6,12 @@ import { cache } from "react";
 
 import { connectDb } from "@/lib/db/connect";
 import { Resource } from "@/lib/db/models";
+import { trusted } from "@/lib/db/trusted";
 import { publicEnv } from "@/lib/env.public";
 import { publicObjectUrl } from "@/lib/r2/keys";
 import { LANGS, type L3, type Lang, type Level, type Part, type ResourceFormat, type ResourceMime, type Term } from "@/shared/i18n/locales";
 import { isBuildPhase } from "@/lib/runtime";
+import { NON_PAPER_PARTS } from "@/shared/papers";
 
 import { PUBLIC_REVALIDATE, RESOURCE_STATS_TAG, resourcesTag, SITEMAP_TAG } from "./tags";
 
@@ -165,7 +167,10 @@ export type ResourceStatRow = {
   year?: number;
   grade?: number;
   isPaid: boolean;
+  /** Every published file (papers, marking schemes, answers): the ZIP builder's count. */
   files: number;
+  /** Question papers only (no marking schemes / answers): what "{n} papers" shows (docs/20 U1). */
+  papers: number;
   bytes: number;
 };
 
@@ -214,6 +219,7 @@ async function loadResourceStats(level: Level, medium: Lang): Promise<ResourceSt
   const rows = await Resource.aggregate<{
     _id: { subjectId: Types.ObjectId; categoryId: Types.ObjectId; year?: number; grade?: number; isPaid: boolean };
     files: number;
+    papers: number;
     bytes: number;
   }>([
     { $match: { level, medium, status: "published" } },
@@ -221,6 +227,7 @@ async function loadResourceStats(level: Level, medium: Lang): Promise<ResourceSt
       $group: {
         _id: { subjectId: "$subjectId", categoryId: "$categoryId", year: "$year", grade: "$grade", isPaid: "$isPaid" },
         files: { $sum: 1 },
+        papers: { $sum: { $cond: [{ $in: ["$part", trusted([...NON_PAPER_PARTS])] }, 0, 1] } },
         bytes: { $sum: "$sizeBytes" },
       },
     },
@@ -232,6 +239,7 @@ async function loadResourceStats(level: Level, medium: Lang): Promise<ResourceSt
     grade: r._id.grade ?? undefined,
     isPaid: r._id.isPaid,
     files: r.files,
+    papers: r.papers,
     bytes: r.bytes,
   }));
 }
@@ -239,7 +247,7 @@ async function loadResourceStats(level: Level, medium: Lang): Promise<ResourceSt
 /** Counts for subject rows and the package-builder summary, cached per level + medium. */
 export const getResourceStats = cache(async (level: Level, medium: Lang): Promise<ResourceStatRow[]> => {
   try {
-    return await unstable_cache(() => loadResourceStats(level, medium), ["resource-stats-v1", level, medium], {
+    return await unstable_cache(() => loadResourceStats(level, medium), ["resource-stats-v2", level, medium], {
       tags: [RESOURCE_STATS_TAG],
       revalidate: PUBLIC_REVALIDATE,
     })();
@@ -249,12 +257,12 @@ export const getResourceStats = cache(async (level: Level, medium: Lang): Promis
   }
 });
 
-/** subjectId → number of published resources (optionally for one grade). */
+/** subjectId → number of published question papers, marking schemes and answers excluded (optionally for one grade). */
 export function countsBySubject(rows: ResourceStatRow[], grade?: number): Map<string, number> {
   const out = new Map<string, number>();
   for (const r of rows) {
     if (grade != null && r.grade !== grade) continue;
-    out.set(r.subjectId, (out.get(r.subjectId) ?? 0) + r.files);
+    out.set(r.subjectId, (out.get(r.subjectId) ?? 0) + r.papers);
   }
   return out;
 }
@@ -263,7 +271,7 @@ export function countsBySubject(rows: ResourceStatRow[], grade?: number): Map<st
 export function yearRangeBySubject(rows: ResourceStatRow[], grade?: number): Map<string, { first: number; last: number }> {
   const out = new Map<string, { first: number; last: number }>();
   for (const row of rows) {
-    if (row.year == null || (grade != null && row.grade !== grade)) continue;
+    if (row.year == null || row.papers <= 0 || (grade != null && row.grade !== grade)) continue; // range = question papers
     const range = out.get(row.subjectId);
     if (!range) out.set(row.subjectId, { first: row.year, last: row.year });
     else {

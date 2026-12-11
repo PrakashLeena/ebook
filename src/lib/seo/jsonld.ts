@@ -4,6 +4,7 @@
  */
 import type { Lang, Level } from "@/shared/i18n/locales";
 import { absoluteUrl } from "@/shared/urls";
+import { countPapers } from "@/shared/papers";
 import { SITE_NAME } from "@/shared/brand";
 
 export type JsonLdNode = Record<string, unknown>;
@@ -139,7 +140,7 @@ export function book(site: string, b: BookInput): JsonLdNode {
 export function collectionPage(
   site: string,
   page: { name: string; path: string; lang: Lang; level: Level; dateModified?: string },
-  items: { name: string; path: string; isFree: boolean; datePublished?: string; dateModified?: string }[],
+  items: { name: string; path: string; isFree: boolean; part?: string; datePublished?: string; dateModified?: string }[],
 ): JsonLdNode {
   // docs/18 S6 freshness: the list changed when its newest item did.
   const modified = page.dateModified ?? items.map((i) => i.dateModified ?? i.datePublished ?? "").reduce((a, b) => (a > b ? a : b), "");
@@ -152,7 +153,7 @@ export function collectionPage(
     ...(modified ? { dateModified: modified.slice(0, 10) } : {}),
     mainEntity: {
       "@type": "ItemList",
-      numberOfItems: items.length,
+      numberOfItems: countPapers(items), // question papers; marking schemes are listed but not counted (docs/20 U1)
       itemListElement: items.slice(0, 100).map((it, i) => ({
         "@type": "ListItem",
         position: i + 1,

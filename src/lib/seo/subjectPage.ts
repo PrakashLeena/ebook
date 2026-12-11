@@ -58,6 +58,7 @@ export function subjectPageSeo(o: {
         name: r.customTitle?.[lang] || r.title[lang],
         path: resourceUrl({ slug: r.slug, medium: lang, isPaid: r.isPaid }),
         isFree: !r.isPaid,
+        part: r.part,
       })),
     ),
   };

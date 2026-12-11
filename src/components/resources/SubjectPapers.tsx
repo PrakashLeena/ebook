@@ -28,6 +28,7 @@ import { SectionTabs } from "./SectionTabs";
 import type { Chip } from "./FilterChips";
 import { GradeBrowser } from "./GradeBrowser";
 import { PapersViewToggle } from "./PapersViewToggle";
+import { countPapers } from "@/shared/papers";
 import { FlatResourceList, ResourceList } from "./ResourceList";
 import { YearRangeDownload, type YearStat } from "./YearRangeDownload";
 
@@ -190,7 +191,7 @@ export function SubjectPapers({
         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <span className="rounded-full bg-free-tint px-2 py-0.5 text-free">{MEDIUM_LABEL[lang][lang]}</span>
           <span className="rounded-full bg-ink/8 px-2 py-0.5 text-ink">{LEVEL_SHORT[subject.level][lang]}</span>
-          <span className="text-ink-2">{t(lang, "papersCount").replace("{n}", String(resources.length))}</span>
+          <span className="text-ink-2">{t(lang, "papersCount").replace("{n}", String(countPapers(resources)))}</span>
         </p>
       </header>
       <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={elaborationsHref} practiceHref={practiceHref} />

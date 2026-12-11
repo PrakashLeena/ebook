@@ -14,6 +14,7 @@ import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t, tf } from "@/shared/i18n/ui";
 
+import { countPapers } from "@/shared/papers";
 import { pageMetadata } from "./pageMeta";
 import { MAX_DESCRIPTION } from "./resource";
 
@@ -56,7 +57,7 @@ export async function hubYears(lang: Lang, s: YearScope, catalog?: Catalog): Pro
   for (const row of await getResourceStats(s.level, lang)) {
     if (row.isPaid || row.year == null || !ids.has(row.categoryId)) continue;
     if (s.level === "grade" && row.grade !== s.grade) continue;
-    counts.set(row.year, (counts.get(row.year) ?? 0) + row.files);
+    counts.set(row.year, (counts.get(row.year) ?? 0) + row.papers); // question papers only (docs/20 U1)
   }
   return [...counts].map(([year, files]) => ({ year, files })).sort((a, b) => b.year - a.year);
 }
@@ -82,7 +83,7 @@ export function yearHubTitle(lang: Lang, s: YearScope, year: number, mediumLabel
 /** ≤ 155 chars: count, marking schemes if any, as many subject names as fit. */
 export function yearHubDescription(lang: Lang, s: YearScope, year: number, items: Pick<HubItem, "part">[], subjects: string[]): string {
   const vars = {
-    count: items.length,
+    count: countPapers(items),
     year,
     level: scopeName(lang, s),
     medium: MEDIUM_LABEL[lang][lang],

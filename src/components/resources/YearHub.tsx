@@ -11,6 +11,7 @@ import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { t, tf } from "@/shared/i18n/ui";
 import { canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
+import { countPapers } from "@/shared/papers";
 import { FlatResourceList } from "./ResourceList";
 import { YearChips } from "./YearChips";
 
@@ -55,6 +56,7 @@ export function YearHub({ d }: { d: YearHubData }) {
       name: i.customTitle?.[lang] || i.title[lang], // generated titles already start with the year
       path: resourceUrl({ slug: i.slug, medium: lang, isPaid: false }),
       isFree: true,
+      part: i.part,
       datePublished: i.publishedAt,
       dateModified: i.updatedAt,
     })),
@@ -74,7 +76,7 @@ export function YearHub({ d }: { d: YearHubData }) {
             <a href={href} className="hover:underline">
               {subject.names[lang]}
             </a>
-            <span className="text-xs font-semibold text-ink-2">{tf(lang, "papersCount", { n: items.length })}</span>
+            <span className="text-xs font-semibold text-ink-2">{tf(lang, "papersCount", { n: countPapers(items) })}</span>
           </h2>
           <FlatResourceList rows={items.map((r) => toRowView(r, { ...ctxBase, subjectName: subject.names[lang] }, "paper"))} lang={lang} strings={strings} />
         </section>

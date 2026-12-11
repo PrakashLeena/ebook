@@ -18,6 +18,7 @@ import {
 import type { CatalogCategory, CatalogSubject } from "@/lib/db/queries/catalog";
 import { LEVEL_SHORT, MEDIUM_LABEL, STREAM } from "@/shared/i18n/dictionary";
 import type { Lang, Stream } from "@/shared/i18n/locales";
+import { countPapers } from "@/shared/papers";
 import { t, tf } from "@/shared/i18n/ui";
 
 type Item = { year?: number; part: string };
@@ -43,7 +44,7 @@ export function subjectSeo(o: { lang: Lang; subject: CatalogSubject; category: C
     subject: subject.names[lang],
     category: category.names[lang],
     medium: medium(lang),
-    count: items.length,
+    count: countPapers(items),
     years: label,
     markingSchemes,
   };
