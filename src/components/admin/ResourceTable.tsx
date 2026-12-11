@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, MoreHorizontal, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronRight, Loader2, MoreHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -26,6 +26,22 @@ export type ResourceTableRow = {
   downloads: number;
   /** docs/19 T5: waiting for `pdf:compress --pending` (compression and/or page images). */
   compressing?: boolean;
+};
+
+/** One subject section of the grouped view (docs/20 U7). Rows are only present when the group is open. */
+export type ResourceGroup = {
+  id: string;
+  label: string;
+  level: string;
+  /** Question papers (marking schemes / answers excluded, docs/20 U1) and all files. */
+  papers: number;
+  total: number;
+  open: boolean;
+  /** Link that opens / closes this section (state lives in the URL). */
+  toggleHref: string;
+  rows: ResourceTableRow[];
+  /** "Show more" link when the open group has more rows than loaded. */
+  moreHref?: string;
 };
 
 type Action = "publish" | "unpublish" | "archive" | "setPrice" | "makeFree" | "makePaid";
@@ -65,7 +81,7 @@ function optimistic(r: ResourceTableRow, action: Action, priceCents?: number): P
  * unpublish / free / paid get a toast with Undo (which restores each row's previous state).
  * Below 768px the table renders as cards (TableWrap) and the action bar floats above the bottom nav while rows are selected.
  */
-export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTableRow[]; elaborations?: boolean }) {
+export function ResourceTable({ rows, groups, elaborations = false }: { rows: ResourceTableRow[]; groups?: ResourceGroup[]; elaborations?: boolean }) {
   const router = useRouter();
   const toast = useAdminToast();
   const [, startTransition] = useTransition();
@@ -77,7 +93,9 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
   const [deleting, setDeleting] = useState<string[] | null>(null);
   const [gone, setGone] = useState<Set<string>>(new Set());
   const [menu, setMenu] = useState<string | null>(null);
-  const view = rows.filter((r) => !gone.has(r.id)).map((r) => ({ ...r, ...patches[r.id] }));
+  const allRows = groups ? groups.flatMap((g) => g.rows) : rows;
+  const patched = (r: ResourceTableRow) => ({ ...r, ...patches[r.id] });
+  const view = allRows.filter((r) => !gone.has(r.id)).map(patched);
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -165,6 +183,122 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
     </button>
   );
 
+  const renderTable = (list: ResourceTableRow[]) => (
+    <TableWrap>
+      <thead>
+        <tr>
+          <th>
+            <input
+              type="checkbox"
+              aria-label="Select all"
+              checked={list.length > 0 && list.every((r) => selected.has(r.id))}
+              onChange={(e) =>
+                setSelected((cur) => {
+                  const next = new Set(cur);
+                  for (const r of list) {
+ if (e.target.checked) next.add(r.id);
+ else next.delete(r.id);
+ }
+                  return next;
+                })
+              }
+            />
+          </th>
+          <th>Title</th>
+          <th>Medium</th>
+          <th>Subject</th>
+          <th>Category</th>
+          <th>Year</th>
+          <th>Part</th>
+          <th>Status</th>
+          <th>Price</th>
+          <th>DLs</th>
+          <th>
+            <span className="sr-only">Actions</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {list.map((r) => (
+          <tr key={r.id}>
+            <td>
+              <input type="checkbox" aria-label={`Select ${r.title}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
+            </td>
+            <td className="md:max-w-[320px]">
+              <Link className="font-semibold underline" href={`/admin/resources/${r.id}`}>
+                {r.title}
+              </Link>
+            </td>
+            <td className="text-xs md:text-sm">{r.medium}</td>
+            <td className="text-xs md:text-sm">{r.subject}</td>
+            <td className="text-xs md:text-sm">{r.category}</td>
+            <td className="text-xs md:text-sm">{r.year ?? ""}</td>
+            <td className="text-xs md:text-sm">{r.part}</td>
+            <td>
+              <StatusBadge status={r.status} />
+              {r.compressing ? (
+                <span className="ml-1 inline-block rounded-full bg-paid-tint px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-paid" title="Compressing and rendering page images (runs hourly)">
+                  Compressing…
+                </span>
+              ) : null}
+            </td>
+            <td className="text-xs whitespace-nowrap md:text-sm">{r.price || "Free"}</td>
+            <td className="text-xs md:text-sm">
+              <span className="md:hidden">↓ </span>
+              {r.downloads}
+            </td>
+            <td className="relative max-md:ml-auto">
+              <button
+                type="button"
+                className="hidden items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-margin hover:bg-margin/10 md:inline-flex"
+                onClick={() => setDeleting([r.id])}
+              >
+                <Trash2 aria-hidden size={14} />
+                Delete
+              </button>
+              <button
+                type="button"
+                className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-line/40 md:hidden"
+                aria-label={`More actions for ${r.title}`}
+                aria-haspopup="menu"
+                aria-expanded={menu === r.id}
+                onClick={() => setMenu(menu === r.id ? null : r.id)}
+              >
+                <MoreHorizontal aria-hidden size={18} />
+              </button>
+              {menu === r.id ? (
+                <div role="menu" className="absolute right-0 bottom-full z-20 mb-1 w-40 rounded-xl border border-line bg-card p-1 text-sm shadow-lg">
+                  <Link role="menuitem" className="block rounded-lg px-3 py-2 hover:bg-line/40" href={`/admin/resources/${r.id}`}>
+                    Edit
+                  </Link>
+                  <button
+                    role="menuitem"
+                    type="button"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-margin hover:bg-margin/10"
+                    onClick={() => {
+                      setMenu(null);
+                      setDeleting([r.id]);
+                    }}
+                  >
+                    <Trash2 aria-hidden size={14} />
+                    Delete…
+                  </button>
+                </div>
+              ) : null}
+            </td>
+          </tr>
+        ))}
+        {list.length === 0 ? (
+          <tr>
+            <td colSpan={11} className="text-center text-ink-2">
+              No resources match these filters.
+            </td>
+          </tr>
+        ) : null}
+      </tbody>
+    </TableWrap>
+  );
+
   return (
     <div>
       <div
@@ -192,110 +326,63 @@ export function ResourceTable({ rows, elaborations = false }: { rows: ResourceTa
         ) : null}
         {message ? <span className="text-ink-2">{message}</span> : null}
       </div>
-      <TableWrap>
-        <thead>
-          <tr>
-            <th>
-              <input
-                type="checkbox"
-                aria-label="Select all"
-                checked={rows.length > 0 && selected.size === rows.length}
-                onChange={(e) => setSelected(e.target.checked ? new Set(rows.map((r) => r.id)) : new Set())}
-              />
-            </th>
-            <th>Title</th>
-            <th>Medium</th>
-            <th>Subject</th>
-            <th>Category</th>
-            <th>Year</th>
-            <th>Part</th>
-            <th>Status</th>
-            <th>Price</th>
-            <th>DLs</th>
-            <th>
-              <span className="sr-only">Actions</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {view.map((r) => (
-            <tr key={r.id}>
-              <td>
-                <input type="checkbox" aria-label={`Select ${r.title}`} checked={selected.has(r.id)} onChange={() => toggle(r.id)} />
-              </td>
-              <td className="md:max-w-[320px]">
-                <Link className="font-semibold underline" href={`/admin/resources/${r.id}`}>
-                  {r.title}
-                </Link>
-              </td>
-              <td className="text-xs md:text-sm">{r.medium}</td>
-              <td className="text-xs md:text-sm">{r.subject}</td>
-              <td className="text-xs md:text-sm">{r.category}</td>
-              <td className="text-xs md:text-sm">{r.year ?? ""}</td>
-              <td className="text-xs md:text-sm">{r.part}</td>
-              <td>
-                <StatusBadge status={r.status} />
-                {r.compressing ? (
-                  <span className="ml-1 inline-block rounded-full bg-paid-tint px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap text-paid" title="Compressing and rendering page images (runs hourly)">
-                    Compressing…
-                  </span>
-                ) : null}
-              </td>
-              <td className="text-xs whitespace-nowrap md:text-sm">{r.price || "Free"}</td>
-              <td className="text-xs md:text-sm">
-                <span className="md:hidden">↓ </span>
-                {r.downloads}
-              </td>
-              <td className="relative max-md:ml-auto">
-                <button
-                  type="button"
-                  className="hidden items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-margin hover:bg-margin/10 md:inline-flex"
-                  onClick={() => setDeleting([r.id])}
-                >
-                  <Trash2 aria-hidden size={14} />
-                  Delete
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-line/40 md:hidden"
-                  aria-label={`More actions for ${r.title}`}
-                  aria-haspopup="menu"
-                  aria-expanded={menu === r.id}
-                  onClick={() => setMenu(menu === r.id ? null : r.id)}
-                >
-                  <MoreHorizontal aria-hidden size={18} />
-                </button>
-                {menu === r.id ? (
-                  <div role="menu" className="absolute right-0 bottom-full z-20 mb-1 w-40 rounded-xl border border-line bg-card p-1 text-sm shadow-lg">
-                    <Link role="menuitem" className="block rounded-lg px-3 py-2 hover:bg-line/40" href={`/admin/resources/${r.id}`}>
-                      Edit
-                    </Link>
-                    <button
-                      role="menuitem"
-                      type="button"
-                      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-margin hover:bg-margin/10"
-                      onClick={() => {
-                        setMenu(null);
-                        setDeleting([r.id]);
-                      }}
-                    >
-                      <Trash2 aria-hidden size={14} />
-                      Delete…
-                    </button>
+      {groups ? (
+        <div className="flex flex-col gap-3" data-resource-groups>
+          {groups.length === 0 ? <p className="text-center text-ink-2">No resources match these filters.</p> : null}
+          {groups.map((g) => {
+            const list = g.rows.filter((r) => !gone.has(r.id)).map(patched);
+            const allSelected = list.length > 0 && list.every((r) => selected.has(r.id));
+            const Chevron = g.open ? ChevronDown : ChevronRight;
+            return (
+              <section key={g.id} className="rounded-xl border border-line bg-card" data-resource-group={g.label} data-open={g.open ? "1" : "0"}>
+                <header className="flex flex-wrap items-center gap-2 px-3 py-2">
+                  <Link href={g.toggleHref} scroll={false} aria-expanded={g.open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                    <Chevron aria-hidden size={18} className="shrink-0" />
+                    <h2 className="min-w-0 text-base font-extrabold">
+                      {g.label} <span className="text-xs font-semibold text-ink-2 uppercase">{g.level}</span>
+                    </h2>
+                    <span className="ml-auto shrink-0 text-xs text-ink-2" data-group-count>
+                      {g.papers} paper{g.papers === 1 ? "" : "s"} · {g.total} file{g.total === 1 ? "" : "s"}
+                    </span>
+                  </Link>
+                  {g.open && list.length ? (
+                    <label className="flex min-w-0 items-center gap-1.5 text-xs font-semibold max-md:basis-full">
+                      <input
+                        type="checkbox"
+                        data-select-group
+                        checked={allSelected}
+                        onChange={(e) =>
+                          setSelected((cur) => {
+                            const next = new Set(cur);
+                            for (const r of list) {
+ if (e.target.checked) next.add(r.id);
+ else next.delete(r.id);
+ }
+                            return next;
+                          })
+                        }
+                      />
+                      Select all in {g.label}
+                    </label>
+                  ) : null}
+                </header>
+                {g.open ? (
+                  <div className="px-3 pb-3">
+                    {renderTable(list)}
+                    {g.moreHref ? (
+                      <Link href={g.moreHref} scroll={false} className={`${secondaryButtonClass} mt-2`}>
+                        Show more ({list.length} of {g.total})
+                      </Link>
+                    ) : null}
                   </div>
                 ) : null}
-              </td>
-            </tr>
-          ))}
-          {rows.length === 0 ? (
-            <tr>
-              <td colSpan={11} className="text-center text-ink-2">
-                No resources match these filters.
-              </td>
-            </tr>
-          ) : null}
-        </tbody>
-      </TableWrap>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        renderTable(view)
+      )}
       {deleting ? (
         <DeleteResourcesModal
           ids={deleting}
