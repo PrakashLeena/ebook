@@ -9,7 +9,7 @@ import { extractInteractive } from "@/lib/mcq/interactiveSandbox";
 
 import { adminApi, describeError } from "./adminApi";
 import { useAdminToast } from "./AdminToast";
-import { buttonClass, Card, inputClass, secondaryButtonClass } from "./ui";
+import { buttonClass, Card, fileInputClass, inputClass, secondaryButtonClass } from "./ui";
 
 type Paper = { id: string; title: string; year: number | null; medium: string; status: string; setSlug: string | null };
 type Issue = { level: "error" | "warning"; message: string; q?: number; line?: number };
@@ -151,11 +151,11 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
         {paper?.setSlug ? <p className="mt-2 text-xs text-paid">This paper already has a set — saving replaces its questions (same URL).</p> : null}
       </Card>
 
-      <Card title="2 · File">
+      <Card title={paper?.setSlug ? "2 · Re-upload file (replaces this paper's questions)" : "2 · File"}>
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1 text-sm font-semibold">
             Standardized MCQ HTML, Interactive MCQ HTML, or JSON
-            <input type="file" accept=".html,.htm,.json,text/html,application/json" className="text-sm" data-mcq-file onChange={(e) => void pickFile(e.target.files?.[0])} />
+            <input type="file" accept=".html,.htm,.json,text/html,application/json" className={fileInputClass} data-mcq-file onChange={(e) => void pickFile(e.target.files?.[0])} />
           </label>
           {reading ? (
             <p className="flex items-center gap-1.5 text-sm text-ink-2">
@@ -174,7 +174,7 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
                 type="file"
                 multiple
                 accept="image/png,image/jpeg,image/gif,image/webp"
-                className="text-sm"
+                className={fileInputClass}
                 onChange={async (e) => {
                   const out: Record<string, string> = {};
                   for (const f of Array.from(e.target.files ?? [])) out[f.name] = await readDataUrl(f);

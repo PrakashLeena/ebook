@@ -4,6 +4,9 @@ import { z } from "zod";
 
 import { ElabPdfList, type ElabPdfRow } from "@/components/admin/ElabPdfList";
 import { ElabSwitches } from "@/components/admin/ElabSwitches";
+import { ElabPracticeSyncAll } from "@/components/admin/ElabPracticeSyncAll";
+import { ElabPracticeToggle } from "@/components/admin/ElabPracticeToggle";
+import { elaborationPracticeStates } from "@/lib/admin/mcq";
 import { buttonClass, filterBarClass, formatLkr, inputClass, PageTitle, Pagination, secondaryButtonClass, StatusBadge } from "@/components/admin/ui";
 import { listWindow, loadAdminCatalog, PAGE_SIZE } from "@/lib/admin/queries";
 import { requireAdminPage } from "@/lib/auth/session";
@@ -62,6 +65,8 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
       .lean(),
   ]);
   const subjectName = new Map(catalog.subjects.map((s) => [s.id, s.names.en]));
+  const practice = tab === "pdfs" ? new Map<string, { status: "draft" | "published" }>() : await elaborationPracticeStates(docs.map((d) => String(d._id)));
+  const practiceBlock = (d: (typeof docs)[number]) => (d.isPaid ? "Paid elaborations can't be shown in free MCQ Practice" : d.level === "grade" ? "Only A/L and O/L elaborations can be shown in MCQ Practice" : undefined);
   // PDFs: how many students still have access (delete is blocked while > 0).
   const buyers =
     tab === "pdfs" && docs.length > 0
@@ -146,6 +151,8 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
       ) : tab === "pdfs" ? (
         <ElabPdfList rows={pdfRows} />
       ) : (
+        <>
+        <ElabPracticeSyncAll items={docs.filter((d) => !practiceBlock(d) && !practice.get(String(d._id))).map((d) => ({ id: String(d._id), title: d.customTitle?.en || d.title.en || "" }))} />
         <ul className="flex flex-col gap-2">
           {docs.map((d) => {
             const id = String(d._id);
@@ -166,6 +173,7 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
                   </p>
                 </div>
                 <ElabSwitches id={id} title={title} isPaid={d.isPaid} published={d.status === "published"} priceCents={d.priceCents ?? null} />
+                <ElabPracticeToggle key={practice.get(id)?.status ?? "none"} id={id} title={title} state={practice.get(id)?.status ?? null} blocked={practiceBlock(d)} />
                 <div className="flex gap-2">
                   <Link href={`/admin/elaborations/${id}`} className={secondaryButtonClass}>
                     Edit
@@ -178,6 +186,7 @@ export default async function AdminElaborations({ searchParams }: PageProps<"/ad
             );
           })}
         </ul>
+        </>
       )}
       <Pagination
         more={more}

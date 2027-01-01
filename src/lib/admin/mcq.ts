@@ -7,6 +7,8 @@ import { Types } from "mongoose";
 
 import { connectDb } from "@/lib/db/connect";
 import { Category, McqAttempt, McqSet, Resource, Subject } from "@/lib/db/models";
+import { ELABORATIONS } from "@/shared/categories";
+import { getObjectBytes } from "@/lib/r2/objects";
 import { PRACTICE_TAG, practiceSetTag, resourceTag, SITEMAP_TAG } from "@/lib/db/queries/tags";
 import { trusted } from "@/lib/db/trusted";
 import { publicEnv } from "@/lib/env.public";
@@ -58,7 +60,7 @@ export async function mcqPaperOptions(q?: string) {
     .sort({ year: -1, medium: 1 })
     .limit(600)
     .lean();
-  const sets = await McqSet.find({ paperId: trusted({ $in: rows.map((r) => r._id) }) }, { paperId: 1, slug: 1 }).lean();
+  const sets = await McqSet.find({ paperId: trusted({ $in: rows.map((r) => r._id) }), origin: trusted({ $ne: "elaboration" as const }) }, { paperId: 1, slug: 1 }).lean();
   const setFor = new Map(sets.map((s) => [String(s.paperId), s.slug]));
   const needle = q?.toLowerCase();
   return rows
@@ -80,6 +82,60 @@ async function loadPaper(paperId: string) {
   ).lean();
   if (!paper) throw new AdminError(400, "Pick an A/L or O/L past paper that is not archived");
   return paper;
+}
+
+/**
+ * An elaboration (free HTML notes/video, A/L or O/L) that may feed MCQ Practice. Its id is stored
+ * in McqSet.paperId, so one elaboration has at most one derived set.
+ */
+async function loadElaboration(id: string) {
+  const cat = await Category.findOne({ slug: ELABORATIONS }, { _id: 1 }).lean();
+  const doc = await Resource.findOne(
+    { _id: new Types.ObjectId(id), categoryId: cat?._id, format: trusted({ $in: ["html-notes", "html-video"] as ("html-notes" | "html-video")[] }), status: trusted({ $ne: "archived" as const }) },
+    { title: 1, slug: 1, level: 1, subjectId: 1, medium: 1, year: 1, isPaid: 1, r2Key: 1 },
+  ).lean();
+  if (!doc) throw new AdminError(404, "Elaboration HTML not found");
+  if (doc.level !== "al" && doc.level !== "ol") throw new AdminError(400, "Only A/L and O/L elaborations can be shown in MCQ Practice");
+  if (doc.isPaid) throw new AdminError(400, "Paid elaborations can't be shown in the free MCQ Practice section");
+  return doc;
+}
+
+/** Admin-only: the stored HTML of an elaboration (the browser converts it, see ElabPracticeToggle). */
+export async function elaborationSourceHtml(id: string): Promise<string> {
+  await connectDb();
+  const doc = await loadElaboration(id);
+  const bytes = await getObjectBytes("private", doc.r2Key);
+  return new TextDecoder("utf-8").decode(bytes);
+}
+
+export type ElaborationPracticeState = { setId: string; status: "draft" | "published" };
+
+/** elaboration id → its derived Practice set (if one exists). */
+export async function elaborationPracticeStates(ids: string[]): Promise<Map<string, ElaborationPracticeState>> {
+  if (!ids.length) return new Map();
+  await connectDb();
+  const rows = await McqSet.find({ origin: "elaboration", paperId: trusted({ $in: ids.map((i) => new Types.ObjectId(i)) }) }, { paperId: 1, status: 1 }).lean();
+  return new Map(rows.map((r) => [String(r.paperId), { setId: String(r._id), status: r.status as "draft" | "published" }]));
+}
+
+/** Toggle OFF: hide the derived set (kept as a draft so turning it ON again is instant). */
+export async function hideElaborationPractice(id: string, actor: Actor) {
+  await connectDb();
+  const set = await McqSet.findOne({ origin: "elaboration", paperId: new Types.ObjectId(id) }, { _id: 1, status: 1 }).lean();
+  if (!set) return { id, status: "draft" as const };
+  if (set.status === "draft") return { id, status: "draft" as const };
+  await setMcqStatus(String(set._id), "draft", actor);
+  return { id, status: "draft" as const };
+}
+
+/** Toggle ON without a new conversion: publish the existing derived set. Null when none exists yet. */
+export async function showExistingElaborationPractice(id: string, actor: Actor) {
+  await connectDb();
+  await loadElaboration(id);
+  const set = await McqSet.findOne({ origin: "elaboration", paperId: new Types.ObjectId(id) }, { _id: 1, status: 1 }).lean();
+  if (!set) return null;
+  if (set.status !== "published") await setMcqStatus(String(set._id), "published", actor);
+  return { id, status: "published" as const };
 }
 
 export function buildDraft(input: Pick<UploadInput, "format" | "source" | "images">): McqDraft {
@@ -150,13 +206,13 @@ async function uniqueSetSlug(base: string, selfId?: Types.ObjectId) {
  * Save (create or replace) the set of a past paper. Re-parses the upload on the server, refuses
  * errors, refuses publishing while a question has no answer, stores images in R2, then revalidates.
  */
-export async function saveMcqSet(input: UploadInput, actor: Actor) {
+export async function saveMcqSet(input: UploadInput, actor: Actor, opts: { elaboration?: boolean } = {}) {
   await connectDb();
   const draft = buildDraft(input);
   if (hasErrors(draft)) throw new AdminError(400, `Fix the errors first: ${draft.issues.filter((i) => i.level === "error")[0]?.message ?? ""}`);
   if (input.publish && !canPublish(draft)) throw new AdminError(400, "Every question needs an answer before publishing (save as draft instead)");
 
-  const paper = await loadPaper(input.paperId);
+  const paper = opts.elaboration ? await loadElaboration(input.paperId) : await loadPaper(input.paperId);
   const subject = await Subject.findById(paper.subjectId, { slug: 1 }).lean();
   if (!subject) throw new AdminError(400, "The paper's subject is missing");
 
@@ -182,6 +238,7 @@ export async function saveMcqSet(input: UploadInput, actor: Actor) {
     questionCount: stored.questions.length,
     status,
     practiceFree: true,
+    origin: opts.elaboration ? ("elaboration" as const) : ("upload" as const),
     sourceFormat: input.format,
     sourceSha256: createHash("sha256").update(input.source).digest("hex"),
     publishedAt: status === "published" ? (existing?.publishedAt ?? new Date()) : undefined,
@@ -240,7 +297,7 @@ export async function deleteMcqSet(id: string, actor: Actor) {
 /** Admin list (newest first). */
 export async function listMcqSets() {
   await connectDb();
-  const sets = await McqSet.find({}, { slug: 1, title: 1, medium: 1, year: 1, status: 1, questionCount: 1, durationSec: 1, updatedAt: 1, paperId: 1 }).sort({ updatedAt: -1 }).limit(300).lean();
+  const sets = await McqSet.find({}, { slug: 1, title: 1, medium: 1, year: 1, status: 1, questionCount: 1, durationSec: 1, updatedAt: 1, paperId: 1, origin: 1 }).sort({ updatedAt: -1 }).limit(300).lean();
   const counts = await McqAttempt.aggregate<{ _id: Types.ObjectId; n: number }>([
     { $match: { setId: trusted({ $in: sets.map((s) => s._id) }) } },
     { $group: { _id: "$setId", n: { $sum: 1 } } },
@@ -249,6 +306,8 @@ export async function listMcqSets() {
   return sets.map((s) => ({
     id: String(s._id),
     slug: s.slug,
+    paperId: String(s.paperId),
+    origin: (s.origin ?? "upload") as "upload" | "elaboration",
     title: s.title.en,
     medium: s.medium as Lang,
     year: s.year ?? null,

@@ -20,7 +20,7 @@ async function loadDashboard() {
     DownloadEvent.countDocuments({ at: trusted({ $gte: daysAgo(7) }) }),
     DownloadEvent.countDocuments({ at: trusted({ $gte: daysAgo(30) }) }),
     DownloadEvent.aggregate<{ _id: string; n: number }>([
-      { $match: { at: { $gte: daysAgo(14) } } },
+      { $match: { at: { $gte: daysAgo(15) } } },
       { $group: { _id: { $dateToString: { format: "%Y-%m-%d", date: "$at", timezone: "Asia/Colombo" } }, n: { $sum: 1 } } },
       { $sort: { _id: 1 } },
     ]),
@@ -33,10 +33,23 @@ async function loadDashboard() {
   ]);
 }
 
+/** Last 14 calendar days (Asia/Colombo), oldest first, zero-filled. */
+function fillDays(rows: { _id: string; n: number }[]) {
+  const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo", year: "numeric", month: "2-digit", day: "2-digit" });
+  const counts = new Map(rows.map((d) => [d._id, d.n]));
+  const now = Date.now();
+  return Array.from({ length: 14 }, (_, i) => {
+    const key = fmt.format(new Date(now - (13 - i) * 86_400_000));
+    return { _id: key, n: counts.get(key) ?? 0 };
+  });
+}
+
 /** /admin — counts, downloads (7/30 days), revenue this month, recent orders, failed signatures. */
 export default async function AdminDashboard() {
   await requireAdminPage();
-  const [byLevelMedium, drafts, published, paid, dl7, dl30, perDay, revenue, recent, failedSigs] = await loadDashboard();
+  const [byLevelMedium, drafts, published, paid, dl7, dl30, perDayRaw, revenue, recent, failedSigs] = await loadDashboard();
+  // One row per calendar day (Asia/Colombo) for the last 14 days, zero-filled, so every date shows its real count.
+  const perDay = fillDays(perDayRaw);
 
   const levels = ["al", "ol", "grade"];
   const mediums = ["ta", "en", "si"];
@@ -100,7 +113,7 @@ export default async function AdminDashboard() {
                 <span>{d.n}</span>
               </li>
             ))}
-            {perDay.length === 0 ? <li className="text-ink-2">No downloads in the last 14 days.</li> : null}
+            {perDayRaw.length === 0 ? <li className="text-ink-2">No downloads in the last 14 days.</li> : null}
           </ul>
         </Card>
         <Card title="Revenue this month">

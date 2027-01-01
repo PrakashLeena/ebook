@@ -39,6 +39,8 @@ const McqSetSchema = new Schema(
     questionCount: { type: Number, required: true, validate: intMin(1) },
     status: { type: String, enum: ["draft", "published"], default: "draft", required: true },
     practiceFree: { type: Boolean, default: true, required: true },
+    /** "upload" = linked to a past paper; "elaboration" = synced from an elaboration (paperId then holds that elaboration's id). */
+    origin: { type: String, enum: ["upload", "elaboration"], default: "upload" },
     /** Source format + sha256 of the uploaded file (audit / "same file again"). */
     sourceFormat: { type: String, enum: ["json", "html"], required: true },
     sourceSha256: { type: String, match: /^[a-f0-9]{64}$/ },

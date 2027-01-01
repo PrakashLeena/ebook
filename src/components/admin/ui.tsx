@@ -5,6 +5,12 @@ import type { ReactNode } from "react";
 
 export const inputClass =
   "min-h-10 w-full rounded-lg border border-line bg-paper px-2.5 text-sm text-ink focus-visible:outline-2 focus-visible:outline-focus disabled:opacity-60";
+/**
+ * Native file input with a visible "Choose file" button. Tailwind's preflight strips the
+ * `::file-selector-button` background and border, which made the button look invisible.
+ */
+export const fileInputClass =
+  "block w-full max-w-full cursor-pointer rounded-lg border border-dashed border-line bg-paper text-sm text-ink file:mr-3 file:min-h-10 file:cursor-pointer file:rounded-lg file:border-0 file:bg-ink file:px-4 file:text-sm file:font-bold file:text-white hover:file:opacity-90";
 export const buttonClass =
   "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-ink px-3.5 text-sm font-bold text-white disabled:opacity-50";
 export const secondaryButtonClass =

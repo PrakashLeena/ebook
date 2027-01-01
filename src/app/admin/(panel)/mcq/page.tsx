@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
-import { buttonClass, Card, PageTitle, StatusBadge, TableWrap } from "@/components/admin/ui";
+import { buttonClass, Card, PageTitle, secondaryButtonClass, StatusBadge, TableWrap } from "@/components/admin/ui";
 import { listMcqSets } from "@/lib/admin/mcq";
 import { requireAdminPage } from "@/lib/auth/session";
 import { practiceUrl } from "@/shared/mcq";
@@ -54,6 +54,15 @@ export default async function AdminMcqPage() {
                   </td>
                   <td>
                     <div className="flex flex-wrap gap-1.5">
+                      {s.origin === "elaboration" ? (
+                        <Link href={`/admin/elaborations/${s.paperId}`} className={secondaryButtonClass}>
+                          From elaboration
+                        </Link>
+                      ) : (
+                        <Link href={`/admin/mcq/new?paper=${s.paperId}`} className={secondaryButtonClass}>
+                          Re-upload HTML
+                        </Link>
+                      )}
                       <ConfirmButton
                         label={s.status === "published" ? "Unpublish" : "Publish"}
                         url={`/api/admin/mcq/${s.id}`}
