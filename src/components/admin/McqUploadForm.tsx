@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { interactiveToJson, isInteractiveMcqHtml } from "@/lib/mcq/interactive";
 import { extractInteractive } from "@/lib/mcq/interactiveSandbox";
+import { isBlankChoice } from "@/shared/mcq";
 
 import { adminApi, describeError } from "./adminApi";
 import { useAdminToast } from "./AdminToast";
@@ -243,10 +244,10 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
                         {q.images ? <p className="mt-1 text-ink-2">🖼 {q.images} image(s) — stored on save</p> : null}
                       </td>
                       <td className="min-w-40">
-                        <ol className="flex flex-col gap-0.5">
+                        <ol className={q.options.every((o) => isBlankChoice(o.text)) ? "flex flex-wrap gap-2" : "flex flex-col gap-0.5"}>
                           {q.options.map((o) => (
                             <li key={o.key} className={q.answer === "0" || o.key === q.answer ? "font-bold text-free" : ""}>
-                              ({o.key}) <span className="mcq-html inline" dangerouslySetInnerHTML={{ __html: o.text }} />
+                              ({o.key}) {!isBlankChoice(o.text) && <div className="mcq-html inline-block" dangerouslySetInnerHTML={{ __html: o.text }} />}
                               {q.answer === "0" || o.key === q.answer ? " ✓" : ""}
                             </li>
                           ))}

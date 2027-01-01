@@ -5,6 +5,11 @@ export const MCQ_MAX_QUESTIONS = 200;
 /** Option keys: "1".."9" or "a".."h" / "A".."H". */
 export const MCQ_KEY_RE = /^(?:[1-9]|[a-hA-H])$/;
 
+/** Empty option wrappers in graph questions, including sets saved before normalization. */
+export function isBlankChoice(html: string): boolean {
+  return !html.replace(/<\/?(?:div|p|br|span|b|i|strong|em|small)\b[^>]*>|&nbsp;|[\s\u200b]/gi, "");
+}
+
 /** How options are laid out (from the standardized template's `o-5 / o-3 / o-1 / o-fig`). */
 export type McqLayout = "row" | "grid" | "list" | "figure";
 

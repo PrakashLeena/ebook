@@ -8,7 +8,7 @@
  * Issues are "error" (cannot be saved) or "warning" (shown in the preview; a question without an
  * answer blocks publishing, see canPublish()).
  */
-import { MCQ_KEY_RE, MCQ_MAX_QUESTIONS, type McqLayout } from "@/shared/mcq";
+import { isBlankChoice, MCQ_KEY_RE, MCQ_MAX_QUESTIONS, type McqLayout } from "@/shared/mcq";
 import { mcqJsonSchema } from "@/lib/validation/mcq.schema";
 
 import { byClass, byTag, findAll, findFirst, type HtmlElement, hasClass, innerHtml, parseHtml, sanitizeHtml, textOf } from "./html";
@@ -143,6 +143,13 @@ const keyOf = (s: string) => {
   return m && MCQ_KEY_RE.test(m[1]) ? m[1] : null;
 };
 
+/** .aval may repeat the selected text or equation after the numbered prefix. */
+function answerKey(raw: string): string | null {
+  if (/^all options accepted\b/i.test(raw)) return "0";
+  const prefix = /^\(\s*([0-9])\s*\)|^([0-9])(?=\s|$)/.exec(raw);
+  return prefix ? prefix[1] ?? prefix[2] : keyOf(raw);
+}
+
 function questionNumber(el: HtmlElement): number | null {
   const no = findFirst(el, byClass("qno")) ?? findFirst(el, byClass("lbl"));
   const fromNo = no ? parseInt(textOf(no).replace(/\D/g, ""), 10) : NaN;
@@ -179,9 +186,10 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
   const questions: DraftQuestion[] = [];
   blocks.forEach((block, index) => {
     if (block.attrs.id === "key") return;
-    const n = questionNumber(block) ?? index + 1;
-    const stem = findFirst(block, byClass("stem"));
     const item = parents.get(block);
+    const id = item && /^q(\d{1,3})$/.exec(item.attrs.id ?? "");
+    const n = id ? Number(id[1]) : questionNumber(block) ?? index + 1;
+    const stem = findFirst(block, byClass("stem"));
     const list = findFirst(block, byClass("opts")) ?? findFirst(block, byClass("optblock"));
     const items = list ? ["ol", "ul"].includes(list.tag)
       ? list.children.filter((c): c is HtmlElement => c.type === "el" && c.tag === "li")
@@ -195,7 +203,8 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
       const ot = findFirst(li, byClass("ot"));
       const k = (on && keyOf(textOf(on))) ?? String(i + 1);
       const body = ot ? innerHtml(ot) : innerHtml({ ...li, children: li.children.filter((c) => c !== on) });
-      options.push({ key: k, html: clean(body, n, opts, issues, `option ${k}`) });
+      const html = clean(body, n, opts, issues, `option ${k}`);
+      options.push({ key: k, html: isBlankChoice(html) ? "" : html });
       if (hasClass(li, "ok")) marked = marked ?? k;
     });
 
@@ -212,15 +221,17 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
     const answerBlock = item && findFirst(item, (e) => hasClass(e, "blk") && hasClass(e, "a"));
     const value = answerBlock && (findFirst(answerBlock, byClass("aval")) ?? answerBlock);
     const raw = value ? textOf(value).trim() : "";
-    const answer = /^(?:\(?0\b|all options accepted)/i.test(raw) ? "0" : keyOf(raw);
-    const visual = !items.length && (
+    const answer = answerKey(raw);
+    const visual = options.every((o) => !o.html) && (
       (compact && findFirst(block, byClass("o"))) ||
       findFirst(item ? block : stem ?? block, (e) => hasClass(e, "optblock") || ["svg", "table", "img"].includes(e.tag))
     );
     if (visual) {
       visualQuestions.add(n);
       // The preview and player already render each key as a numbered choice.
-      for (let i = 1; i <= 5; i++) options.push({ key: String(i), html: "" });
+      if (!options.length) {
+        for (let i = 1; i <= 5; i++) options.push({ key: String(i), html: "" });
+      }
     } else if (!list) issues.push({ level: "error", q: n, message: `Q${n}: no options list (ol.opts)` });
 
     // Retain sibling diagrams and tables, without repeating nested options or copying answers.
@@ -243,7 +254,8 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
   });
 
   check(questions, issues, parents.size === 0 && !findFirst(doc, byClass("qt")), visualQuestions);
-  const h1 = findFirst(doc, byTag("h1"));
+  const header = findFirst(doc, byClass("doc-head"));
+  const h1 = (header && findFirst(header, byTag("h1"))) ?? findFirst(doc, byTag("h1"));
   const titleHint = h1 ? textOf(h1).replace(/\s+/g, " ").trim() : undefined;
   const year = /\b(19[89]\d|20\d\d)\b/.exec(titleHint ?? "");
   return { titleHint, yearHint: year ? Number(year[1]) : undefined, questions, issues };

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExtern
 
 import { Spinner } from "@/components/ui/Spinner";
 import { clockTone, formatClock, peekAttempt, remainingMs, startCountdown } from "@/lib/mcq/clock";
-import type { McqAnswers, McqLayout, McqQuestionPublic, McqResult } from "@/shared/mcq";
+import { isBlankChoice, type McqAnswers, type McqLayout, type McqQuestionPublic, type McqResult } from "@/shared/mcq";
 
 import type { PracticeStrings } from "./strings";
 
@@ -35,6 +35,7 @@ function writeStored(slug: string, s: Stored | null) {
   }
 }
 
+const numbersOnly = (q: McqQuestionPublic) => q.options.every((o) => isBlankChoice(o.html));
 const OPTION_GRID: Record<McqLayout, string> = {
   list: "grid-cols-1",
   grid: "grid-cols-1 sm:grid-cols-2",
@@ -312,11 +313,12 @@ export function PracticeApp({
           {list.map((r) => {
             const q = byN.get(r.n);
             if (!q) return null;
+            const compact = numbersOnly(q);
             return (
               <li key={r.n} className={`card rounded-2xl border-l-4 p-4 ${r.correct ? "border-l-free" : "border-l-margin"}`}>
                 <p className="mb-2 text-xs font-extrabold text-ink-2">{fill(strings.practiceQuestion, { n: r.n })}</p>
                 <div className="mcq-html text-[15px]" dangerouslySetInnerHTML={{ __html: q.html }} />
-                <ul className={`mt-3 grid gap-1.5 ${OPTION_GRID[q.layout]}`}>
+                <ul className={`mt-3 gap-1.5 ${compact ? "flex flex-wrap" : `grid ${OPTION_GRID[q.layout]}`}`}>
                   {q.options.map((o) => {
                     const isAnswer = r.answer === "0" || o.key === r.answer;
                     const isYours = o.key === r.your;
@@ -328,7 +330,7 @@ export function PracticeApp({
                         }`}
                       >
                         <span className="shrink-0 font-bold">({o.key})</span>
-                        <span className="mcq-html min-w-0" dangerouslySetInnerHTML={{ __html: o.html }} />
+                        {!compact && <div className="mcq-html min-w-0" dangerouslySetInnerHTML={{ __html: o.html }} />}
                         {isAnswer ? <Check aria-hidden size={16} className="ml-auto shrink-0 text-free" /> : isYours ? <X aria-hidden size={16} className="ml-auto shrink-0 text-margin" /> : null}
                       </li>
                     );
@@ -357,6 +359,7 @@ export function PracticeApp({
   if (!s) return null;
   const idx = Math.min(Math.max(s.current, 0), total - 1);
   const q = questions[idx];
+  const compact = numbersOnly(q);
   const answered = Object.keys(s.answers).filter((n) => byN.has(Number(n))).length;
   const unanswered = total - answered;
   const flagged = s.flags.includes(q.n);
@@ -485,7 +488,7 @@ export function PracticeApp({
             </button>
           </div>
           <div data-practice-question className="mcq-html text-[15px] leading-relaxed sm:text-base" dangerouslySetInnerHTML={{ __html: q.html }} />
-          <div role="radiogroup" aria-label={fill(strings.practiceQuestion, { n: q.n })} className={`mt-4 grid gap-2 ${OPTION_GRID[q.layout]}`}>
+          <div role="radiogroup" aria-label={fill(strings.practiceQuestion, { n: q.n })} className={`mt-4 gap-2 ${compact ? "flex flex-wrap" : `grid ${OPTION_GRID[q.layout]}`}`}>
             {q.options.map((o) => {
               const on = s.answers[String(q.n)] === o.key;
               return (
@@ -496,12 +499,14 @@ export function PracticeApp({
                   aria-checked={on}
                   disabled={phase === "submitting"}
                   onClick={() => pick(o.key)}
-                  className={`flex min-h-12 min-w-0 items-start gap-2 rounded-xl border-2 p-2.5 text-left text-sm transition-colors duration-100 ${
+                  className={`flex min-h-12 gap-2 rounded-xl border-2 text-sm transition-colors duration-100 ${compact ? "min-w-11 max-w-20 flex-1 items-center justify-center font-bold" : "min-w-0 items-start p-2.5 text-left"} ${
                     on ? "border-ink bg-ink/5 font-semibold" : "border-line bg-card hover:border-ink/40"
                   }`}
                 >
-                  <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${on ? "bg-ink text-white" : "bg-ink/8"}`}>{o.key}</span>
-                  <span className="mcq-html min-w-0 flex-1 pt-0.5" dangerouslySetInnerHTML={{ __html: o.html }} />
+                  {compact ? `(${o.key})` : <>
+                    <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-extrabold ${on ? "bg-ink text-white" : "bg-ink/8"}`}>{o.key}</span>
+                    <span className="mcq-html min-w-0 flex-1 pt-0.5" dangerouslySetInnerHTML={{ __html: o.html }} />
+                  </>}
                 </button>
               );
             })}

@@ -4,6 +4,7 @@ import { expect, it, vi } from "vitest";
 import { POST as toggle } from "@/app/api/admin/elaborations/[id]/practice/route";
 import { POST as upload } from "@/app/api/admin/mcq/route";
 import { McqSet } from "@/lib/db/models/McqSet";
+import { standardizedPaper } from "./fixtures/mcq/standardized";
 
 vi.mock("@/lib/auth/session", () => ({ requireAdmin: async () => ({ id: "admin" }) }));
 vi.mock("@/lib/security/ratelimit", () => ({ rateLimit: async () => ({ ok: true }) }));
@@ -41,14 +42,20 @@ vi.mock("@/lib/db/models", () => ({
 }));
 
 it("previews, saves, publishes, syncs and repeats the toggle without conflicts", async () => {
-  const source = process.env.MCQ_TEST_HTML ? readFileSync(process.env.MCQ_TEST_HTML, "utf8") :
-    Array.from({ length: 50 }, (_, i) => `<div class="item"><div class="blk q"><div class="stem">Q${i + 1}<svg><path d="M0 1"/></svg></div></div>
-    <div class="blk a"><span class="aval">${i % 6}</span></div><div class="blk e">private</div></div>`).join("");
+  const source = process.env.MCQ_TEST_HTML ? readFileSync(process.env.MCQ_TEST_HTML, "utf8") : standardizedPaper;
   const input = { format: "html", source };
   const post = (body: object) => new Request("http://localhost/", { method: "POST", body: JSON.stringify(body) });
   const ctx = { params: Promise.resolve({ id }) };
   const result = await upload(post({ ...input, paperId: id, dryRun: true }), {});
-  expect((await result.json()).preview.questions).toHaveLength(50);
+  const { preview } = await result.json();
+  expect(preview.questions).toHaveLength(50);
+  expect(preview.canPublish).toBe(true);
+  if (!process.env.MCQ_TEST_HTML) {
+    expect(preview.issues).toEqual([]);
+    expect(preview.questions[0].answer).toBe("5");
+    expect(preview.questions[6].answer).toBe("3");
+    expect(preview.questions[6].options).toEqual(["1", "2", "3", "4", "5"].map((key) => ({ key, text: "" })));
+  }
   for (const publish of [false, true]) {
     const response = await upload(post({ ...input, paperId: id, publish }), {});
     expect(response.status).toBe(200);

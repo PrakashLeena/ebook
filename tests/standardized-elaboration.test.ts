@@ -1,6 +1,32 @@
 import { expect, it } from "vitest";
 import { canPublish, draftFromHtml, hasErrors } from "@/lib/mcq/draft";
 import { gradeAttempt } from "@/lib/mcq/grade";
+import { standardizedPaper } from "./fixtures/mcq/standardized";
+
+it("reads the numbered answer before Tamil text and keeps graph labels and buttons separate", () => {
+  const draft = draftFromHtml(standardizedPaper, { imageOrigins: [] });
+  expect(draft).toMatchObject({ titleHint: "Physics 2024 MCQ", yearHint: 2024, issues: [] });
+  const first = draft.questions[0];
+  const graph = draft.questions[6];
+  expect(first.answer).toBe("5");
+  expect(first.options[4].html).toContain("ஒலிச் செறிவு மட்டம்");
+  expect(first.html).not.toContain("ஒலிச் செறிவு மட்டம்");
+  expect(graph.n).toBe(7);
+  expect(graph.html.match(/<svg/g)).toHaveLength(5);
+  expect(graph.html).toContain("(5)");
+  expect(graph.html).not.toContain("Answer");
+  expect(JSON.stringify(draft)).not.toContain("private solution");
+  expect(gradeAttempt([first, graph], { 1: "5", 7: "3" },
+    { startedAt: 0, submittedAt: 1000, durationSec: 60 }).score).toBe(2);
+});
+
+it("does not guess a key from prose or a multi-digit value", () => {
+  for (const raw of ["see (5)", "(15)", "15 choices"]) {
+    const draft = draftFromHtml(standardizedPaper.replace("(5) &nbsp;", raw), { imageOrigins: [] });
+    expect(draft.questions[0].answer).toBeNull();
+    expect(canPublish(draft)).toBe(false);
+  }
+});
 
 it("imports 50 sibling answer blocks, visual choices and all-accepted answers", () => {
   const choices = Array.from({ length: 5 }, (_, i) =>
