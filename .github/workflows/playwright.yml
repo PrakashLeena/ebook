@@ -20,6 +20,7 @@ jobs:
       MONGODB_URI: mongodb://127.0.0.1:27017/slbook-ci
       AUTH_SECRET: ci-only-auth-secret-not-used-anywhere-else
       NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_R2_PUBLIC_BASE_URL: http://127.0.0.1:3000
       AUTH_URL: http://127.0.0.1:3000
       NEXT_TELEMETRY_DISABLED: "1"
       # `next start` without payment/mail/R2 secrets: dev fallbacks, only honoured on a localhost
