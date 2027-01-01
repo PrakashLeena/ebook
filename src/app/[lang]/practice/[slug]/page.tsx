@@ -9,6 +9,7 @@ import { getCatalog, getResourceDetail } from "@/lib/db/queries";
 import { getPracticeSet } from "@/lib/db/queries/practice";
 import { practiceStrings } from "@/lib/i18n/strings";
 import { quiz } from "@/lib/seo/jsonld";
+import { elaborationsCategory } from "@/lib/elaborations/section";
 import { pageMetadata } from "@/lib/seo/pageMeta";
 import { LEVEL_SHORT } from "@/shared/i18n/dictionary";
 import type { Lang } from "@/shared/i18n/locales";
@@ -47,6 +48,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return pageMetadata({
     lang,
     title: set.title[lang],
+    keywords: [set.title.en, set.title.ta, "Sri Lanka MCQ practice"],
     description: t(lang, "practiceDescription").replace("{title}", set.title[lang]).replace("{n}", String(set.questionCount)),
     path,
     langPaths: { [lang]: path } as Partial<Record<Lang, string>>,
@@ -60,7 +62,7 @@ export default async function PracticePage(props: Props) {
   const [catalog, paper] = await Promise.all([getCatalog(), getResourceDetail(set.paperId, set.subjectId)]);
   const subject = catalog.subjects.find((s) => s.id === set.subjectId);
   const subjectHref = subject ? subjectUrl(lang, subject) : `/${lang}/${set.level}`;
-  const paperHref = paper ? resourceUrl({ slug: paper.slug, medium: paper.medium, isPaid: paper.isPaid }) : subjectHref;
+  const paperHref = paper ? resourceUrl({ ...paper, elaboration: paper.categoryId === elaborationsCategory(catalog)?.id }) : subjectHref;
   const path = practiceUrl(lang, set.slug);
 
   return (
@@ -91,6 +93,10 @@ export default async function PracticePage(props: Props) {
         })}
       />
       <h1 className="mb-3 text-[22px] leading-snug font-extrabold sm:text-3xl">{set.title[lang]}</h1>
+      <p className="mb-3 text-sm text-ink-2">
+        {t(lang, "practiceDescription").replace("{title}", set.title[lang]).replace("{n}", String(set.questionCount))}
+        {lang !== "si" && <span lang={lang === "ta" ? "en" : "ta"}> · {set.title[lang === "ta" ? "en" : "ta"]}</span>}
+      </p>
       <PracticeApp
         slug={set.slug}
         title={set.title[lang]}

@@ -1,7 +1,7 @@
 import type { McqAnswers, McqResult } from "@/shared/mcq";
 
 /** What grading needs from a stored question. */
-export type GradeQuestion = { n: number; answer: string | null; marks: number; explanation?: string };
+export type GradeQuestion = { n: number; answer: string | null; marks: number; explanation?: string; options?: { key: string }[] };
 
 /**
  * Server-side grading (docs/18 S5). Pure. Answers for unknown question numbers are ignored; a
@@ -20,7 +20,7 @@ export function gradeAttempt(
   const review = questions.map((q) => {
     const your = typeof answers[String(q.n)] === "string" ? answers[String(q.n)] : null;
     const answer = q.answer ?? "";
-    const ok = your != null && q.answer != null && your === q.answer;
+    const ok = your != null && (answer === "0" ? !!q.options?.some((o) => o.key === your) : your === q.answer);
     total += q.marks;
     if (your == null) unanswered++;
     else if (ok) {

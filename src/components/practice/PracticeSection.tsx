@@ -2,6 +2,9 @@ import { Clock, ListChecks } from "lucide-react";
 import Link from "next/link";
 
 import { SectionTabs } from "@/components/resources/SectionTabs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { siteConfig } from "@/config/site";
+import { collectionPage } from "@/lib/seo/jsonld";
 import { EmptyState } from "@/components/resources/EmptyState";
 import type { PracticeSetSummary } from "@/lib/db/queries/practice";
 import { formatClock } from "@/lib/mcq/clock";
@@ -31,7 +34,10 @@ export function PracticeSection({
   return (
     <article>
       <header className="mb-2">
-        <h1 className="text-[28px] leading-tight font-extrabold sm:text-[40px]">{subjectName}</h1>
+        <h1 className="text-[28px] leading-tight font-extrabold sm:text-[40px]">{subjectName} · {t(lang, "sectionPractice")}</h1>
+        <JsonLd data={collectionPage(siteConfig.url, {
+          name: `${subjectName} · ${t(lang, "sectionPractice")}`, path: sectionHref, lang, level, quizzes: true,
+        }, sets.map((s) => ({ name: s.title[lang], path: practiceUrl(lang, s.slug), isFree: true })))} />
         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <span className="rounded-full bg-free-tint px-2 py-0.5 text-free">{MEDIUM_LABEL[lang][lang]}</span>
           <span className="rounded-full bg-ink/8 px-2 py-0.5 text-ink">{LEVEL_SHORT[level][lang]}</span>

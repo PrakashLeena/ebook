@@ -55,7 +55,9 @@ export function intentName(r: ResourceDetail, n: ResourceNames, lang: Lang): str
 export function resourceTitle(r: ResourceDetail, n: ResourceNames, lang: Lang, siteName: string) {
   const name = intentName(r, n, lang);
   const medium = MEDIUM_LABEL[r.medium][lang];
-  const candidates = [`${name} PDF – ${medium}`, `${name} PDF`, name];
+  const format = r.format === "html-notes" ? t(lang, "elabInteractive")
+    : r.format === "html-video" || r.format === "mp4" ? t(lang, "elabVideo") : "PDF";
+  const candidates = [`${name} ${format} – ${medium}`, `${name} ${format}`, name];
   const title =
     candidates.find((c) => c.length <= MAX_TITLE) ?? `${name.slice(0, MAX_TITLE - 1).replace(/\s+\S*$/, "")}…`;
   return { title, withSiteName: title.length + siteName.length + 3 <= MAX_TITLE };
@@ -81,6 +83,10 @@ export function resourceDescription(
   extras: { practice?: boolean; elaboration?: boolean } = {},
 ): string {
   const title = `${intentName(r, n, lang)} (${MEDIUM_LABEL[r.medium][lang]})`;
+  if (n.category.slug === "elaborations" || (r.format && r.format !== "pdf")) {
+    const kind = r.format === "html-notes" ? "elabInteractive" : r.format === "pdf" ? "elabPdfNotes" : "elabAnimated";
+    return fit([title, t(lang, kind), r.description?.[lang]].filter(Boolean).join(" · "));
+  }
   const facts = fileFacts(r, lang);
   if (r.isPaid && r.priceCents) {
     return fit(tf(lang, "seoDescResourcePaid", { title, price: formatPrice(r.priceCents, lang), facts }));

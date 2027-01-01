@@ -212,6 +212,14 @@ export function sanitizeHtml(input: string, opts: SanitizeOptions): SanitizeResu
       const v = raw.trim();
       if (name.startsWith("on") || /javascript:|expression\(|@import/i.test(v)) continue;
       if (svg) {
+        // Convert exported graph styles to safe presentation attributes.
+        if (name === "style") {
+          for (const declaration of v.split(";")) {
+            const match = /^\s*(fill|stroke|stroke-width|font-size)\s*:\s*(none|#[a-f\d]{3,8}|rgb\([\d, ]+\)|[\d.]+(?:px)?)\s*$/i.exec(declaration);
+            if (match && !(match[1] in n.attrs)) attrs.push(` ${match[1]}="${match[2]}"`);
+          }
+          continue;
+        }
         if (!SVG_ATTRS.has(name)) continue;
         if (name === "xmlns") {
           if (v !== "http://www.w3.org/2000/svg") continue;
@@ -226,6 +234,10 @@ export function sanitizeHtml(input: string, opts: SanitizeOptions): SanitizeResu
           continue;
         } else if (v.length > 4000) continue;
         attrs.push(` ${name}="${escapeAttr(v)}"`);
+        continue;
+      }
+      if (name === "class" && /^(eq|fx)$/.test(v)) {
+        attrs.push(` class="${v}"`);
         continue;
       }
       if (!(COMMON_ATTRS.has(name) || TAG_ATTRS[tag]?.has(name))) continue;

@@ -245,9 +245,9 @@ export function McqUploadForm({ initialPaperId = "" }: { initialPaperId?: string
                       <td className="min-w-40">
                         <ol className="flex flex-col gap-0.5">
                           {q.options.map((o) => (
-                            <li key={o.key} className={o.key === q.answer ? "font-bold text-free" : ""}>
+                            <li key={o.key} className={q.answer === "0" || o.key === q.answer ? "font-bold text-free" : ""}>
                               ({o.key}) <span className="mcq-html inline" dangerouslySetInnerHTML={{ __html: o.text }} />
-                              {o.key === q.answer ? " ✓" : ""}
+                              {q.answer === "0" || o.key === q.answer ? " ✓" : ""}
                             </li>
                           ))}
                         </ol>

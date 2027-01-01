@@ -15,7 +15,7 @@ import { isElaborations } from "@/shared/categories";
 import { practiceUrl } from "@/shared/mcq";
 import { absoluteUrl, canonicalStream, resourceUrl, subjectUrl } from "@/shared/urls";
 
-import { hubCategories, type YearScope, yearHubPath } from "./yearHub";
+import { hubCategories, hubYearParam, type YearScope, yearHubPath } from "./yearHub";
 
 import { HREFLANG } from "./resource";
 
@@ -34,6 +34,8 @@ type SitemapResource = {
   term?: number;
   sourceId?: string;
   part: string;
+  label?: string;
+  format?: string;
   updatedAt: string;
 };
 
@@ -41,7 +43,7 @@ async function loadResources(): Promise<SitemapResource[]> {
   await connectDb();
   const docs = await Resource.find(
     { status: "published" },
-    { slug: 1, medium: 1, isPaid: 1, subjectId: 1, categoryId: 1, level: 1, grade: 1, year: 1, term: 1, sourceId: 1, part: 1, updatedAt: 1 },
+    { slug: 1, medium: 1, isPaid: 1, subjectId: 1, categoryId: 1, level: 1, grade: 1, year: 1, term: 1, sourceId: 1, part: 1, updatedAt: 1, format: 1, title: 1, customTitle: 1 },
   ).lean();
   return docs.map((d) => ({
     slug: d.slug,
@@ -55,22 +57,24 @@ async function loadResources(): Promise<SitemapResource[]> {
     term: d.term ?? undefined,
     sourceId: d.sourceId ? String(d.sourceId) : undefined,
     part: d.part,
-    updatedAt: ((d as { updatedAt?: Date }).updatedAt ?? new Date()).toISOString(),
+    label: d.customTitle?.en || d.title.en || d.slug,
+    format: d.format ?? "pdf",
+    updatedAt: (d as { updatedAt?: Date }).updatedAt?.toISOString() ?? "",
   }));
 }
 
 /** Every published resource, cached with the `sitemap` tag (admin actions revalidate it). */
-const cachedResources = unstable_cache(loadResources, ["sitemap-resources-v1"], { tags: [SITEMAP_TAG], revalidate: 3600 });
+const cachedResources = unstable_cache(loadResources, ["sitemap-resources-v2"], { tags: [SITEMAP_TAG], revalidate: 3600 });
 
-type SitemapPractice = { slug: string; medium: Lang; updatedAt: string };
+type SitemapPractice = { slug: string; medium: Lang; updatedAt: string; subjectId?: string };
 
 /** docs/18 S6: published MCQ practice pages are indexable (questions only, no answers). */
 async function loadPractice(): Promise<SitemapPractice[]> {
   await connectDb();
-  const sets = await McqSet.find({ status: "published" }, { slug: 1, medium: 1, updatedAt: 1 }).lean();
-  return sets.map((s) => ({ slug: s.slug, medium: s.medium, updatedAt: ((s as { updatedAt?: Date }).updatedAt ?? new Date()).toISOString() }));
+  const sets = await McqSet.find({ status: "published" }, { slug: 1, medium: 1, subjectId: 1, updatedAt: 1 }).lean();
+  return sets.map((s) => ({ slug: s.slug, medium: s.medium, subjectId: String(s.subjectId), updatedAt: (s as { updatedAt?: Date }).updatedAt?.toISOString() ?? "" }));
 }
-const cachedPractice = unstable_cache(loadPractice, ["sitemap-practice-v1"], { tags: [SITEMAP_TAG, PRACTICE_TAG], revalidate: 3600 });
+const cachedPractice = unstable_cache(loadPractice, ["sitemap-practice-v2"], { tags: [SITEMAP_TAG, PRACTICE_TAG], revalidate: 3600 });
 
 export type SitemapData = { catalog: Catalog; resources: SitemapResource[]; practice?: SitemapPractice[] };
 
@@ -98,7 +102,7 @@ function yearHubEntries(catalog: Catalog, mine: SitemapResource[]): { path: stri
     const ids = new Set(hubCategories(catalog, s).map((c) => c.id));
     const byYear = new Map<number, string[]>();
     for (const r of mine) {
-      if (r.isPaid || r.year == null || r.level !== s.level || !ids.has(r.categoryId)) continue;
+      if (r.isPaid || r.year == null || hubYearParam(String(r.year)) == null || r.level !== s.level || !ids.has(r.categoryId)) continue;
       if (s.level === "grade" && r.grade !== s.grade) continue;
       byYear.set(r.year, [...(byYear.get(r.year) ?? []), r.updatedAt]);
     }
@@ -120,11 +124,16 @@ const latest = (dates: string[]) => (dates.length ? dates.reduce((a, b) => (a > 
  */
 export function sitemapEntries({ catalog, resources, practice = [] }: SitemapData): Entry[] {
   const out: Entry[] = [];
-  const newest = latest(resources.map((r) => r.updatedAt));
+  const valid = (slug: string, max = 200) => slug.length <= max && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+  const subjects = new Set(catalog.subjects.map((s) => s.id));
+  const categories = new Set(catalog.categories.map((c) => c.id));
+  resources = resources.filter((r) => valid(r.slug) && subjects.has(r.subjectId) && categories.has(r.categoryId));
+  practice = practice.filter((p) => valid(p.slug) && (!p.subjectId || subjects.has(p.subjectId)));
   const elabId = catalog.categories.find((c) => isElaborations(c.slug))?.id;
 
   for (const lang of LANGS) {
     const mine = resources.filter((r) => r.medium === lang);
+    const newest = latest([...mine, ...practice.filter((p) => p.medium === lang)].map((r) => r.updatedAt));
     const page = (tail: string, priority: number, lastModified = newest) =>
       out.push({ lang, path: `/${lang}${tail}`, key: `page:${tail}`, priority, lastModified });
 
@@ -146,13 +155,18 @@ export function sitemapEntries({ catalog, resources, practice = [] }: SitemapDat
 
     // Subject tabs with content (A/L canonical stream, O/L) and grade × subject pages.
     for (const subject of catalog.subjects) {
-      if (!subject.mediums.includes(lang)) continue;
-      const own = mine.filter((r) => r.subjectId === subject.id);
+      if (!subject.mediums.includes(lang) || !valid(subject.slug, 80)) continue;
+      if (subject.level === "al" && !subject.streams.includes(canonicalStream(subject)!)) continue;
+      const sets = practice.filter((p) => p.medium === lang && p.subjectId === subject.id);
+      if (sets.length && subject.level !== "grade") {
+        out.push({ lang, path: `${subjectUrl(lang, subject)}/practice`, key: `sets:${subject.id}`, priority: 0.7, lastModified: latest(sets.map((p) => p.updatedAt)) });
+      }
+      const own = mine.filter((r) => r.subjectId === subject.id && r.categoryId !== elabId);
       if (own.length === 0) continue;
       if (subject.level === "grade") {
         for (const g of GRADES) {
           const inGrade = own.filter((r) => r.grade === g);
-          if (inGrade.length === 0) continue;
+          if (inGrade.length === 0 || !subject.grades.includes(g)) continue;
           const path = subjectUrl(lang, subject, { grade: g });
           out.push({ lang, path, key: `grade:${subject.id}:${g}`, priority: 0.7, lastModified: latest(inGrade.map((r) => r.updatedAt)) });
         }
@@ -160,7 +174,8 @@ export function sitemapEntries({ catalog, resources, practice = [] }: SitemapDat
       }
       const stream = canonicalStream(subject);
       const def = defaultCategoryFor(categoriesFor(catalog, subject, stream), subject.level);
-      for (const category of catalog.categories) {
+      for (const category of categoriesFor(catalog, subject, stream)) {
+        if (!valid(category.slug, 80) || category.slug === "elaboration-books") continue;
         // Elaborations are a sign-in section (noindex); their teaser pages are listed below.
         if (isElaborations(category.slug)) continue;
         const inTab = own.filter((r) => r.categoryId === category.id);
@@ -180,7 +195,7 @@ export function sitemapEntries({ catalog, resources, practice = [] }: SitemapDat
       out.push({ lang, path: resourceUrl({ ...r, elaboration: r.categoryId === elabId }), key, priority: 0.6, lastModified: r.updatedAt });
     }
   }
-  return out;
+  return [...new Map(out.map((e) => [e.path, e])).values()];
 }
 
 /** One language's entries as a MetadataRoute.Sitemap chunk, with hreflang alternates. */

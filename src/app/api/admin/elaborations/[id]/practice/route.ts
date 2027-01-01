@@ -56,7 +56,7 @@ export const POST = withAdmin<Ctx>(async (request, ctx, admin) => {
     if (!input.enabled) return ok(await hideElaborationPractice(id.data, actor));
     if (!input.upload) {
       const shown = input.resync ? null : await showExistingElaborationPractice(id.data, actor);
-      return shown ? ok(shown) : fail(409, "needs-source");
+      return ok(shown ?? { id: id.data, needsSource: true });
     }
     const saved = await saveMcqSet(
       { ...input.upload, paperId: id.data, durationSec: input.durationSec, dryRun: false, publish: true },

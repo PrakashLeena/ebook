@@ -44,6 +44,7 @@ const turnstile = "https://challenges.cloudflare.com";
 
 const csp = [
   "default-src 'self'",
+  "media-src 'self' data: blob:",
   // 'unsafe-eval' only in dev (React dev tooling). Drop 'unsafe-inline' if moving to nonce CSP.
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} ${turnstile} ${payhere}`,
   "style-src 'self' 'unsafe-inline'",
@@ -102,6 +103,10 @@ const nextConfig = {
   },
   async headers() {
     return [
+      ...["/admin/:path*", "/api/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
       // The elaboration frame sets its own sandbox CSP + X-Frame-Options: SAMEORIGIN (it is framed by
       // our viewer), so the site-wide CSP / DENY must not be added to it.
       { source: "/:path((?!api/elaborations/[^/]+/frame$).*)", headers: securityHeaders },

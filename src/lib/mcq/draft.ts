@@ -61,7 +61,7 @@ function resolveNamedImages(html: string, images: Record<string, string>, n: num
 }
 
 /** Shared checks after either parser: numbering, duplicates, answers, empty options. */
-function check(questions: DraftQuestion[], issues: McqIssue[]) {
+function check(questions: DraftQuestion[], issues: McqIssue[], expectExplanations = true, visualQuestions = new Set<number>()) {
   if (questions.length === 0) issues.push({ level: "error", message: "No questions found" });
   if (questions.length > MCQ_MAX_QUESTIONS) issues.push({ level: "error", message: `At most ${MCQ_MAX_QUESTIONS} questions` });
   const seen = new Set<number>();
@@ -72,10 +72,10 @@ function check(questions: DraftQuestion[], issues: McqIssue[]) {
     if (new Set(keys).size !== keys.length) issues.push({ level: "error", q: q.n, message: `Q${q.n} has duplicate option keys` });
     if (q.options.length < 2) issues.push({ level: "error", q: q.n, message: `Q${q.n} has fewer than 2 options` });
     if (q.answer == null) issues.push({ level: "warning", q: q.n, message: `Q${q.n} has no answer` });
-    else if (!keys.includes(q.answer)) issues.push({ level: "error", q: q.n, message: `Q${q.n}: answer (${q.answer}) is not one of its options` });
+    else if (q.answer !== "0" && !keys.includes(q.answer)) issues.push({ level: "error", q: q.n, message: `Q${q.n}: answer (${q.answer}) is not one of its options` });
     if (!q.html) issues.push({ level: "error", q: q.n, message: `Q${q.n} has no question text` });
-    for (const o of q.options) if (!o.html) issues.push({ level: "warning", q: q.n, message: `Q${q.n} option (${o.key}) is empty` });
-    if (!q.explanation) issues.push({ level: "warning", q: q.n, message: `Q${q.n} has no explanation` });
+    for (const o of q.options) if (!o.html && !visualQuestions.has(q.n)) issues.push({ level: "warning", q: q.n, message: `Q${q.n} option (${o.key}) is empty` });
+    if (expectExplanations && !q.explanation) issues.push({ level: "warning", q: q.n, message: `Q${q.n} has no explanation` });
   }
   const sorted = [...seen].sort((a, b) => a - b);
   for (let i = 1; i < sorted.length; i++) {
@@ -144,7 +144,7 @@ const keyOf = (s: string) => {
 };
 
 function questionNumber(el: HtmlElement): number | null {
-  const no = findFirst(el, byClass("qno"));
+  const no = findFirst(el, byClass("qno")) ?? findFirst(el, byClass("lbl"));
   const fromNo = no ? parseInt(textOf(no).replace(/\D/g, ""), 10) : NaN;
   if (Number.isInteger(fromNo) && fromNo > 0) return fromNo;
   const fromId = /^q(\d{1,3})$/.exec(el.attrs.id ?? "");
@@ -154,7 +154,13 @@ function questionNumber(el: HtmlElement): number | null {
 export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
   const issues: McqIssue[] = [];
   const doc = parseHtml(text);
-  const blocks = findAll(doc, (e) => hasClass(e, "q") && (e.tag === "article" || e.tag === "section" || e.tag === "div"));
+  const visualQuestions = new Set<number>();
+  const parents = new Map<HtmlElement, HtmlElement>();
+  for (const item of findAll(doc, byClass("item"))) {
+    const question = findFirst(item, (e) => hasClass(e, "blk") && hasClass(e, "q"));
+    if (question) parents.set(question, item);
+  }
+  const blocks = parents.size ? [...parents.keys()] : findAll(doc, (e) => hasClass(e, "q") && ["article", "section", "div"].includes(e.tag));
   if (blocks.length === 0) {
     const interactive = INTERACTIVE_RE.test(text);
     return {
@@ -172,10 +178,14 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
 
   const questions: DraftQuestion[] = [];
   blocks.forEach((block, index) => {
+    if (block.attrs.id === "key") return;
     const n = questionNumber(block) ?? index + 1;
     const stem = findFirst(block, byClass("stem"));
-    const list = findFirst(block, (e) => hasClass(e, "opts") && (e.tag === "ol" || e.tag === "ul"));
-    const items = list ? list.children.filter((c): c is HtmlElement => c.type === "el" && c.tag === "li") : [];
+    const item = parents.get(block);
+    const list = findFirst(block, byClass("opts")) ?? findFirst(block, byClass("optblock"));
+    const items = list ? ["ol", "ul"].includes(list.tag)
+      ? list.children.filter((c): c is HtmlElement => c.type === "el" && c.tag === "li")
+      : findAll(list, byClass("opt")) : [];
     const layout = LAYOUTS.find(([cls]) => list && hasClass(list, cls))?.[1] ?? "grid";
 
     let marked: string | null = null;
@@ -189,7 +199,8 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
       if (hasClass(li, "ok")) marked = marked ?? k;
     });
 
-    const badge = findFirst(block, byClass("badge"));
+    const compact = findFirst(block, byClass("qt")) && findFirst(block, byClass("ans"));
+    const badge = compact ? findFirst(compact, byTag("b")) : findFirst(block, byClass("badge"));
     const badgeKey = badge ? keyOf(textOf(badge)) : null;
     if (marked && badgeKey && marked !== badgeKey) {
       issues.push({ level: "warning", q: n, message: `Q${n}: marked option (${marked}) ≠ answer badge (${badgeKey}) — using (${marked})` });
@@ -198,19 +209,40 @@ export function draftFromHtml(text: string, opts: DraftOptions): McqDraft {
     const ex = findFirst(block, byClass("ex"));
     const exHtml = ex ? innerHtml({ ...ex, children: ex.children.filter((c) => !(c.type === "el" && /^h[1-6]$/.test(c.tag))) }) : "";
 
-    if (!list) issues.push({ level: "error", q: n, message: `Q${n}: no options list (ol.opts)` });
+    const answerBlock = item && findFirst(item, (e) => hasClass(e, "blk") && hasClass(e, "a"));
+    const value = answerBlock && (findFirst(answerBlock, byClass("aval")) ?? answerBlock);
+    const raw = value ? textOf(value).trim() : "";
+    const answer = /^(?:\(?0\b|all options accepted)/i.test(raw) ? "0" : keyOf(raw);
+    const visual = !items.length && (
+      (compact && findFirst(block, byClass("o"))) ||
+      findFirst(item ? block : stem ?? block, (e) => hasClass(e, "optblock") || ["svg", "table", "img"].includes(e.tag))
+    );
+    if (visual) {
+      visualQuestions.add(n);
+      // The preview and player already render each key as a numbered choice.
+      for (let i = 1; i <= 5; i++) options.push({ key: String(i), html: "" });
+    } else if (!list) issues.push({ level: "error", q: n, message: `Q${n}: no options list (ol.opts)` });
+
+    // Retain sibling diagrams and tables, without repeating nested options or copying answers.
+    function questionOnly(node: HtmlElement): HtmlElement {
+      return { ...node, children: node.children
+        .filter((c) => c.type !== "el" || !(hasClass(c, "lbl") || (items.length && c === list)
+          || c === compact || (compact && hasClass(c, "el"))))
+        .map((c) => c.type === "el" ? questionOnly(c) : c) };
+    }
+    const question = item || compact ? questionOnly(block) : stem;
     questions.push({
       n,
-      html: stem ? clean(innerHtml(stem), n, opts, issues, "text") : "",
+      html: question ? clean(innerHtml(question), n, opts, issues, "text") : "",
       options,
-      answer: marked ?? badgeKey,
+      answer: answer ?? marked ?? badgeKey,
       explanation: exHtml ? clean(exHtml, n, opts, issues, "explanation") || undefined : undefined,
       marks: 1,
       layout,
     });
   });
 
-  check(questions, issues);
+  check(questions, issues, parents.size === 0 && !findFirst(doc, byClass("qt")), visualQuestions);
   const h1 = findFirst(doc, byTag("h1"));
   const titleHint = h1 ? textOf(h1).replace(/\s+/g, " ").trim() : undefined;
   const year = /\b(19[89]\d|20\d\d)\b/.exec(titleHint ?? "");

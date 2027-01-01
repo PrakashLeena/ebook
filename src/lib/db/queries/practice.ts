@@ -145,12 +145,12 @@ export const getPaperPracticeSet = cache(async (paperId: string): Promise<Practi
 export async function loadAnswerKey(slug: string): Promise<{ id: string; durationSec: number; questions: GradeQuestion[] } | null> {
   if (!SLUG_RE.test(slug)) return null;
   await connectDb();
-  const s = await McqSet.findOne({ slug, status: "published" }, { durationSec: 1, "questions.n": 1, "questions.answer": 1, "questions.marks": 1, "questions.explanation": 1 }).lean();
+  const s = await McqSet.findOne({ slug, status: "published" }, { durationSec: 1, "questions.n": 1, "questions.answer": 1, "questions.options.key": 1, "questions.marks": 1, "questions.explanation": 1 }).lean();
   if (!s) return null;
   return {
     id: String(s._id),
     durationSec: s.durationSec,
-    questions: s.questions.map((q) => ({ n: q.n, answer: q.answer ?? null, marks: q.marks ?? 1, ...(q.explanation ? { explanation: q.explanation } : {}) })),
+    questions: s.questions.map((q) => ({ n: q.n, options: q.options, answer: q.answer ?? null, marks: q.marks ?? 1, ...(q.explanation ? { explanation: q.explanation } : {}) })),
   };
 }
 

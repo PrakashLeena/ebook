@@ -1458,6 +1458,13 @@ html[data-papers-view="list"] .paper-card__elab {
 }
 
 /* ── MCQ content (docs/18 S5): sanitised question / option / explanation HTML. */
+.mcq-html .fx {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: middle;
+  text-align: center;
+}
+.mcq-html .fx > :first-child { border-bottom: 1px solid currentColor; }
 .mcq-html p {
   margin: 0 0 0.5rem;
 }

@@ -285,7 +285,7 @@ export function PracticeApp({
               <Check aria-hidden size={15} /> {strings.practiceSaved}
             </p>
           ) : (
-            <Link href={loginHref} className="text-sm font-semibold underline">
+            <Link href={loginHref} rel="nofollow" className="text-sm font-semibold underline">
               {strings.practiceSignInToSave}
             </Link>
           )}
@@ -318,7 +318,7 @@ export function PracticeApp({
                 <div className="mcq-html text-[15px]" dangerouslySetInnerHTML={{ __html: q.html }} />
                 <ul className={`mt-3 grid gap-1.5 ${OPTION_GRID[q.layout]}`}>
                   {q.options.map((o) => {
-                    const isAnswer = o.key === r.answer;
+                    const isAnswer = r.answer === "0" || o.key === r.answer;
                     const isYours = o.key === r.your;
                     return (
                       <li
@@ -336,7 +336,7 @@ export function PracticeApp({
                 </ul>
                 <p className="mt-2 text-sm font-semibold">
                   <span className={r.correct ? "text-free" : "text-margin"}>{r.your ? fill(strings.practiceYourAnswer, { k: r.your }) : strings.practiceNoAnswer}</span>
-                  {!r.correct ? <span className="ml-3 text-free">{fill(strings.practiceCorrectAnswer, { k: r.answer })}</span> : null}
+                  {!r.correct && r.answer !== "0" ? <span className="ml-3 text-free">{fill(strings.practiceCorrectAnswer, { k: r.answer })}</span> : null}
                 </p>
                 {r.explanation ? (
                   <div className="mt-3 rounded-xl bg-paper p-3">

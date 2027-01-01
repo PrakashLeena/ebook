@@ -39,7 +39,7 @@ export function pageMetadata(o: {
   return {
     title: fitsTemplate ? o.title : { absolute: o.title },
     description: o.description,
-    ...(o.keywords?.length ? { keywords: o.keywords } : {}),
+    keywords: o.keywords?.length ? o.keywords : [o.title, siteConfig.name, "Sri Lanka"],
     alternates: { canonical: o.path, languages },
     openGraph: {
       type: "website",

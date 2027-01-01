@@ -14,6 +14,7 @@ export type SubjectPageSeo = {
   metadata: Metadata;
   /** 2–3 sentence intro under the H1 (docs/08-seo.md §6). */
   intro: string;
+  translatedIntro?: string;
   /** One small line of romanised searches (docs/08-seo.md §1). */
   alsoSearchedAs: string[];
   jsonLd: JsonLdNode;
@@ -50,6 +51,7 @@ export function subjectPageSeo(o: {
       noindex: inTab.length === 0,
     }),
     intro: inTab.length > 0 ? text.intro : "",
+    translatedIntro: inTab.length > 0 ? text.translatedIntro : undefined,
     alsoSearchedAs: text.alsoSearchedAs,
     jsonLd: collectionPage(
       siteConfig.url,

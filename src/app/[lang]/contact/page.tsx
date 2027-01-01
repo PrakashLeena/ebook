@@ -2,6 +2,7 @@ import { Building2, Mail, MapPin, Phone } from "lucide-react";
 import type { Metadata } from "next";
 
 import { ContactForm } from "@/components/contact/ContactForm";
+import { allLangPaths, pageMetadata } from "@/lib/seo/pageMeta";
 import { PageShell, samePathAllLangs } from "@/components/nav/PageShell";
 import { telHref } from "@/components/ui/Footer";
 import { siteConfig } from "@/config/site";
@@ -15,7 +16,10 @@ export const revalidate = 3600;
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/contact">): Promise<Metadata> {
   const lang = langParam((await params).lang);
-  return { title: t(lang, "contactUs") };
+  return pageMetadata({
+    lang, title: t(lang, "contactUs"), description: t(lang, "contactIntro"),
+    path: `/${lang}/contact`, langPaths: allLangPaths("/contact"),
+  });
 }
 
 export default async function ContactPage({ params }: PageProps<"/[lang]/contact">) {

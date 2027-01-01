@@ -22,6 +22,7 @@ export function YearHub({ d }: { d: YearHubData }) {
   const strings = rowStrings(lang);
   const title = yearHubTitle(lang, s, year, MEDIUM_LABEL[lang][lang]);
   const parent = yearHubPath(lang, s);
+  const second = lang === "ta" ? "en" : "ta";
   const crumbs =
     s.level === "grade"
       ? [
@@ -68,6 +69,9 @@ export function YearHub({ d }: { d: YearHubData }) {
       <h1 className="text-2xl leading-snug font-extrabold sm:text-3xl">{title}</h1>
       <p className="mt-1.5 max-w-3xl text-sm text-ink-2">
         {tf(lang, "yearHubIntro", { year, level: scopeName(lang, s), medium: MEDIUM_LABEL[lang][lang] })}
+        {lang !== "si" && <span className="block" lang={second}>
+          {tf(second, "yearHubIntro", { year, level: scopeName(second, s), medium: MEDIUM_LABEL[lang][second] })}
+        </span>}
       </p>
       <YearChips label={t(lang, "browseByYear")} years={d.years.map((y) => y.year)} current={year} hrefOf={(y) => yearHubPath(lang, s, y)} />
       {sections.map(({ subject, items, href }) => (

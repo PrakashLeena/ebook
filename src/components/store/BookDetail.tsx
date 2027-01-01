@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/nav/PageShell";
 import { BookCover } from "@/components/resources/PaperCover";
+import { ResourceSummary } from "@/components/resources/ResourcePage";
 import type { ResourcePageData } from "@/components/resources/resourcePageData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { BuyOrOpen } from "@/components/store/BuyOrOpen";
@@ -122,6 +123,7 @@ export async function BookDetail({ data: d }: { data: ResourcePageData }) {
 
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="text-[21px] leading-snug font-extrabold text-balance wrap-anywhere sm:text-[26px]">{title}</h1>
+          <ResourceSummary data={d} />
           <ul className="flex flex-wrap gap-1.5" aria-label={t(lang, "aboutPaper")}>
             {chips.map((c) => (
               <li key={c} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink-2">

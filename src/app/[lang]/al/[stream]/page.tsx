@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { subjectUrl } from "@/shared/urls";
 import { pageMetadata, allLangPaths } from "@/lib/seo/pageMeta";
 import { streamSeo } from "@/lib/seo/catalogText";
 
@@ -64,7 +65,7 @@ export default async function StreamPage({ params }: PageProps<"/[lang]/al/[stre
         {withPapersFirst(subjects, (s) => counts.get(s.id) ?? 0).map((s) => (
           <SubjectRow
             key={s.id}
-            href={`/${lang}/al/${stream}/${s.slug}`}
+            href={subjectUrl(lang, s)}
             slug={s.slug}
             name={s.names[lang]}
             lang={lang}

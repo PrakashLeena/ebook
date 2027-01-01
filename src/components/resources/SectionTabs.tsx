@@ -38,6 +38,7 @@ export function SectionTabs({
           <Link
             key={key}
             href={href}
+            rel={key === "elaborations" ? "nofollow" : undefined}
             // docs/16 F3: prefetch (the static shell / loading skeleton of a dynamic route) so the tab opens at once.
             prefetch={on ? false : null}
             aria-current={on ? "page" : undefined}

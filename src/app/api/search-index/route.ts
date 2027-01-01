@@ -17,7 +17,7 @@ export async function GET(request: Request) {
   return Response.json(await getSearchIndex(q.data.lang), {
     headers: {
       "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
-      "X-Robots-Tag": "noindex",
+      "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }

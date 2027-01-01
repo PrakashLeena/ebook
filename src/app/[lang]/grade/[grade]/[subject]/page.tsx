@@ -22,10 +22,10 @@ import {
   inMedium,
   sourceMap,
 } from "@/lib/db/queries";
-import { GRADE_LABEL, LEVEL_SHORT } from "@/shared/i18n/dictionary";
+import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary";
 import { GRADES, LANGS, type Lang } from "@/shared/i18n/locales";
 import { toRowView } from "@/lib/i18n/rowLabel";
-import { t } from "@/shared/i18n/ui";
+import { t, tf } from "@/shared/i18n/ui";
 
 import { gradeParam, langParam, slugParam } from "../../../params";
 
@@ -108,6 +108,7 @@ export default async function GradeSubjectPage(props: Props) {
   });
 
   const gradeName = GRADE_LABEL(grade)[lang];
+  const second = lang === "ta" ? "en" : "ta";
   const basePath = `/${lang}/grade/${grade}/${subject.slug}`;
   const langPaths = Object.fromEntries(
     LANGS.map((l) => [l, inMedium(subject, l) ? `/${l}/grade/${grade}/${subject.slug}` : `/${l}/grade/${grade}`]),
@@ -130,6 +131,12 @@ export default async function GradeSubjectPage(props: Props) {
       </h1>
       <SectionTabs lang={lang} active="papers" papersHref={basePath} elaborationsHref={`${basePath}/elaborations`} />
       <GradeList rows={rows} catalog={catalog} lang={lang} showTerms />
+      {resources.length > 0 && <p className="mt-6 text-sm leading-relaxed text-ink-2">
+        {seo.description}
+        {lang !== "si" && <span className="block" lang={second}>
+          {tf(second, "seoDescGradeSubject", { grade, count: resources.length, subject: subject.names[second], medium: MEDIUM_LABEL[lang][second], sources: "" })}
+        </span>}
+      </p>}
       <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} />
       <JsonLd
         data={collectionPage(

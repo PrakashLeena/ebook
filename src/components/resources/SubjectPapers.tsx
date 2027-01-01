@@ -120,7 +120,7 @@ type SubjectPapersProps = {
   /** docs/18 S5: the subject's MCQ Practice section (only when it has published sets). */
   practiceHref?: string;
   /** Intro paragraph, "Also searched as" line and CollectionPage JSON-LD. */
-  seo?: Pick<SubjectPageSeo, "intro" | "alsoSearchedAs" | "jsonLd">;
+  seo?: Pick<SubjectPageSeo, "intro" | "translatedIntro" | "alsoSearchedAs" | "jsonLd">;
 };
 
 /** Body of an A/L or O/L subject page: h1, category tabs, then the active tab's content. */
@@ -183,7 +183,7 @@ export function SubjectPapers({
     <article>
       {/* docs/18 S4: big title, medium + level chips and the paper count on one small line. */}
       <header className="mb-2">
-        <h1 className="text-[28px] leading-tight font-extrabold sm:text-[40px]">{subject.names[lang]}</h1>
+        <h1 className="text-[28px] leading-tight font-extrabold sm:text-[40px]">{subject.names[lang]} <span className="text-base">{active.names[lang]}</span></h1>
         <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
           <span className="rounded-full bg-free-tint px-2 py-0.5 text-free">{MEDIUM_LABEL[lang][lang]}</span>
           <span className="rounded-full bg-ink/8 px-2 py-0.5 text-ink">{LEVEL_SHORT[subject.level][lang]}</span>
@@ -204,7 +204,10 @@ export function SubjectPapers({
       ) : null}
       {body}
       {/* The SEO intro is real, visible text — below the papers so they stay above the fold. */}
-      {seo?.intro ? <p className="mt-6 text-sm leading-relaxed text-ink-2">{seo.intro}</p> : null}
+      {seo?.intro ? <p className="mt-6 text-sm leading-relaxed text-ink-2">
+        {seo.intro}
+        {seo.translatedIntro && <span className="block" lang={lang === "ta" ? "en" : "ta"}>{seo.translatedIntro}</span>}
+      </p> : null}
       {seo ? <AlsoSearchedAs lang={lang} terms={seo.alsoSearchedAs} /> : null}
       {seo ? <JsonLd data={seo.jsonLd} /> : null}
     </article>

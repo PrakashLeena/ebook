@@ -8,9 +8,14 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
-        userAgent: "*",
+        userAgent: ["*", "Googlebot", "Bingbot", "OAI-SearchBot", "GPTBot", "ChatGPT-User", "Google-Extended", "ClaudeBot", "Claude-Web", "PerplexityBot", "Applebot-Extended"],
         allow: "/",
-        disallow: ["/admin", "/api/", "/*/checkout", "/*/payment", "/*/download", "/*/resend-link"],
+        disallow: [
+          "/admin", "/admin/", "/api/", "/api/admin/", "/*/checkout", "/*/payment",
+          "/*/download", "/*/resend-link", "/*/library", "/*/login", "/*/account",
+          "/*/search", "/*/elaborations$", "/*/elaborations?",
+          "/*?*category=", "/*?*filter=", "/*?*term=", "/*?*source=",
+        ],
       },
     ],
     sitemap: absoluteUrl(siteConfig.url, "/sitemap.xml"),

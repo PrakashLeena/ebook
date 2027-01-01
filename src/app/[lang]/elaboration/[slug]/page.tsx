@@ -5,14 +5,14 @@ import Link from "next/link";
 import { ElaborationAction } from "@/components/elaborations/ElaborationAction";
 import { PageShell } from "@/components/nav/PageShell";
 import { PaperCover } from "@/components/resources/PaperCover";
-import { resourceMetadata } from "@/components/resources/ResourcePage";
+import { bookPreviewImage, resourceMetadata, ResourceSummary } from "@/components/resources/ResourcePage";
 import { loadResourcePage } from "@/components/resources/resourcePageData";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { siteConfig } from "@/config/site";
 import { getSubjectResources } from "@/lib/db/queries";
 import { formatPrice } from "@/lib/format";
 import { learningResource } from "@/lib/seo/jsonld";
-import { displayTitle } from "@/lib/seo/resource";
+import { displayTitle, resourceDescription } from "@/lib/seo/resource";
 import { GRADE_LABEL, LEVEL_SHORT, MEDIUM_LABEL } from "@/shared/i18n/dictionary";
 import { LANGS, type Lang } from "@/shared/i18n/locales";
 import { mcqCount, minutes, pageCount, t, tf } from "@/shared/i18n/ui";
@@ -49,6 +49,7 @@ export default async function ElaborationTeaserPage(props: Props) {
   const mediumLabel = MEDIUM_LABEL[r.medium][lang];
   const isVideo = r.format === "html-video" || r.format === "mp4";
 
+  const thumbnail = new URL(bookPreviewImage(d).src, siteConfig.url).href;
   const chips = [
     r.year != null ? String(r.year) : undefined,
     r.level === "grade" && r.grade != null ? GRADE_LABEL(r.grade)[lang] : LEVEL_SHORT[r.level][lang],
@@ -99,11 +100,19 @@ export default async function ElaborationTeaserPage(props: Props) {
           resourceType: isVideo ? "Video lesson" : "Study notes",
           subject: names.subject.names.en,
           datePublished: r.publishedAt,
+          dateModified: r.updatedAt,
           pages: isVideo ? undefined : r.pages,
           priceCents: r.isPaid ? r.priceCents : undefined,
           encodingFormat: ENCODING[r.format],
         })}
       />
+      {isVideo && <JsonLd data={{
+        "@context": "https://schema.org", "@type": "VideoObject",
+        name: title, description: resourceDescription(r, names, rel, lang),
+        url: new URL(d.path, siteConfig.url).href, thumbnailUrl: thumbnail,
+        uploadDate: r.publishedAt, inLanguage: lang, isAccessibleForFree: !r.isPaid,
+        ...(r.durationSec ? { duration: `PT${r.durationSec}S` } : {}),
+      }} />}
       <article className="mx-auto grid max-w-4xl gap-5 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-8">
         <div className="mx-auto w-full max-w-[180px] sm:max-w-[200px]">
           <PaperCover
@@ -117,6 +126,7 @@ export default async function ElaborationTeaserPage(props: Props) {
         </div>
         <div className="flex min-w-0 flex-col gap-3">
           <h1 className="text-[21px] leading-snug font-extrabold text-balance wrap-anywhere sm:text-[26px]">{title}</h1>
+          <ResourceSummary data={d} />
           <ul className="flex flex-wrap gap-1.5" aria-label={t(lang, "aboutPaper")}>
             {chips.map((c) => (
               <li key={c} className="rounded-full border border-line bg-card px-2.5 py-0.5 text-xs font-semibold text-ink-2">

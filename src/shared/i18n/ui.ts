@@ -778,9 +778,9 @@ export const ui = {
     ta: "இலவசப் பதிவிறக்கம்: {title}. {facts}.{also}",
   },
   seoDescResourcePaid: {
-    en: "{title}. {price} · watermarked PDF · {facts}. Download link by email.",
-    si: "{title}. {price} · ජල සලකුණු සහිත PDF · {facts}. සබැඳිය ඊමේල් මගින්.",
-    ta: "{title}. {price} · நீர்க்குறியிட்ட PDF · {facts}. இணைப்பு மின்னஞ்சலில்.",
+    en: "{title}. {price} · PDF · {facts}. Read in your Library after purchase.",
+    si: "{title}. {price} · PDF · {facts}. මිලදී ගැනීමෙන් පසු ඔබේ පුස්තකාලයෙන් කියවන්න.",
+    ta: "{title}. {price} · PDF · {facts}. வாங்கிய பின் உங்கள் நூலகத்தில் வாசிக்கலாம்.",
   },
   seoAlsoAvailable: { en: " Also available: {parts}.", si: " තවද: {parts}.", ta: " மேலும்: {parts}." },
   subjectIntro: {

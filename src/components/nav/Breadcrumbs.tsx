@@ -42,7 +42,7 @@ export function Breadcrumbs({
                   {item.label}
                 </span>
               ) : (
-                <Link href={item.href} title={item.label} className="min-w-[1.25em] truncate hover:underline">
+                <Link href={item.href} rel={item.href.endsWith("/elaborations") ? "nofollow" : undefined} title={item.label} className="min-w-[1.25em] truncate hover:underline">
                   {item.label}
                 </Link>
               )}

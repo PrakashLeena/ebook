@@ -21,9 +21,9 @@ type ElabPracticeProps = {
 /** Read the elaboration HTML, strip it down to the MCQ content in THIS browser, and publish the set. */
 export async function syncElaboration(id: string, resync: boolean): Promise<{ ok: true; questions: number } | { ok: false; error: string }> {
   if (!resync) {
-    const shown = await adminApi<{ status: string }>("POST", `/api/admin/elaborations/${id}/practice`, { enabled: true });
-    if (shown.ok) return { ok: true, questions: 0 };
-    if (shown.status !== 409) return { ok: false, error: describeError(shown) };
+    const shown = await adminApi<{ needsSource?: boolean }>("POST", `/api/admin/elaborations/${id}/practice`, { enabled: true });
+    if (!shown.ok) return { ok: false, error: describeError(shown) };
+    if (!shown.data.needsSource) return { ok: true, questions: 0 };
   }
   const src = await adminApi<{ html: string }>("GET", `/api/admin/elaborations/${id}/practice`);
   if (!src.ok) return { ok: false, error: describeError(src) };

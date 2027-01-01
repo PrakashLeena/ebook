@@ -35,6 +35,11 @@ export function website(site: string): JsonLdNode {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
+    potentialAction: {
+      "@type": "SearchAction",
+      target: absoluteUrl(site, "/ta/search?q={search_term_string}"),
+      "query-input": "required name=search_term_string",
+    },
     "@id": absoluteUrl(site, "/#website"),
     name: SITE_NAME,
     url: absoluteUrl(site, "/"),
@@ -139,7 +144,7 @@ export function book(site: string, b: BookInput): JsonLdNode {
 /** Subject / category pages: CollectionPage + ItemList of the files on the page (docs/08 §5). */
 export function collectionPage(
   site: string,
-  page: { name: string; path: string; lang: Lang; level: Level; dateModified?: string },
+  page: { name: string; path: string; lang: Lang; level: Level; dateModified?: string; quizzes?: boolean },
   items: { name: string; path: string; isFree: boolean; part?: string; datePublished?: string; dateModified?: string }[],
 ): JsonLdNode {
   // docs/18 S6 freshness: the list changed when its newest item did.
@@ -159,13 +164,13 @@ export function collectionPage(
         position: i + 1,
         url: absoluteUrl(site, it.path),
         item: {
-          "@type": "DigitalDocument",
+          "@type": page.quizzes ? "Quiz" : "DigitalDocument",
           name: it.name,
           url: absoluteUrl(site, it.path),
           inLanguage: page.lang,
           educationalLevel: EDUCATIONAL_LEVEL[page.level],
           isAccessibleForFree: it.isFree,
-          encodingFormat: "application/pdf",
+          ...(page.quizzes ? { interactivityType: "active" } : { encodingFormat: "application/pdf" }),
           ...(it.datePublished ? { datePublished: it.datePublished.slice(0, 10) } : {}),
           ...(it.dateModified ? { dateModified: it.dateModified.slice(0, 10) } : {}),
         },

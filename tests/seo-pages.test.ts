@@ -278,6 +278,15 @@ describe("sitemap", () => {
   };
   const entries = sitemapEntries(data);
 
+  it("omits invalid slugs and missing records and includes populated practice sections", () => {
+    const urls = sitemapEntries({ catalog, resources: [
+      res({ slug: "bad/slug" }), res({ slug: "gone", subjectId: "missing" }), res({ slug: "old", categoryId: "missing" }),
+    ], practice: [{ medium: "ta", subjectId: ict.id, slug: "ict-quiz", updatedAt: "2025-02-01T00:00:00Z" }] }).map((e) => e.path);
+    expect(urls.some((p) => p.includes("/paper/"))).toBe(false);
+    expect(urls).toContain("/ta/al/tech/ict/practice");
+    expect(urls).not.toContain("/ta/al/tech/ict");
+  });
+
   it("lists the canonical (primary-stream) subject URL only, and skips empty subjects", () => {
     const paths = entries.map((e) => e.path);
     expect(paths).toContain("/ta/al/tech/ict");

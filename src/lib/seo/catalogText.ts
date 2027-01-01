@@ -36,6 +36,7 @@ export const medium = (lang: Lang) => MEDIUM_LABEL[lang][lang];
 /** A/L and O/L subject / category tab. */
 export function subjectSeo(o: { lang: Lang; subject: CatalogSubject; category: CatalogCategory; items: Item[]; stream?: Stream }) {
   const { lang, subject, category, items } = o;
+  const second = lang === "ta" ? "en" : "ta";
   const level = LEVEL_SHORT[subject.level][lang];
   const { years, label } = yearSpan(items);
   const markingSchemes = items.some((i) => i.part === "marking-scheme") ? t(lang, "seoWithMarkingSchemes") : "";
@@ -53,6 +54,12 @@ export function subjectSeo(o: { lang: Lang; subject: CatalogSubject; category: C
     title: tf(lang, "seoTitleSubject", vars),
     description: tf(lang, "seoDescSubject", vars),
     intro: tf(lang, "subjectIntro", vars),
+    translatedIntro: lang === "si" ? undefined :
+      tf(second, "subjectIntro", {
+        ...vars, level: LEVEL_SHORT[subject.level][second], subject: subject.names[second],
+        category: category.names[second], medium: MEDIUM_LABEL[lang][second],
+        markingSchemes: markingSchemes ? t(second, "seoWithMarkingSchemes") : "",
+      }),
     keywords: metaKeywords(
       subjectKeywords({ level: subject.level, subject: subject.names, lang, categories: [category.names], years }),
       pick(set, lang, 4),

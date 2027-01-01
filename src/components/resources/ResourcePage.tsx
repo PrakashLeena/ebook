@@ -75,7 +75,15 @@ const otherPath = (
   elaboration = false,
 ) => resourceUrl({ ...item, medium, elaboration });
 
-/** generateMetadata for /paper/[slug], /books/[slug] and /elaboration/[slug] (docs/09 §B5). */
+/** Public file facts in the page language and the corresponding Tamil or English summary. */
+export function ResourceSummary({ data: { lang, r, names, rel } }: { data: ResourcePageData }) {
+  const second = lang === "ta" ? "en" : "ta";
+  return <p className="text-sm leading-relaxed text-ink-2">
+    {resourceDescription(r, names, rel, lang)}
+    {lang !== "si" && <span className="block" lang={second}>{resourceDescription(r, names, rel, second)}</span>}
+  </p>;
+}
+
 export function resourceMetadata(
   d: ResourcePageData,
   opts: { elaboration?: boolean } = {},
@@ -96,6 +104,9 @@ export function resourceMetadata(
     : absoluteUrl(siteConfig.url, `${d.path}/opengraph-image`);
   return {
     title: withSiteName ? title : { absolute: title },
+    keywords: [title, ...(["en", "ta"] as const).map((l) =>
+      [r.year, names.subject.names[l], names.category.singular[l], MEDIUM_LABEL[r.medium][l],
+        opts.elaboration && (r.format === "html-video" || r.format === "mp4") ? t(l, "elabVideo") : ""].filter(Boolean).join(" "))],
     description,
     alternates: {
       canonical: d.path,
@@ -220,6 +231,7 @@ export function ResourcePage({ data: d }: { data: ResourcePageData }) {
         <h1 className="text-[21px] leading-snug font-extrabold text-balance sm:text-2xl">
           {title}
         </h1>
+        <ResourceSummary data={d} />
         <ul
           className="flex flex-wrap gap-1.5"
           aria-label={t(lang, "aboutPaper")}

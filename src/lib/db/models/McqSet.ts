@@ -17,7 +17,7 @@ const QuestionSchema = new Schema(
     n: { type: Number, required: true, min: 1, max: MCQ_MAX_QUESTIONS },
     html: { type: String, required: true, maxlength: 60_000 },
     options: { type: [OptionSchema], required: true },
-    answer: { type: String, match: /^(?:[1-9]|[a-hA-H])$/ },
+    answer: { type: String, match: /^(?:[0-9]|[a-hA-H])$/ }, // 0 accepts every choice
     explanation: { type: String, maxlength: 120_000 },
     marks: { type: Number, default: 1, min: 1, max: 10 },
     layout: { type: String, enum: ["row", "grid", "list", "figure"], default: "grid" },
